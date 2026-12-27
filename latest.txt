@@ -1,4 +1,4 @@
-build 202612270956
-list 209c27e42decea53f26cf0338763168b9adc58345b86ad0ae751232184ee704a 122848
-shell 2
-note 새 표지: 지금 하는 책의 큰 장면이 표지가 됩니다
+build 202612271006
+list b45d086fc8fd71f3486d5aba72ab9f436eeb02e152ac05c56573460d9c956e22 122814
+shell 3
+note 새 이름 기록자, 새 표지. 이번 한 번은 새 설치 파일로 깔아 주세요
