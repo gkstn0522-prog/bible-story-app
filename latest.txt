@@ -1,4 +1,4 @@
-build 202612270720
-list 37cd6c88da233642d0acb4619dd97f75e59fd523b6ea5cc3da09a09db724ada9 106192
+build 202612270856
+list 7546733052f5c2749fe525afa3e88833986d595f1e9a44efd26d8ea02b1ee7f5 119233
 shell 2
-note 첫 판입니다
+note 방주 안 장면, 3D 확대·축소, 기록자 목소리 두 가지, 에덴 여자 목소리

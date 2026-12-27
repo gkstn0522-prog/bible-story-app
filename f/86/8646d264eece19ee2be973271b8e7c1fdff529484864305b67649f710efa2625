@@ -1,0 +1,116 @@
+// ───────── 자동 플레이 ─────────
+// 켜 두면 기록자가 스스로 목표까지 걸어가 말을 걸고, 대사를 다 읽은 뒤 넘기고, 문제를 풀고, 다음 장으로 간다.
+// 사람이 직접 움직이면(방향키·동그라미) 바로 꺼진다. 이야기 줄거리는 손으로 할 때와 똑같다.
+(() => {
+const G = window.G, $ = id => document.getElementById(id), V = G.voice, v = id => { const e = $(id); return !!e && !e.hidden; };
+
+// ── 시간 제한: 지금은 무제한(null). 나중에 15 처럼 분을 적으면 그만큼만 쓸 수 있고, G.auto.grant(15) 로 더해 준다
+const LIMIT = null, KEY = 'genesis-witness-auto-v1';
+let left = LIMIT == null ? Infinity : LIMIT * 60, saved = 0;
+if (LIMIT != null) try { const n = JSON.parse(localStorage.getItem(KEY)); if (n >= 0) left = n; } catch (e) { }
+const keep = () => { if (left !== Infinity) try { localStorage.setItem(KEY, JSON.stringify(Math.round(left))); } catch (e) { } };
+
+// ── 단추
+const css = document.createElement('style'); css.textContent = `
+#bauto{display:inline-flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums}
+#bauto i,#autoc i{width:0;height:0;border:6px solid transparent;border-left:10px solid currentColor;border-right:0}
+#bauto[aria-pressed=true]{background:var(--gold);color:var(--ink);font-weight:700}#bauto[aria-pressed=true] i,#autoc i{width:10px;height:12px;border:solid currentColor;border-width:0 3px}
+#autoc{position:absolute;z-index:7;right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));width:44px;height:44px;padding:0;border-radius:50%;border:2px solid #3a2418;background:var(--gold);color:var(--ink);display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+#autoc[hidden]{display:none}.siding #autoc{top:calc(max(10px,env(safe-area-inset-top)) + 54px)}
+@media (max-width:400px){#hbtns .hb{padding:6px 9px}}`;
+document.head.appendChild(css);
+const b = document.createElement('button'); b.type = 'button'; b.className = 'hb'; b.id = 'bauto'; b.append(document.createElement('i'), document.createElement('span')); $('bscroll').before(b);
+const chip = document.createElement('button'); chip.type = 'button'; chip.id = 'autoc'; chip.hidden = true; chip.setAttribute('aria-label', '자동 플레이 멈추기'); chip.append(document.createElement('i')); $('stage').append(chip);
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const ui = () => { const t = '자동' + (left === Infinity ? '' : ' ' + mmss(left)); if (b.lastChild.textContent !== t) b.lastChild.textContent = t; b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? '자동 플레이 멈추기' : '자동 플레이 켜기'); };
+
+let on = false, lock = null;
+const awake = async () => { try { if (on && !lock && navigator.wakeLock && !document.hidden) { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => { lock = null; }; if (!on) lock.release(); } } catch (e) { lock = null; } }; // 자동으로 볼 때 화면이 꺼지지 않게
+document.addEventListener('visibilitychange', awake);
+const set = (x, why) => {
+  x = !!x; if (x === on) return;
+  if (x && left <= 0) { if (G.auto.onEmpty) G.auto.onEmpty(); else G.toast('자동 플레이 시간을 다 썼습니다'); return; }
+  on = x; aim = null; cur = ''; if (G.P && G.P.goal && G.P.goal.au) G.P.goal = null;
+  if (on) awake(); else { if (lock) lock.release(); keep(); chip.hidden = true; }
+  ui(); if (why !== '') G.toast(why || (on ? '자동 플레이를 켰습니다' : '자동 플레이를 껐습니다'));
+};
+b.onclick = () => { b.blur(); set(!on); }; chip.onclick = e => { e.stopPropagation(); set(false); };
+G.auto = { jumps: 0, get on() { return on; }, set, onEmpty: null, get left() { return left; }, grant(min) { left = Math.max(0, left) + min * 60; keep(); ui(); } };
+
+// ── 사람처럼 뜸 들이기: 같은 상황이 이어진 시간(초)을 잰다
+let clock = 0, cur = '', since = 0, line = null, lineAt = 0, quiet = 0, aim = null;
+const stay = k => { if (k !== cur) { cur = k; since = clock; } return clock - since; };
+const len = (...ids) => ids.reduce((n, id) => n + (v(id) ? $(id).textContent.length : 0), 0);
+const read = (n, max) => Math.min(max || 30, 1.1 + n * .075 / ((V && V.cfg.rate) || 1)); // 소리 없이 읽는 시간
+const click = el => { cur = ''; if (el && !el.hidden && !el.disabled) el.click(); };
+
+function talk(L) { // 대사: 목소리가 끝나거나 읽을 만큼 지나면 넘긴다
+  if (L.id !== line) { line = L.id; lineAt = clock; quiet = 0; }
+  const n = $('txt').textContent.length, t = clock - lineAt, busy = V && V.busy();
+  if (busy) quiet = clock;
+  if (busy && t < 9 + n * .32 / (V.cfg.rate || 1)) return; // 목소리가 오래 멈춰 있으면 기다리지 않는다
+  if (L.ask) { if (t > read(n + len('opts')) && clock - quiet > .8) { const o = $('opts').children[G.right || 0]; line = null; click(o); } return; }
+  if (!L.typed) return;
+  if (V && V.heard ? clock - quiet > .5 : t > read(n)) { G.advance(); }
+}
+
+const near = (t, P) => Math.hypot(t.x - P.x, (t.y - P.y) * 1.3), key = t => t.type + (t.type === 'look' ? t.look.id : t.type === 'step' ? G.step : t.label + Math.round(t.x));
+const skipLook = new Set();
+function choose(T, P) {
+  if (G.mini) return (G.mini.auto && G.mini.auto(T)) || T.slice().sort((a, b) => near(a, P) - near(b, P))[0];
+  const L = T.filter(t => t.type === 'look' && !skipLook.has(t.look.id)).sort((a, b) => near(a, P) - near(b, P)); // 말씀 조각을 먼저 줍고 이야기로 간다
+  return L[0] || T.find(t => t.type === 'step') || null;
+}
+function walk() {
+  const P = G.P, T = G._t.targets(); if (!P || P.mv) return;
+  const t = T.length && choose(T, P); if (!t) { stay('free'); return; }
+  const k = key(t), d = near(t, P); if (!aim || aim.k !== k) aim = { k, at: clock, n: 0, x: 0, y: 0, by: 0 };
+  const g = P.goal, go = () => { aim.n++; aim.x = t.x; aim.y = t.y; P.goal = { x: t.x, y: t.y + (t.auto ? 0 : 6), au: true, path: G.findPath(P.x, P.y, t.x, t.y + (t.auto ? 0 : 6)) }; P.stuck = 0; aim.by = 0; };
+  const late = clock - aim.at > 45 || aim.n > 3;
+  if (!t.auto && (d < 24 || (!g && aim.n && d < (t.r || 40)) || (late && d < (t.r || 40)))) { // 다 왔다: 잠깐 멈췄다가 말을 건다
+    P.goal = null; if (!aim.by) aim.by = clock; if (clock - aim.by > .35) { aim = null; cur = ''; G._t.interact(t); } return;
+  }
+  if (late) { // 길이 막혀 못 가면 바로 곁으로 옮긴다. 말씀 조각이면 한 번만 해 본다
+    if (aim.n > 6) { if (t.type === 'look') skipLook.add(t.look.id); aim = null; return; }
+    aim.n++; aim.at = clock; G.auto.jumps++; P.goal = null; P.x = t.x + (t.auto ? 0 : -18); P.y = t.y + (t.auto ? 0 : 8); return;
+  }
+  if (!g || Math.hypot(t.x - aim.x, t.y - aim.y) > 26) go();
+}
+
+function step() {
+  if (v('glink')) { const c = document.querySelector('#glink .big'); if (stay('glink' + c.textContent) > read($('glink').textContent.length, 16)) click(c); return; }
+  if (v('ending')) {
+    const nx = G.BOOKS[G.BOOKS.indexOf(G.endBook) + 1];
+    if (!nx || $('enext').hidden) { if (stay('end') > 1) set(false, '이 책까지 모두 기록했습니다'); return; }
+    if (stay('ending') > read($('ebody').textContent.length + len('etalk'), 18)) click($('enext')); return;
+  }
+  if (v('title') || v('menu') || v('scroll') || [...document.querySelectorAll('.xov:not([hidden])')].some(e => e.id !== 'skim') || G.paused) { cur = ''; return; }
+  if (v('skim')) { const all = !$('skgo').textContent.includes('모두'); if (all && stay('skim') > read($('skl2').textContent.length * .6 + len('ske', 'skl'), 26)) click($('skgo')); else if (!all) stay('skim0'); return; }
+  if (v('stars')) { if (v('sdone')) { if (stay('sdone') > 1.6) click($('sdone')); } else if (stay('stars' + $('scount').textContent) > .42 && G.countOne) { cur = ''; G.countOne(); } return; }
+  if (v('intro')) { if (stay('intro') > Math.max(1.4, read(len('isum', 'irnd'), 12))) click($('igo')); return; }
+  if (v('quiz')) {
+    const q = $('qtext').textContent, done = v('qnext');
+    if (stay('q' + done + q) > (done ? read($('qfb').textContent.length, 14) : read(q.length + $('qopts').textContent.length, 12))) click(done ? $('qnext') : $('qopts').children[G.right]); return;
+  }
+  if (v('card')) { if (stay('card') > read(len('ctext'), 14) + 1.5) click($('cnext')); return; }
+  const L = G.lineState(); if (L) return talk(L); line = null;
+  if (G.busy || !G.ch) { cur = ''; return; }
+  walk();
+}
+
+// ── 사람이 손을 대면 멈춘다
+const hand = () => (G.joy || Object.values(G.keys || {}).some(Boolean) || (G.P && G.P.goal && !G.P.goal.au)) && !G.busy && !G.lineState();
+let was = performance.now();
+setInterval(() => {
+  const now = performance.now(), dt = Math.min(.25, (now - was) / 1000); was = now;
+  if (!on || document.hidden) return;
+  chip.hidden = !(document.querySelector('.ov:not([hidden])') || G.side) || v('title') || v('menu') || v('scroll') || v('gset') || v('gvp');
+  if (hand()) return set(false, '직접 움직여서 자동 플레이를 껐습니다');
+  if (!G.paused || v('ending')) {
+    clock += dt * (G.speed > 1 ? G.speed : 1);
+    if (left !== Infinity) { left -= dt; if (now - saved > 5000) { saved = now; keep(); } ui(); if (left <= 0) { left = 0; set(false, G.auto.onEmpty ? '' : '자동 플레이 시간을 다 썼습니다'); if (G.auto.onEmpty) G.auto.onEmpty(); return; } }
+  }
+  step();
+}, 60);
+ui();
+})();

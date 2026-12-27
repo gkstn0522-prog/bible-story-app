@@ -1,0 +1,289 @@
+// ───────── 대사 읽어 주기 (미리 만든 음성 묶음 → 없으면 기기에 들어 있는 음성) ─────────
+// voice/장이름.mp3 는 대사 조각(mp3)을 이어 붙인 묶음이고, voice/index.json 이 {장이름: {대사열쇠: [시작, 길이]}} 이다.
+// engine.js 의 openLine()과 G.ask()가 대사를 띄울 때마다 G.voice.line(화자, 글)을 부른다.
+// 대화창이 닫히거나 메뉴를 열면 스스로 멈춘다. 음성이 없는 기기에서는 조용히 글만 보인다.
+(() => {
+const $ = id => document.getElementById(id);
+const G = window.G, SS = window.speechSynthesis, KEY = 'genesis-witness-voice-v1';
+
+// ───────── 인물 성격표 ─────────
+// 화자: [성별, 음높이(1이 보통, 낮을수록 굵다), 빠르기(1이 보통), 문장 사이 쉼(1/1000초)]
+// 여기에 없는 인물은 아래 profile()이 성별·나이를 보고 정한다. 목소리를 바꾸고 싶으면 숫자만 고치면 된다.
+const CHARS = {
+  V: ['f', 1, .98, 260], N: ['f', 1, .98, 260], NOTE: ['f', 1.08, 1.04, 200], ME: ['f', 1.22, 1.06, 160],
+  GOD: ['m', .5, .8, 520], LORD: ['m', .5, .8, 520], YHWH: ['m', .5, .8, 520], ANGEL: ['m', .95, .86, 380],
+  // 창세기
+  ADAM: ['m', .82, .95, 260], ADAM2: ['m', .76, .92, 300], EVE: ['f', 1.2, 1, 220], EVE2: ['f', 1.12, .96, 260],
+  SERPENT: ['m', .66, .78, 480],                                  // 느리고 은근하게
+  CAIN: ['m', .62, 1.12, 120], ABEL: ['m', .96, .96, 260],         // 거칠고 급함 / 온순함
+  NOAH: ['m', .66, .86, 360], NWIFE: ['f', .98, .9, 300],
+  ABRAM: ['m', .68, .88, 360], SARAI: ['f', 1.02, .96, 240], LOT: ['m', .84, 1.1, 150], HAGAR: ['f', 1.16, .92, 340],
+  MEL: ['m', .6, .84, 420], ISAAC: ['m', 1.48, 1.04, 200], ISAACY: ['m', .9, .93, 280], ISAACO: ['m', .72, .78, 440],
+  REBEKAH: ['f', 1.24, 1.1, 150], LABAN: ['m', .74, 1.14, 130],     // 싹싹함 / 능청스럽고 빠름
+  ESAU: ['m', .58, 1.1, 130], JACOB: ['m', .92, 1.02, 220], JACOBO: ['m', .7, .8, 420],
+  RACHEL: ['f', 1.28, 1.04, 200], LEAH: ['f', 1.08, .92, 300],
+  JOSEPH: ['m', 1.12, 1.06, 190], JOSEPHE: ['m', .8, .94, 300], REUBEN: ['m', .7, 1.02, 200], JUDAH: ['m', .74, .96, 260], BENJ: ['m', 1.2, 1.04, 200],
+  // 출애굽기
+  MOSESP: ['m', .92, 1.08, 180], MOSESM: ['m', .82, .88, 380],     // 젊은 혈기 / 망설임(4:10 "입이 뻣뻣하고 혀가 둔한 자")
+  MOSES: ['m', .68, .9, 340], MOSESR: ['m', .68, .9, 340], MOSESO: ['m', .62, .84, 400],
+  AARON: ['m', .78, 1.02, 210], AARONP: ['m', .74, .94, 280], AARONL: ['m', .74, .94, 280],
+  MIRIAM: ['f', 1.1, 1.06, 180], PDAU: ['f', 1.18, .92, 280], MOTHER: ['f', 1.04, .92, 320],
+  PHARAOH: ['m', .56, .9, 340], PHARAOHX: ['m', .5, .92, 300], MAGI: ['m', .64, .86, 360], TASK: ['m', .56, 1.16, 90], // 위압적 / 다그침
+  JETHRO: ['m', .72, .86, 340], JOSHUA: ['m', .86, 1.06, 180], BEZ: ['m', .9, .98, 240],
+  // 민수기 · 신명기 · 여호수아
+  CALEB: ['m', .76, 1.1, 150], CALEBO: ['m', .64, .96, 240], KORAH: ['m', .6, 1.08, 140], BALAAM: ['m', .7, .84, 400], BALAK: ['m', .56, 1.12, 120],
+  JOSH: ['m', .76, 1, 240], JOSHO: ['m', .64, .84, 380], RAHAB: ['f', 1.14, 1.06, 180], KINGJ: ['m', .54, .98, 220], ACHAN: ['m', .84, .86, 440], GIBE: ['m', .82, 1.12, 140],
+  // 사사기 · 룻기
+  EHUD: ['m', .8, 1.08, 180], EGLON: ['m', .5, .9, 300], DEBORAH: ['f', .98, .96, 300], BARAK: ['m', .78, 1.02, 200], SISERA: ['m', .56, 1.08, 160], JAEL: ['f', 1.1, .98, 220],
+  GIDEON: ['m', .9, 1, 260], PURAH: ['m', 1, 1.06, 160], JOASH: ['m', .62, .92, 280], TOWNM: ['m', .7, 1.14, 110], MIDI: ['m', .66, 1.04, 180], JOTHAM: ['m', .96, 1.02, 260],
+  T_OLIVE: ['f', .9, .9, 320], T_FIG: ['f', 1.2, .96, 260], T_VINE: ['m', .9, .94, 280], T_THORN: ['m', .5, .92, 320],
+  JEPH: ['m', .7, 1, 240], JELD: ['m', .66, .92, 260], MANOAH: ['m', .72, .96, 240], MWIFE: ['f', 1.04, .98, 220], SAMSON: ['m', .6, 1.06, 180], SAMSONB: ['m', .58, .84, 440], DELILAH: ['f', 1.12, .92, 280],
+  NAOMI: ['f', .86, .86, 360], RUTH: ['f', 1.16, .96, 260], BOAZ: ['m', .7, .94, 280], REAPER: ['m', .84, 1.04, 180], KINSM: ['m', .76, 1.08, 180], BWOMAN: ['f', 1.04, 1.02, 200],
+  // 사무엘상
+  HANNAH: ['f', 1.08, .92, 320], PENIN: ['f', 1.14, 1.06, 160], ELKAN: ['m', .78, .94, 260], ELI: ['m', .6, .84, 380], HOPHNI: ['m', .74, 1.1, 130], PHINE: ['m', .8, 1.1, 130], SAMUEL: ['m', .66, .88, 360], MANGOD: ['m', .62, .9, 340],
+  WORSM: ['m', .84, 1.02, 200], BENJM: ['m', .88, 1.1, 140], DAGP: ['m', .7, 1.04, 180], ELD1: ['m', .64, .92, 260], KISH: ['m', .62, .92, 260], SAUL: ['m', .76, .98, 240], SAULK: ['m', .66, .96, 260], SERVS: ['m', .94, 1.04, 180], WGIRL: ['f', 1.22, 1.06, 160],
+  NAHASH: ['m', .56, 1.02, 200], JABESH: ['m', .74, .98, 220], JONA: ['m', .9, .98, 260], ARMOR: ['m', 1, 1.02, 200], AGAG: ['m', .6, .98, 200], JESSE: ['m', .6, .88, 300], ELIAB: ['m', .72, 1.08, 140], DAVIDY: ['m', 1.12, 1, 240], DAVID: ['m', .92, .98, 280],
+  GOLI: ['m', .48, .94, 260], SHIELD: ['m', .66, 1.02, 180], ABNER: ['m', .66, .98, 220], ISOLD: ['m', .82, 1.04, 180], MICHAL: ['f', 1.16, 1.06, 160], AHIME: ['m', .68, .92, 260], DOEG: ['m', .62, 1, 200], ACHISH: ['m', .64, .96, 240], DMAN: ['m', .8, 1.04, 180], ABISH: ['m', .78, 1.08, 140],
+  SERVF: ['m', .86, 1, 200], SINGW: ['f', 1.18, 1, 200], NABAL: ['m', .6, 1.1, 130], ABIG: ['f', 1.04, .94, 300], NSERV: ['m', .92, 1.06, 160], MEDIUM: ['f', .84, .94, 260], JABM: ['m', .76, .96, 240], CAPTIV: ['m', 1.08, .94, 260],
+  // 사무엘하
+  DAVIDK: ['m', .84, .96, 300], DAVIDW: ['m', .86, .98, 280], DAVIDF: ['m', .82, .9, 360], DAVIDO: ['m', .66, .84, 400], AMYOUTH: ['m', 1, 1.08, 180], JOAB: ['m', .62, 1.04, 180], UZZA: ['m', .9, 1, 200], AHIO: ['m', .94, 1, 200], OBED: ['m', .72, .96, 260], NATHAN: ['m', .64, .9, 360], ZIBA: ['m', .8, 1.06, 180],
+  MEPHI: ['m', .98, .92, 320], URIAH: ['m', .82, .98, 260], BATHS: ['f', 1.1, .92, 300], RICHM: ['m', .6, 1, 200], POORM: ['m', .84, .94, 260], ABSAL: ['m', .92, 1, 240], AHITH: ['m', .58, .92, 300], HUSHAI: ['m', .68, .94, 280], ITTAI: ['m', .74, .98, 260], ZADOK: ['m', .7, .94, 260], SHIMEI: ['m', .88, 1.14, 120], AHIMZ: ['m', 1, 1.08, 180],
+  JONAB: ['m', .96, 1.06, 180], WELLW: ['f', 1.02, 1, 220], CUSHM: ['m', .7, 1, 240], WATCH: ['m', .8, 1.08, 160], SOBI: ['m', .74, .98, 220], MACHIR: ['m', .78, .98, 220], BARZ: ['m', .58, .84, 380], RIZPA: ['f', .9, .9, 320], GADP: ['m', .62, .88, 360], ARAUN: ['m', .78, 1, 240], MIGHTY: ['m', .72, 1.02, 220],
+  // 예수님의 생애: 예수님은 온유하고 또렷하게, 하늘에서 나는 소리는 하나님의 목소리로
+  JESUS: ['m', .84, .88, 380], JESUSK: ['m', 1.4, .96, 260], HEAV: ['m', .5, .8, 520], ANGN: ['m', .95, .86, 380], TEMPT: ['m', .6, .84, 360],
+  MARYV: ['f', 1.2, .94, 300], JOSEN: ['m', .8, .94, 260], ELISB: ['f', .92, .92, 300], SHEPN: ['m', .78, 1.06, 180], SIMEN: ['m', .6, .82, 420], ANNAP: ['f', .86, .86, 360], MAGIN: ['m', .72, .92, 300], MAGIO: ['m', .62, .88, 340], HERON: ['m', .56, .98, 240], SCRIB: ['m', .74, 1, 220],
+  JOHNB: ['m', .64, 1, 240], PETER: ['m', .74, 1.06, 180], SIMOP: ['m', .74, 1.06, 180], JOHNA: ['m', 1.04, .98, 240], JAMES: ['m', .8, 1.02, 200], ANDRE: ['m', .84, 1, 220], PHILP: ['m', .92, 1.04, 200], NATHN: ['m', .88, .98, 220], THOMA: ['m', .7, .94, 300], DISCI: ['m', .82, 1.04, 180], JOHDI: ['m', .86, 1, 200],
+  MASTC: ['m', .76, 1.06, 180], NICOD: ['m', .6, .88, 340], SAMAW: ['f', 1.04, 1.04, 200], SAMAP: ['m', .8, 1, 200], PHARI: ['m', .64, .98, 220], LAWYE: ['m', .72, 1, 220], JAIRU: ['m', .7, 1.02, 200], JAIRS: ['m', .82, 1, 200], CENTU: ['m', .6, .94, 300], PILAT: ['m', .68, .98, 260], CAIAP: ['m', .58, .94, 300],
+  FATHR: ['m', .62, .9, 320], YOUNS: ['m', 1.04, .98, 240], OLDES: ['m', .72, 1.08, 160], SAMAM: ['m', .78, .96, 260], MARTH: ['f', 1.02, 1.06, 180], MARYB: ['f', 1.16, .92, 320], ZACCH: ['m', 1, 1.08, 180], BARTI: ['m', .8, 1.06, 180], CROWN: ['m', .78, 1.08, 150], MAIDN: ['f', 1.18, 1.06, 160], BYSTA: ['m', .7, 1.06, 160],
+  THIEF: ['m', .72, .86, 380], MAGDA: ['f', 1.1, .94, 300],
+  CLEOP: ['m', .72, .92, 280], EMMAU: ['m', .9, 1, 220],
+  // 열왕기하: 엘리사는 늙어서도 같은 목소리로, 조금 더 느리게
+  ELISHO: ['m', .72, .84, 380], SONPR: ['m', .86, 1.02, 200], JERIM: ['m', .74, 1, 220], PWIDO: ['f', 1.04, .96, 260], SHUNE: ['f', 1.12, .96, 260], SHUNH: ['m', .62, .9, 340], GEHAZ: ['m', .88, 1.04, 190], NAAMA: ['m', .62, .96, 260], NAAWI: ['f', 1.14, .98, 230], NSERT: ['m', .78, .98, 240], ARAMK: ['m', .64, .96, 260], JORAM: ['m', .74, 1.02, 200],
+  ESERB: ['m', .96, 1.06, 180], LEPR4: ['m', .7, .96, 260], CAPTN: ['m', .62, 1.02, 200], GATEK: ['m', .76, 1.06, 180], JOIAD: ['m', .6, .9, 340], JOASJ: ['m', .84, .98, 220], JOSEB: ['f', 1.1, .98, 240], ATHAL: ['f', .96, 1.06, 180], CARIT: ['m', .7, 1.02, 200], JOASI: ['m', .76, .98, 240], HOSEA: ['m', .78, .92, 300], AMOSP: ['m', .64, .98, 260], AMAZP: ['m', .72, 1.0, 200], HEZEK: ['m', .8, .92, 300],
+  ISAIA: ['m', .62, .88, 360], ELIAK: ['m', .74, .98, 240], RABSH: ['m', .58, 1.04, 180], JOSIA: ['m', .88, .96, 260], HILKI: ['m', .6, .9, 340], SHAPH: ['m', .8, .98, 240], HULDA: ['f', .98, .9, 340], CARPE: ['m', .74, 1.04, 200], JEREM: ['m', .74, .9, 320], EVILM: ['m', .62, .94, 280], CAPTV: ['m', .7, .92, 300],
+  // 요나·다니엘: 다니엘은 소년(높고 맑게) → 어른 → 노인(낮고 느리게)
+  JONAH: ['m', .8, .98, 240], CAPTS: ['m', .64, 1.06, 180], SAILJ: ['m', .76, 1.08, 150], NINEK: ['m', .6, .92, 300], NINEM: ['m', .74, 1, 220], NINEW: ['f', 1.08, .98, 240], NINEC: ['f', 1.3, 1.04, 180],
+  DANIY: ['m', 1.04, .96, 260], DANIM: ['m', .86, .94, 280], DANIO: ['m', .72, .88, 340], THREE: ['m', .84, .96, 280], NEBU: ['m', .58, .98, 240], CHAST: ['m', .72, 1.02, 200], ASHPE: ['m', .8, 1, 220], ARIOC: ['m', .66, 1.02, 200], HERAL: ['m', .7, 1.02, 220],
+  BELSH: ['m', .78, 1.04, 200], QUEEM: ['f', .92, .92, 300], DARIU: ['m', .64, .92, 300], SATRA: ['m', .74, 1.02, 200], GABRI: ['m', .95, .86, 380], LINEN: ['m', .92, .84, 400],
+  // 에스라·느헤미야·에스더
+  CYRUS: ['m', .6, .94, 280], ZERUB: ['m', .78, .98, 240], ADVER: ['m', .72, 1.04, 180], HAGGA: ['m', .62, .92, 320], ZECHA: ['m', .8, .92, 320], TATTE: ['m', .66, 1, 220], RETUR: ['m', .84, 1.02, 200], EZRAP: ['m', .68, .9, 340], SHECA: ['m', .86, .98, 240], EZELD: ['m', .7, .96, 260], ARTAX: ['m', .66, .94, 280], NEHEM: ['m', .82, .96, 280], HANAN: ['m', .8, .94, 280], SANBA: ['m', .64, 1.06, 180], TOBIA: ['m', .76, 1.08, 160], NMASO: ['m', .76, 1.04, 180], NPOOR: ['m', .76, .98, 240], NPOOW: ['f', 1.02, .94, 280], NRICH: ['m', .64, .98, 240], SHEMA: ['m', .7, .98, 240], LEVIN: ['m', .88, .94, 300], AHASU: ['m', .6, .98, 260], MEMUC: ['m', .72, 1, 220], ESTHE: ['f', 1.16, .92, 320], MORDE: ['m', .74, .92, 320], HAMAN: ['m', .7, 1, 220], GATES: ['m', .78, 1.04, 190], SERVK: ['m', .92, 1, 220], ZERES: ['f', .96, 1.02, 200], JESHU: ['m', .62, .92, 300],
+  // 요한계시록
+  JOHNP: ['m', .64, .88, 360], RELDR: ['m', .6, .88, 340], RELDS: ['m', .66, .9, 340], RCREA: ['m', .94, .84, 420], RHOST: ['m', .9, .88, 380], RANGE: ['m', .92, .88, 380], RMULT: ['m', .78, .94, 300], RVICT: ['m', .84, .92, 320],
+  // 사도행전: 빛 가운데서 말씀하신 주님은 예수님의 목소리로, 바울은 끝까지 한 목소리로
+  JESUL: ['m', .82, .86, 400], LUKEN: ['m', .86, .96, 260], GATEM: ['m', .84, .98, 240], NATIO: ['m', .82, 1.04, 180], NATIE: ['m', .74, 1.02, 200], NATIA: ['m', .68, 1.04, 200], NATIR: ['m', .88, 1.04, 200], PRIEJ: ['m', .58, .96, 280], ELDJ: ['m', .64, .96, 260], GAMAL: ['m', .6, .88, 360], BARNA: ['m', .72, .94, 280], SAPPH: ['f', 1.08, 1, 220],
+  STEPH: ['m', .92, .94, 300], WIDOW: ['f', .92, .94, 280], SAULT: ['m', .76, 1.02, 200], PAUL: ['m', .76, .96, 260], PAULO: ['m', .72, .92, 300], PHILE: ['m', .88, 1, 220], SIMAG: ['m', .62, .94, 260], EUNUC: ['m', .8, .92, 280], ANADA: ['m', .7, .94, 280], DORCA: ['f', 1.02, .94, 280], CORNE: ['m', .66, .96, 260], CORNS: ['m', .82, 1.04, 200], HEROA: ['m', .56, 1, 220], CHRMA: ['m', .8, 1.02, 200],
+  LYSTM: ['m', .8, .98, 240], LYSTR: ['m', .74, 1.1, 140], JAMEL: ['m', .62, .9, 340], PHARB: ['m', .64, 1, 220], JUDAM: ['m', .66, 1.04, 200], SLOWN: ['m', .62, 1.08, 150], SILAS: ['m', .84, 1, 220], TIMOT: ['m', 1.06, 1, 220], MACED: ['m', .78, 1, 220], LYDIA: ['f', 1.1, .96, 260], JAILR: ['m', .68, 1.08, 160], BEREA: ['m', .68, .94, 280], ATHEN: ['m', .7, .98, 220], AQUIL: ['m', .76, .98, 240], PRISC: ['f', 1.12, 1, 220],
+  GALLI: ['m', .64, .96, 260], CORJ: ['m', .74, 1.08, 150], APOLL: ['m', .86, 1, 220], DEMET: ['m', .7, 1.08, 150], EPHES: ['m', .72, 1.1, 140], TOWNC: ['m', .72, .96, 260], AGABU: ['m', .6, .88, 360], ASIAJ: ['m', .7, 1.1, 140], TRIBU: ['m', .6, 1, 220], PNEPH: ['m', 1.14, 1.04, 180], TERTU: ['m', .78, 1, 220], FELIX: ['m', .64, .98, 240], FESTU: ['m', .7, 1.02, 220], AGRIP: ['m', .62, .94, 280], JULIU: ['m', .66, 1, 220], SAILO: ['m', .72, 1.06, 180], NATIV: ['m', .78, 1.02, 200], PUBLI: ['m', .74, .94, 260], ROMBR: ['m', .82, 1, 220], ROMJ: ['m', .72, .98, 240]
+};
+const hash = s => { let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+const isChild = o => o.age === 'child';
+function profile(k) {
+  const c = CHARS[k]; if (c) return { g: c[0], p: c[1], r: c[2], w: c[3] };
+  const o = G.look ? G.look(k) || {} : {};
+  const h = hash(k), j = ((h % 9) - 4) * .025, jr = (((h >> 5) % 7) - 3) * .02; // 같은 인물은 늘 같은 목소리
+  if (o.animal) return { g: 'm', p: .7 + j, r: .92, w: 300 };
+  if (isChild(o)) return { g: 'f', p: 1.5 + j, r: 1.06 + jr, w: 170 };
+  const old = o.age === 'old' ? 1 : 0;
+  return o.female ? { g: 'f', p: 1.15 - old * .14 + j, r: 1 - old * .1 + jr, w: 230 + old * 90 }
+    : { g: 'm', p: .8 - old * .1 + j, r: 1 - old * .1 + jr, w: 230 + old * 90 };
+}
+
+// ───────── 설정 ─────────
+// rate: 다른 인물의 빠르기, rates: 많이 나오는 세 목소리(말씀·해설, 기록자, 하나님)의 빠르기. 따로 고르지 않았으면 rate 를 따른다
+const cfg = { on: true, rate: 1, rates: {}, pick: {}, chosen: false, me: 2 }; // me: 기록자 목소리 목록이 바뀐 판(예전에 고른 번호는 뜻이 달라 버린다)
+const RATES = [[.8, '느리게'], [1, '보통'], [1.2, '빠르게'], [1.45, '아주 빠르게']], RMIN = .6, RMAX = 1.6, okRate = r => typeof r === 'number' && r >= RMIN && r <= RMAX;
+try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { cfg.on = s.on !== false; if (RATES.some(r => r[0] === s.rate)) cfg.rate = s.rate; if (s.pick && typeof s.pick === 'object') cfg.pick = s.pick; if (s.me !== 2) delete cfg.pick.me; if (s.rates && typeof s.rates === 'object') for (const k in s.rates) if (okRate(s.rates[k])) cfg.rates[k] = s.rates[k]; cfg.chosen = !!s.chosen; } } catch (e) { }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) { } };
+
+// 두 번째 목소리(voice/alt/장.mp3)가 있는 역할. alt: 몇 번째 단추가 두 번째 목소리인지
+// 기록자는 따로 만든 두 벌(m6·m1, voice/me/장.mp3)에서 고른다: 둘째 칸에 묶음 이름을 적는다. 높낮이를 바꾸지 않아 더 자연스럽다
+// five: 처음에 고르는 세 목소리. [이름, 두 번째 녹음인가, 높낮이] — 앞의 둘은 녹음 그대로, 뒤의 셋은 그 녹음의 높낮이를 바꾼 것 (js/voicefx.js)
+const ROLES = [
+  { id: 'n', name: '말씀 · 해설', five: [['맑은 여성', 0, 1], ['또렷한 남성', 1, 1], ['차분한 여성', 0, .87], ['굵은 남성', 1, .86], ['젊은 남성', 1, 1.17]], alt: 1, keys: ['V', 'N', 'NOTE'] }, { id: 'me', name: '주인공 (기록자)', five: [['듬직한 청년', 'm6', 1], ['밝은 목소리', 'm1', 1]], alt: 1, keys: ['ME'] }, { id: 'god', name: '하나님', five: [['깊고 무거운', 0, 1], ['엄숙한', 1, 1], ['아주 깊은', 0, .9], ['따뜻한', 1, 1.12], ['맑고 힘 있는', 1, 1.25]], alt: 1, keys: ['GOD', 'YHWH', 'LORD', 'HEAV'] },
+  { id: 'jes', name: '예수님', names: ['가', '나'], alt: 1, keys: ['JESUS', 'JESUL'] },
+  { id: 'mos', name: '모세', names: ['가', '나'], alt: 1, keys: ['MOSES', 'MOSESR', 'MOSESO', 'MOSESM', 'MOSESP'] }, { id: 'rut', name: '룻', names: ['가', '나'], alt: 0, keys: ['RUTH'] }];
+for (const r of ROLES) if (r.five) r.names = r.five.map(f => f[0]);
+const picked = id => { const r = ROLES.find(r => r.id === id), p = cfg.pick[id]; return Number.isInteger(p) && p >= 0 && p < r.names.length ? p : 1 - r.alt; };
+const useAlt = r => r.five ? !!r.five[picked(r.id)][1] : picked(r.id) === r.alt, pitchOf = r => r && r.five ? r.five[picked(r.id)][2] : 1;
+const roleOf = k => ROLES.find(r => r.keys.includes(k)), rateOf = r => r && r.five && okRate(cfg.rates[r.id]) ? cfg.rates[r.id] : cfg.rate;
+const setOf = r => { const s = r.five && r.five[picked(r.id)][1]; return typeof s === 'string' ? s : r.id; }; // 두 번째 목소리 묶음의 이름
+const altOf = k => { const r = ROLES.find(r => r.keys.includes(k)); return r && (G.VOICEALT || []).includes(setOf(r)) && useAlt(r) ? setOf(r) : null; };
+
+// ───────── 기기 목소리 고르기 ─────────
+let vf = null, vm = null, known = false; // 여자·남자 한국어 목소리
+const MALE = /injoon|hyunsu|minsu|bongjin|gookmin|\bmale|남성|남자/i;
+const score = v => (/natural|premium|enhanced|neural/i.test(v.name) ? 4 : 0) + (/google/i.test(v.name) ? 2 : 0) + (v.localService ? 1 : 0);
+function pick() {
+  if (!SS) return;
+  const all = SS.getVoices() || []; if (!all.length) return;
+  known = true;
+  const ko = all.filter(v => /^ko/i.test(v.lang)).sort((a, b) => score(b) - score(a));
+  vm = ko.find(v => MALE.test(v.name)) || null;
+  vf = ko.find(v => !MALE.test(v.name)) || null;
+  ui();
+}
+const device = () => !!SS && (!known || !!(vf || vm));
+const usable = () => !!(G.VOICEPACKS && G.VOICEPACKS.length) || device(); // 목록이 아직 비어 있으면 일단 해 본다
+
+// ───────── 글 다듬기 ─────────
+function clean(t) {
+  return String(t)
+    .replace(/\{\{(.+?)\}\}/g, '$1')
+    .replace(/\s*\([^()]*\d+:\d+[^()]*\)/g, '')                  // (창 3:9) 같은 장절 표시는 읽지 않는다
+    .replace(/(\d+):(\d+)/g, '$1장 $2절')
+    .replace(/[“”"‘’'「」『』]/g, '')
+    .replace(/[·—–]/g, ', ').replace(/…|\.{3,}/g, '. ')
+    .replace(/\s+/g, ' ').trim();
+}
+function chunks(t) { // 긴 글을 한 번에 넘기면 중간에 끊기는 브라우저가 있어 문장으로 나눈다
+  const out = [];
+  for (let s of t.match(/[^.!?]+[.!?]*/g) || []) {
+    s = s.trim(); if (!/[0-9A-Za-z가-힣]/.test(s)) continue;
+    while (s.length > 110) {
+      let i = s.lastIndexOf(',', 110); if (i < 30) i = s.lastIndexOf(' ', 110); if (i < 30) i = 109;
+      out.push(s.slice(0, i + 1).trim()); s = s.slice(i + 1).trim();
+    }
+    if (s) out.push(s);
+  }
+  return out;
+}
+
+// ───────── 미리 만든 음성 묶음 ─────────
+let index = null, altIndex = null;
+const packs = {}; // 장 이름 → Promise({buf, idx}) — 지금 장과 공통 묶음만 들고 있는다
+const pkey = s => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = (Math.imul(a, 33) ^ c) >>> 0; b = (Math.imul(b, 31) + c) >>> 0; } return a.toString(36) + b.toString(36); };
+function pack(id) {
+  if (!id || !(G.VOICEPACKS || []).includes(id)) return null;
+  if (packs[id]) return packs[id];
+  for (const k in packs) if (k !== '_common' && id !== '_common') delete packs[k];
+  const get = (u, f) => fetch(u).then(r => { if (!r.ok) throw r.status; return r[f](); });
+  return packs[id] = Promise.all([get(`voice/${id}.mp3`, 'arrayBuffer'), index = index || get('voice/index.json', 'json').catch(e => { index = null; throw e; })]).then(([buf, all]) => ({ buf, idx: all[id] || {} })).catch(() => { setTimeout(() => { delete packs[id]; }, 8000); return null; });
+}
+const vfile = id => `voice/${id.includes('/') ? id : 'alt/' + id}.mp3`, isCommon = k => /(^|\/)_common$/.test(k), dirOf = k => k.includes('/') ? k.split('/')[0] : 'alt';
+const whole = {}; let probe = null, ranged = false; // 서버가 파일의 한 토막만 보내 주면(206) 고른 역할만 받고, 아니면 장 파일을 통째로 한 번 받아 잘라 쓴다
+const altFile = id => { for (const k in whole) if (k !== id && dirOf(k) === dirOf(id) && !isCommon(k) && !isCommon(id)) delete whole[k]; return whole[id] = whole[id] || fetch(vfile(id)).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(e => { delete whole[id]; throw e; }); };
+const altBytes = async (ch, [a, n, dir]) => { // dir: 따로 담긴 묶음의 폴더(me). 없으면 alt
+  const id = dir ? dir + '/' + ch : ch;
+  if (probe) await probe;
+  if (ranged) {
+    let ok; if (!probe) probe = new Promise(r => ok = r);
+    try {
+      const r = await fetch(vfile(id), { headers: { Range: `bytes=${a}-${a + n - 1}` } });
+      if (r.status === 206) { const b = await r.arrayBuffer(); if (b.byteLength === n) return b; ranged = false; }
+      else { ranged = false; if (r.status === 200) whole[id] = whole[id] || r.arrayBuffer().catch(e => { delete whole[id]; throw e; }); }
+    } catch (e) { ranged = false; } finally { if (ok) ok(); }
+  }
+  return (await altFile(id)).slice(a, a + n);
+};
+const altPack = async (role, id) => { // 두 번째 목소리 묶음
+  const key = role + '/' + id; if (packs[key]) return packs[key];
+  const all = await (altIndex = altIndex || fetch('voice/alt/list.json').then(r => { if (!r.ok) throw r.status; return r.json(); }).catch(() => { altIndex = null; return null; })), seg = all && all.seg[id] && all.seg[id][role]; if (!seg) return null;
+  if (packs[key]) return packs[key];
+  for (const k in packs) if (k.startsWith(role + '/') && !k.endsWith('/_common') && id !== '_common') delete packs[k];
+  return packs[key] = altBytes(id, seg).then(buf => ({ buf, idx: all.idx[role][id] })).catch(() => { delete packs[key]; return null; });
+};
+const player = new Audio(); let url = null, askedAt = 0;
+player.preservesPitch = true; player.webkitPreservesPitch = true;
+const clip = async (k, text) => { // 이 대사의 음성 조각
+  const id = G.ch && G.ch.id, name = pkey(k + '|' + clean(text)), role = altOf(k);
+  if (role) for (const p of [id, '_common']) { const w = await altPack(role, p), e = w && w.idx[name]; if (e) return new Blob([w.buf.slice(e[0], e[0] + e[1])], { type: 'audio/mpeg' }); }
+  for (const p of [id, '_common']) { if (p !== id) { const all = await index; if (!all || !all[p] || !all[p][name]) return null; } const q = pack(p), w = q && await q, e = w && w.idx[name]; if (e) return new Blob([w.buf.slice(e[0], e[0] + e[1])], { type: 'audio/mpeg' }); }
+  return null;
+};
+function speak(k, text) {
+  stop(); heard = false;
+  if (!cfg.on || !usable()) return;
+  let late = 0; const id = run, own = G.ch && pack(G.ch.id);
+  if (!own) return speakDevice(k, text);
+  talking = id;
+  askedAt = performance.now();
+  const slow = setTimeout(() => { if (id === run && device()) { late = id; speakDevice(k, text, true); } }, 6000); // 느린 인터넷: 기다리다 기기 음성으로 (기기 음성이 없으면 끝까지 기다린다)
+  const R = roleOf(k), rate = rateOf(R);
+  clip(k, text).then(b => b && pitchOf(R) !== 1 && G.voicePitch ? G.voicePitch(b, pitchOf(R)) : b).then(async b => {
+    clearTimeout(slow); if (id !== run || late === id) return;
+    if (!b) return speakDevice(k, text);
+    if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(b);
+    player.src = url; player.playbackRate = rate; player.defaultPlaybackRate = rate;
+    try { await player.play(); } catch (e) { if (id === run && e && e.name !== 'AbortError') speakDevice(k, text); }
+  }).catch(() => { if (id === run) talking = 0; });
+}
+G.loadVoice = id => { if (cfg.on) { pack(id); for (const r of ROLES) if ((G.VOICEALT || []).includes(setOf(r)) && useAlt(r)) altPack(setOf(r), id); } };
+
+// ───────── 기기 음성으로 말하기 ─────────
+var talking = 0, heard = false; // 지금 읽는 중인가, 이 대사를 끝까지 읽었는가 (자동 플레이가 기다린다)
+player.addEventListener('ended', () => { talking = 0; heard = true; });
+var run = 0, last = null, keep = null, tm = 0, warned = false;
+function stop() { run++; talking = 0; clearTimeout(tm); keep = null; if (!player.paused) player.pause(); if (SS) try { SS.cancel(); } catch (e) { } }
+function speakDevice(k, text, same) {
+  if (!same) stop();
+  if (!cfg.on || !device()) { talking = 0; return; }
+  const id = talking = run, pf = profile(k), R = roleOf(k), rate = rateOf(R), list = chunks(clean(text));
+  const v = pf.g === 'm' ? vm || vf : vf || vm;
+  // 진짜 남자 목소리가 있으면 덜 낮추고, 남자 목소리로 여자·아이를 읽을 때는 더 높인다
+  const shift = v && v === vm ? (pf.g === 'm' ? .24 : .2) : 0;
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  let i = 0, said = false;
+  const next = () => {
+    if (id !== run) return; if (i >= list.length) { if (talking) { talking = 0; heard = said; } return; }
+    const u = keep = new SpeechSynthesisUtterance(list[i++]);
+    u.lang = v ? v.lang : 'ko-KR'; if (v) u.voice = v;
+    u.pitch = clamp((pf.p + shift) * pitchOf(R), .1, 2); u.rate = clamp(pf.r * rate, .5, 2);
+    const warn = () => { if (!warned && G.toast) { warned = true; G.toast('음성은 크롬이나 엣지에서 나와요'); } };
+    let began = false; const t0 = performance.now();
+    u.onstart = () => { began = said = true; };
+    u.onend = () => {
+      if (id !== run) return;
+      if (!began && performance.now() - t0 < 50) { talking = 0; warn(); return; } // 소리 없이 바로 끝내 버리는 창(앱 안 브라우저 등)
+      tm = setTimeout(next, pf.w / rate);
+    };
+    u.onerror = e => { if (id === run) talking = 0; if (id === run && e.error !== 'canceled' && e.error !== 'interrupted') warn(); };
+    SS.speak(u);
+  };
+  tm = setTimeout(next, 70); // cancel() 바로 뒤의 speak()를 놓치는 브라우저가 있다
+}
+const replay = () => { if (last && !$('dlg').hidden) speak(last[0], last[1]); };
+const smp = {}; // 들려주기 소리는 한 번 받아 둔다
+const sample = async id => { // 설정창에서 고른 목소리 들려주기
+  stop(); if (!cfg.on) return; const r = ROLES.find(r => r.id === id) || ROLES[0], n = run, f = `voice/s/${id}_${setOf(r) !== id ? setOf(r) : (r.five ? !useAlt(r) : picked(id) === 0) ? 'a' : 'b'}.mp3`, p = pitchOf(r), key = f + p, rate = rateOf(r);
+  try {
+    if (!smp[key]) { const q = await fetch(f); if (!q.ok) throw 0; let b = await q.blob(); if (p !== 1 && G.voicePitch) b = await G.voicePitch(b, p); smp[key] = URL.createObjectURL(b); }
+    if (n !== run) return; player.src = smp[key]; player.playbackRate = player.defaultPlaybackRate = rate; await player.play();
+  } catch (e) { if (n === run && (!e || e.name !== 'AbortError')) speakDevice(r.keys[0], '이 목소리와 빠르기로 읽습니다.', true); }
+};
+const set = o => { if ('on' in o) cfg.on = !!o.on; if (o.rate) cfg.rate = o.rate; if (o.rates) Object.assign(cfg.rates, o.rates); if ('chosen' in o) cfg.chosen = !!o.chosen; if (o.pick) Object.assign(cfg.pick, o.pick); save(); ui(); if (!cfg.on) stop(); else if (G.ch) G.loadVoice(G.ch.id); };
+G.voice = { RATES, RMIN, RMAX, ROLES, picked, rateOf: id => rateOf(ROLES.find(r => r.id === id)), pitchOf: id => pitchOf(ROLES.find(r => r.id === id)), set, sample, usable, pkey, clip, player, busy: () => !!talking && talking === run, get heard() { return heard; }, line(k, text) { last = [k, text]; speak(k, text); }, stop, replay, profile, clean, chunks, cfg, chars: CHARS };
+
+// ───────── 단추 ─────────
+const br = $('replay');
+function ui() { br.hidden = !(usable() && cfg.on); }
+br.addEventListener('click', e => { e.stopPropagation(); br.blur(); replay(); });
+addEventListener('keydown', e => {
+  if ((e.key === 'r' || e.key === 'R' || e.key === 'ㄱ') && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA/.test(e.target.tagName || '') && $('menu').hidden && $('scroll').hidden) replay();
+});
+
+// ───────── 멈추고 다시 읽기 ─────────
+new MutationObserver(() => { if ($('dlg').hidden) { last = null; stop(); } }).observe($('dlg'), { attributes: true, attributeFilter: ['hidden'] });
+const pause = new MutationObserver(() => { if (!$('menu').hidden || !$('scroll').hidden) stop(); else if ($('title').hidden) replay(); });
+pause.observe($('menu'), { attributes: true, attributeFilter: ['hidden'] });
+pause.observe($('scroll'), { attributes: true, attributeFilter: ['hidden'] });
+document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+addEventListener('pagehide', stop);
+
+// 아이폰은 화면을 한 번 누른 순간에 소리를 내야 그 뒤로도 음성이 나온다
+const unlock = () => {
+  removeEventListener('pointerup', unlock, true); removeEventListener('keydown', unlock, true);
+  if (cfg.on && player.paused && !player.src) { // 0.05초짜리 빈 소리
+    const n = 400, w = new DataView(new ArrayBuffer(44 + n)), t = (o, s) => [...s].forEach((c, i) => w.setUint8(o + i, c.charCodeAt(0)));
+    t(0, 'RIFF'); w.setUint32(4, 36 + n, true); t(8, 'WAVEfmt '); w.setUint32(16, 16, true); w.setUint16(20, 1, true); w.setUint16(22, 1, true); w.setUint32(24, 8000, true); w.setUint32(28, 8000, true); w.setUint16(32, 1, true); w.setUint16(34, 8, true); t(36, 'data'); w.setUint32(40, n, true);
+    for (let i = 0; i < n; i++) w.setUint8(44 + i, 128);
+    player.src = URL.createObjectURL(new Blob([w.buffer], { type: 'audio/wav' })); player.play().catch(() => { });
+  }
+  if (!SS || !cfg.on || SS.speaking) return;
+  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'ko-KR'; SS.speak(u); } catch (e) { }
+};
+addEventListener('pointerup', unlock, true); addEventListener('keydown', unlock, true);
+
+if (SS) { pick(); if (SS.addEventListener) SS.addEventListener('voiceschanged', pick); else SS.onvoiceschanged = pick; }
+const start0 = G.startChapter; G.startChapter = i => { if (G.CH[i]) G.loadVoice(G.CH[i].id); return start0(i); };
+ui();
+})();
