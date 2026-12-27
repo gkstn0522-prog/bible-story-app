@@ -1,0 +1,20 @@
+// ───────── 처음 화면 표지 ─────────
+// 지금 쓰고 있는 책의 가장 큰 장면이 표지가 된다 (창세기는 천지 창조, 출애굽기는 갈라진 바다). 기록이 없으면 갈라진 바다.
+// 그림과 자리표는 tools/make_cover.py 가 만든다 (img/c_책.webp, js/coverdata.js)
+(() => {
+const G = window.G, $ = id => document.getElementById(id), box = $('tart'), im = $('tpic'), tag = $('ttag'), AT = G.COVER || {}; let now = null;
+G.coverBook = () => { if (!G.hasProgress()) return ''; const p = G.pointInfo(), C = p ? p.C : G.CH[G.nextChapter()]; return C ? G.bookOf(C).id : ''; };
+function fit() { // 화면 모양에 맞춰 자를 때 그림의 중심(인물, 빛)이 가운데 오게
+  const W = box.clientWidth, H = box.clientHeight, a = im.naturalWidth / im.naturalHeight; if (!W || !H || !a) return;
+  const w = H * a, x = w <= W ? .5 : Math.max(0, Math.min(1, ((AT[now || 'exo'] || [.5])[0] * w - W / 2) / (w - W))); const dy = H > W ? Math.round(((AT[now] || [])[3] || 0) * H) : 0; // 세로 화면에서 얼굴이 제목 뒤로 들어가는 그림은 조금 내린다
+  im.style.objectPosition = `${(x * 100).toFixed(1)}% ${dy ? dy + 'px' : '50%'}`; im.style.webkitMaskImage = im.style.maskImage = dy ? `linear-gradient(#0000 ${dy}px,#000 ${dy + Math.round(H * .13)}px)` : 'none';
+}
+function show(b) {
+  if (!AT[b]) b = ''; if (b === now) return; now = b; tag.textContent = '';
+  if (b) { const s = document.createElement('b'); s.textContent = AT[b][1]; tag.append(s, ' ' + AT[b][2]); } else tag.textContent = '그 길 한가운데로 걸어 들어갑니다';
+  im.classList.remove('on'); im.src = `img/c_${b || 'exo'}.webp`;
+}
+im.onload = () => { fit(); im.classList.add('on'); };
+im.onerror = () => { if (now) { const t = now; now = null; AT[t] = null; show(''); } }; // 그림이 없으면 갈라진 바다로
+new ResizeObserver(fit).observe(box); const old = G.onTitle; G.onTitle = () => { if (old) old(); show(G.coverBook()); }; G.showCover = show;
+})();
