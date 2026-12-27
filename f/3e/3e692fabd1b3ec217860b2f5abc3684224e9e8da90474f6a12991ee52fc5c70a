@@ -1,0 +1,95 @@
+// ───────── 바로의 궁 (창 41–47장, 출 1–12장) ─────────
+// 바깥: 성벽과 문루와 기둥 궁전. 벽에는 띠무늬만 두고 신상이나 사람 모양은 그리지 않는다. 그림(p_egyptpalace)이 오면 그것을 쓴다.
+// 안: 걸어 다니는 궁전. 바탕은 e3_palace 그림이다.
+(() => {
+const G = window.G, A = window.ART, { rect, line, poly, INK } = A;
+const TEAL = '#2f7f86', RED = '#b5523a', GOLD = '#d9a83c', CREAM = '#f1e4c6';
+const mat = (c, m) => { if (c.pen) c.mat = m; };
+// 처마: 바깥으로 벌어진 띠. 세로 줄무늬를 번갈아 칠한다
+const cornice = (c, x, y, w, h) => {
+  mat(c, 'none'); rect(c, x - 1, y + h, w + 2, 3.2, RED, INK, .9);
+  poly(c, [x, y + h, x - 5, y, x + w + 5, y, x + w, y + h], CREAM, INK, 1.2);
+  const n = Math.max(4, Math.round(w / 6)); for (let i = 0; i < n; i++) { const a = i / n, b = (i + .62) / n; poly(c, [x + a * w, y + h - .8, x - 5 + a * (w + 10), y + 1.4, x - 5 + b * (w + 10), y + 1.4, x + b * w, y + h - .8], [TEAL, GOLD, TEAL, RED][i % 4]); }
+  rect(c, x - 6.5, y - 3.4, w + 13, 4.4, '#f7edd4', INK, 1);
+};
+// 흰 벽: 아래로 갈수록 넓어지는 벽과 붉은 밑단, 볕이 들지 않는 오른쪽 그늘
+const wall = (c, x, y, w, h, slope, o) => {
+  o = o || {}; const s = slope || 0; mat(c, 'paper'); poly(c, [x - s, y, x, y - h, x + w, y - h, x + w + s, y], o.col || '#eee0c0', INK, 1.4);
+  mat(c, 'none'); const g = c.createLinearGradient(x - s, 0, x + w + s, 0); g.addColorStop(0, 'rgba(255,250,226,.5)'); g.addColorStop(.4, 'rgba(255,250,226,0)'); g.addColorStop(1, 'rgba(120,78,40,.34)'); poly(c, [x - s, y, x, y - h, x + w, y - h, x + w + s, y], g);
+  const b = Math.min(13, h * .14), q = s * b / h; poly(c, [x - s, y, x - s + q, y - b, x + w + s - q, y - b, x + w + s, y], RED, INK, 1); line(c, x - s + q, y - b - 3, x + w + s - q, y - b - 3, TEAL, 1.6);
+  for (let i = 0; i < (o.cracks || 0); i++) { const u = x + w * ((i * .37 + .21) % 1), v = y - h * (.3 + (i * .29) % .5); line(c, u, v, u + 7, v + 1.5, 'rgba(120,84,48,.4)', .9); line(c, u + 3, v + 5, u + 13, v + 5.6, 'rgba(120,84,48,.28)', .9); }
+};
+const slit = (c, x, y, w, h) => { rect(c, x - 1.4, y - 1.6, w + 2.8, h + 3, '#d9c59a', INK, .8); rect(c, x, y, w, h, '#4a3426'); };
+// 벽돌 망대와 성가퀴
+const brick = (c, x, y, w, h, s, n) => {
+  mat(c, 'paper'); poly(c, [x - s, y, x, y - h, x + w, y - h, x + w + s, y], '#c08a60', INK, 1.4); mat(c, 'none');
+  const k = w / n; for (let i = 0; i < n; i++) { c.beginPath(); c.moveTo(x + i * k + 1, y - h + 1); c.lineTo(x + i * k + 1, y - h - 4); c.quadraticCurveTo(x + (i + .5) * k, y - h - 10, x + (i + 1) * k - 1, y - h - 4); c.lineTo(x + (i + 1) * k - 1, y - h + 1); c.closePath(); c.fillStyle = '#c99468'; c.fill(); c.strokeStyle = INK; c.lineWidth = 1.1; c.stroke(); }
+  for (let j = 1; j * 8 < h - 3; j++) for (let i = 0; i * 17 < w - 8; i++) if ((i * 7 + j * 5) % 4 < 2) { const u = x + 4 + i * 17 + (j % 2) * 7; if (u + 9 < x + w) line(c, u, y - h + j * 8, u + 9, y - h + j * 8, 'rgba(94,50,26,.38)', 1); }
+  const g = c.createLinearGradient(x - s, 0, x + w + s, 0); g.addColorStop(0, 'rgba(255,226,180,.28)'); g.addColorStop(.45, 'rgba(255,226,180,0)'); g.addColorStop(1, 'rgba(70,32,14,.34)'); poly(c, [x - s, y, x, y - h, x + w, y - h, x + w + s, y], g);
+};
+const post = (c, x, y, h) => { const im = G.art && G.art('p_colegypt'); if (im) { const w = h * im.naturalWidth / im.naturalHeight; c.drawImage(im, x - w / 2, y - h, w, h); } else { rect(c, x - 5, y - h, 10, h, '#e8d4a4', INK, 1); rect(c, x - 7, y - h, 14, 7, TEAL, INK, 1); } };
+const tree = (c, x, y, w) => { const im = G.art && G.art('p_palm'); if (im) { const h = w * im.naturalHeight / im.naturalWidth; c.drawImage(im, x - w / 2, y - h, w, h); } };
+
+// o.hw 문에서 벽 끝까지, o.hall 뒤의 기둥 궁전을 그릴지
+A.egPalace = (c, o) => {
+  const m = c.mat, hw = o.hw || 210, k = o.k || 1; mat(c, 'none');
+  if (G.bld && G.art('p_egyptpalace')) { A.ell(c, 0, 3, hw, 10, 'rgba(40,20,8,.24)'); G.bld(c, 'p_egyptpalace', 0, 6, hw * 2.1); mat(c, m || null); return; }
+  c.save(); c.scale(k, k); const W = hw / k;
+  poly(c, [-W - 10, 2, W + 10, 2, W + 34, 11, -W + 14, 11], 'rgba(60,32,12,.2)');
+  if (o.hall !== false) { // 문 뒤로 솟은 기둥 궁전
+    tree(c, -W * .86, -44, 62); tree(c, W * .87, -46, 58);
+    const hx = Math.min(150, W * .72), y = -58, t = -152; rect(c, -hx, t, hx * 2, y - t, '#8a6a4c', INK, 1.4);
+    const g = c.createLinearGradient(0, t, 0, y); g.addColorStop(0, '#3c2a22'); g.addColorStop(1, '#8d6a48'); c.fillStyle = g; c.fillRect(-hx + 2, t, hx * 2 - 4, y - t);
+    for (let i = 0; i < 3; i++) { const u = (i - 1) * hx * .62; rect(c, u - 11, t + 34, 22, y - t - 34, '#2a1c18', 'rgba(20,10,6,.6)', 1); }
+    const n = 8; for (let i = 0; i < n; i++) post(c, -hx + 11 + i * (hx * 2 - 22) / (n - 1), y + 4, y - t + 6);
+    wall(c, -hx - 4, t + 4, hx * 2 + 8, 15, 0, {}); cornice(c, -hx - 4, t - 23, hx * 2 + 8, 11);
+  }
+  // 성벽
+  for (const d of [-1, 1]) { const a = d < 0 ? -W + 26 : 58, w = W - 84; wall(c, a, 0, w, 62, 0, { cracks: 3 }); rect(c, a - 1, -67, w + 2, 6, '#f7edd4', INK, 1.1); line(c, a, -56, a + w, -56, TEAL, 1.8); line(c, a, -52.6, a + w, -52.6, RED, 1.2); const n = Math.max(2, Math.round(w / 26)); for (let i = 0; i < n; i++) slit(c, a + (i + .5) * w / n - 2, -43, 4, 10); }
+  for (const d of [-1, 1]) { const x = d < 0 ? -W - 4 : W - 34; brick(c, x, 2, 38, 78, 4, 4); slit(c, x + 9, -58, 4, 9); slit(c, x + 25, -58, 4, 9); }
+  // 문루: 두 탑과 가운데 문
+  wall(c, -26, 1, 52, 96, 0, {}); cornice(c, -27, -106, 54, 10);
+  rect(c, -21, -79, 42, 81, '#e3cf9f', INK, 1.3); rect(c, -21, -84, 42, 8, TEAL, INK, 1.1); for (let i = 0; i < 6; i++) rect(c, -18 + i * 6.4, -82.4, 3.6, 5, GOLD);
+  const g = c.createLinearGradient(0, -72, 0, 2); g.addColorStop(0, '#2a1a14'); g.addColorStop(.7, '#6e4a2c'); g.addColorStop(1, '#d6a765'); rect(c, -15, -72, 30, 74, g, INK, 1.2);
+  poly(c, [-15, -72, -8.5, -66, -8.5, -3, -15, 2], '#7a5230', INK, 1); poly(c, [15, -72, 8.5, -66, 8.5, -3, 15, 2], '#5e3d24', INK, 1); for (const q of [-58, -36, -14]) { line(c, -15, q, -8.5, q + 1.4, GOLD, 1.8); line(c, 15, q, 8.5, q + 1.4, GOLD, 1.8); }
+  for (const d of [-1, 1]) { const x = d < 0 ? -66 : 26; for (const u of [10, 30]) { line(c, x + u, -118, x + u, -176, INK, 3); line(c, x + u, -118, x + u, -176, '#a5784a', 1.7); c.beginPath(); c.moveTo(x + u + 1, -175); c.quadraticCurveTo(x + u + 11, -180, x + u + 20, -172); c.quadraticCurveTo(x + u + 11, -170, x + u + 1, -164); c.closePath(); c.fillStyle = u < 20 ? RED : TEAL; c.fill(); c.strokeStyle = INK; c.lineWidth = .9; c.stroke(); }
+    wall(c, x, 3, 40, 118, 5, { cracks: 4 }); cornice(c, x, -128, 40, 12); line(c, x - .4, -104, x + 40.4, -104, TEAL, 2); line(c, x - .6, -100, x + 40.6, -100, GOLD, 1.4); slit(c, x + 10, -86, 5, 12); slit(c, x + 25, -86, 5, 12);
+    for (let i = 0; i < 5; i++) { const q = x + 4 + i * 8; c.beginPath(); c.moveTo(q, -17); c.quadraticCurveTo(q - 1, -29, q + 4, -35); c.quadraticCurveTo(q + 9, -29, q + 8, -17); c.closePath(); c.fillStyle = i % 2 ? TEAL : GOLD; c.fill(); c.strokeStyle = 'rgba(60,34,18,.7)'; c.lineWidth = .8; c.stroke(); } }
+  for (const x of [-84, 84]) { const im = G.art && G.art('p_waterjar'); if (im) { const w = 17, h = w * im.naturalHeight / im.naturalWidth; c.drawImage(im, x - w / 2, 7 - h, w, h); } }
+  c.restore(); mat(c, m || null);
+};
+// 궁 앞의 돌마당과 문에서 내려오는 길 깔개. 배경(paint)에서 부른다
+G.egCourt = (c, x, y0, y1, w0, w1, rug) => {
+  const m = c.mat; mat(c, 'none'); const X = (u, y) => x + u * (w0 + (w1 - w0) * (y - y0) / (y1 - y0));
+  poly(c, [X(-1, y0), y0, X(1, y0), y0, X(1, y1), y1 + 5, X(-1, y1), y1 + 5], '#b79a6c'); poly(c, [X(-1, y0), y0, X(1, y0), y0, X(1, y1), y1, X(-1, y1), y1], '#ead9b2', 'rgba(70,42,20,.65)', 1.3);
+  let y = y0, j = 0; while (y < y1 - 2) { const h = Math.min(y1 - y, 15 + j * 3), n = 14; for (let i = 0; i < n; i++) { const a = -1 + 2 * i / n, b = -1 + 2 * (i + 1) / n, r = (i * 37 + j * 61) % 11 / 11; poly(c, [X(a, y), y, X(b, y), y, X(b, y + h), y + h, X(a, y + h), y + h], r < .5 ? `rgba(255,248,222,${.1 + r * .5})` : `rgba(150,104,56,${(r - .4) * .3})`, 'rgba(110,76,42,.36)', .9); } y += h; j++; }
+  if (rug) { const q = rug; poly(c, [x - q, y0, x + q, y0, x + q * 1.35, y1, x - q * 1.35, y1], '#a8412f', 'rgba(60,22,12,.8)', 1.2); for (const d of [-1, 1]) { line(c, x + d * q * .8, y0, x + d * q * 1.1, y1, GOLD, 2.4); line(c, x + d * q * .62, y0, x + d * q * .86, y1, TEAL, 1.4); } }
+  mat(c, m || null);
+};
+
+// 궁전 안. people(S): 인물을 세운다. 보좌 앞 단 위가 [566, 338], 단 아래가 392 부터
+G.egHall = people => {
+  const W = 900, H = 507;
+  return {
+    w: W, h: H, hz: 350, top: 392,
+    walk: (x, y) => x > 118 && x < 806 && y > 394 && y < 496,
+    draw(c) {
+      const im = G.art('e3_palace'), m = c.mat; mat(c, 'none');
+      if (im) { const iw = im.naturalWidth, ih = im.naturalHeight; const flip = (sy, sh, y, h) => { c.save(); c.translate(0, y + h); c.scale(1, -1); c.drawImage(im, 0, sy, iw, sh, -10, 0, W + 20, h); c.restore(); }; // 세로로 긴 화면: 천장과 바닥을 거울처럼 이어 붙인다
+        const u = ih / H; flip(0, 130 * u, -129, 130); flip(ih - 74 * u, 74 * u, H - 1, 74); c.fillStyle = '#c9a676'; c.fillRect(-10, -560, W + 20, 432); c.fillStyle = '#dcc094'; c.fillRect(-10, H + 72, W + 20, 420); c.drawImage(im, 0, 0, iw, ih, -10, 0, W + 20, H); c.drawImage(im, 0, ih - 74 * u, iw, 74 * u, -10, H + 72, W + 20, 110); }
+      else { rect(c, -10, -500, W + 20, 880, '#e6d2a6'); rect(c, -10, 372, W + 20, 600, '#d8c090'); }
+      mat(c, m || null);
+    },
+    over(c, S, v, t) {
+      const g = c.createLinearGradient(0, 0, 0, 480); g.addColorStop(0, 'rgba(255,240,190,.2)'); g.addColorStop(1, 'rgba(255,240,190,0)');
+      c.beginPath(); c.moveTo(255, 20); c.lineTo(372, 70); c.lineTo(640, 470); c.lineTo(430, 470); c.closePath(); c.fillStyle = g; c.fill(); // 높은 창으로 드는 볕
+      for (const [x, y] of [[272, 296], [757, 297]]) { A.glow(c, x, y - 6, 58, '255,190,96', .34 + .05 * Math.sin(t * 6 + x)); for (let i = 0; i < 3; i++) A.ell(c, x - 5 + i * 5, y - 7 - i % 2 * 4 + Math.sin(t * 8 + i * 2 + x) * 1.2, 3.4 - i % 2 * .6, 8 + Math.sin(t * 9 + i) * 1.6, i % 2 ? '#ffe08a' : '#f29a3c'); }
+      for (let i = 0; i < 16; i++) { const a = (i * 53.7 + t * 3) % 210, y = 90 + (i * 71 + t * (4 + i % 3)) % 330; A.circ(c, 300 + a + (y - 90) * .55, y, .8 + i % 3 * .3, 'rgba(255,248,214,.5)'); } // 볕 속의 먼지
+    },
+    setup(S) { for (const x of [272, 757]) G.OB('br' + x, null, x, 398, {}, { solid: 15, draw() { } }); people(S); }
+  };
+};
+// 지금 장면을 그대로 넣어 두고 다른 곳을 보여 준 뒤 되돌린다. 한 걸음(step) 안에서만 쓴다: 그 사이에는 저장하지 않는다
+G.keepMap = () => ({ map: G.map, name: G.mapName, ents: G.ents, byId: G.byId, P: G.P, fx: G.cam.fx, fy: G.cam.fy });
+G.backMap = k => { G.map = k.map; G.mapName = k.name; G.ents = k.ents; G.byId = k.byId; G.P = k.P; G.parts = []; G.cam.fx = k.fx; G.cam.fy = k.fy; G.snapCam(); };
+})();
