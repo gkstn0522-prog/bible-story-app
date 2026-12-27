@@ -1,0 +1,4 @@
+build 202612270720
+list 37cd6c88da233642d0acb4619dd97f75e59fd523b6ea5cc3da09a09db724ada9 106192
+shell 2
+note 첫 판입니다
