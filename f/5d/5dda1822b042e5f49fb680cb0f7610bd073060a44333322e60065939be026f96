@@ -1,0 +1,129 @@
+// 번외편 "시와 편지": 이야기 장면을 마치면 그 이야기와 이어지는 두루마리(시편·선지서·편지)가 열린다.
+// 자료는 js/bonusdata.js (tools/mk_bonus.py 가 tools/bonus_src.txt 와 본문에서 만든다)
+// G.BONUS = [{ id, b: 책, t: 제목, go: [열리는 장면], h: 시편 표제, p: ['풀이' | [장, [[절, 말씀]…]]…], q: ['장:절', 정답, [틀린 보기…]] }]
+(() => {
+const G = window.G, $ = id => document.getElementById(id); if (!G.BONUS || !G.SHELF) return;
+const NAME = {}; G.SHELF.forEach(g => g.b.forEach(b => { NAME[b[0]] = b[1]; }));
+const ch = id => G.CH.find(C => C.id === id);
+// 링크를 둘로 나눈 동안에는 이쪽에 있는 장면으로 열 수 있는 두루마리만 보인다
+const ALL = () => G.BONUS.filter(o => !o.go.length || o.go.some(ch));
+const isOpen = o => !o.go.length || o.go.some(id => G.save.done.includes(id)) || isDone(o);
+const isDone = o => (G.save.bonus || []).includes(o.id);
+const span = vs => { const a = String(vs[0][0]).split('-')[0], z = String(vs[vs.length - 1][0]).split('-').pop(); return a === z ? a : a + '–' + z; }; // '1-2' 처럼 묶인 절도 있다
+const refs = o => {
+  const w = o.p.filter(x => typeof x !== 'string'), cs = [...new Set(w.map(x => x[0]))];
+  if (o.b === 'psa') return `시편 ${cs[0]}편`;
+  return `${NAME[o.b]} ${w.map((x, i) => `${i && w[i - 1][0] === x[0] ? '' : x[0] + ':'}${span(x[1])}`).join(', ')}`;
+};
+const css = document.createElement('style');
+css.textContent = `
+#gbn .panel{max-height:90vh;overflow:auto;width:min(760px,100%);padding-bottom:0}
+#gbn .lead{margin:0 0 6px;color:var(--muted);font-size:14px;word-break:keep-all}
+#gbn h3{margin:16px 0 6px;font-family:"Gowun Batang",serif;font-size:17px;color:#5a3416}
+#gbn h3 small{font-size:13px;font-weight:400;color:var(--muted);margin-left:6px}
+.bnl{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.bnl button{min-height:54px;padding:8px 12px;text-align:left;border-radius:12px;border:2px solid #3a2418;background:#fff;color:var(--ink);font-family:"Gowun Batang",serif;font-weight:700;font-size:15px;line-height:1.35;word-break:keep-all}
+.bnl button small{display:block;font-family:"Gowun Dodum",sans-serif;font-weight:400;font-size:12px;color:var(--muted);margin-top:2px}
+.bnl button.done{background:#fff0c8}.bnl button:disabled{background:#efe6d2;border-color:#c9b78f;border-style:dashed;color:#6b5a45;opacity:1}
+#gbn .im{display:block;width:100%;height:clamp(110px,24vh,190px);object-fit:cover;border-radius:12px;margin:8px 0}
+#gbn .hd{margin:0 0 8px;font-size:14px;color:#6b4a22;word-break:keep-all}
+#gbn .n{font-size:16px;line-height:1.65;word-break:keep-all;margin:12px 0;padding:10px 14px;background:#eaf3f1;border-left:5px solid #2f6f68;border-radius:0 12px 12px 0}
+#gbn .v{border-left:5px solid #c8a868;background:#fff6dc;padding:7px 14px;font-family:"Gowun Batang",serif;font-size:18px;line-height:1.7;word-break:keep-all;margin:0}
+#gbn .v b{font-family:"Gowun Dodum",sans-serif;font-size:12px;color:#8a5a00;margin-right:7px;font-weight:700}
+#gbn .c{margin:12px 0 0;padding:6px 14px 0;border-left:5px solid #c8a868;background:#fff6dc;border-radius:0 12px 0 0;font-size:13px;color:#8a5a00;font-weight:700}
+#gbn .q{margin-top:16px;padding:14px;border:2px solid #c8a868;border-radius:14px;background:#fff}
+#gbn .q p{margin:0 0 10px;font-size:16px;line-height:1.6;word-break:keep-all}#gbn .q .t{font-family:"Gowun Batang",serif;font-size:18px}
+#gbn .q u{text-decoration:none;border-bottom:3px solid #b0562a;padding:0 4px;color:#8a3a2a;font-weight:700}
+#gbn .q .opt+.opt{margin-top:8px}#gbn .fb{min-height:1.6em;margin:10px 0 0!important;font-weight:700}
+#gbn .ft{position:sticky;bottom:0;padding:10px 0 14px;margin-top:12px;background:linear-gradient(transparent,var(--paper,#fdf6e3) 26%);display:grid;grid-template-columns:1fr auto;gap:8px}
+#gbn .ft .big{margin:0}#gbn .ft .big.alt{width:auto;padding-left:16px;padding-right:16px}
+#cbonus .big{width:100%;min-height:52px;margin-top:8px;font-size:16px}
+@media (prefers-reduced-motion:no-preference){#gbn .new{animation:bnin .35s ease-out}@keyframes bnin{from{opacity:0;transform:translateY(6px)}}}
+`;
+document.head.appendChild(css);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const but = (c, x, f) => { const b = el('button', c, x); b.type = 'button'; b.onclick = f; return b; };
+const ov = el('div', 'ov xov'); ov.id = 'gbn'; ov.hidden = true;
+const pn = el('div', 'panel'); pn.setAttribute('role', 'dialog'); pn.setAttribute('aria-label', '번외편 시와 편지'); ov.appendChild(pn); $('title').parentNode.appendChild(ov);
+let back = null, only = null, cur = null; // back: 닫은 뒤 초점을 돌려줄 곳, only: 장면 카드에서 열었을 때 그 장면의 두루마리만
+
+const need = o => { const C = ch(o.go.find(ch)); return `${G.chName(C)} ‘${C.title}’ 장면을 마치면 열립니다`; };
+function item(o) {
+  const op = isOpen(o), k = but(isDone(o) ? 'done' : '', op ? o.t : `잠긴 두루마리`, () => read(o)); k.disabled = !op; k.dataset.id = o.id;
+  k.append(el('small', '', op ? `${isDone(o) ? '읽음 · ' : ''}${refs(o)}` : `${o.b === 'psa' ? refs(o) + ' · ' : ''}${need(o)}`)); return k;
+}
+function list() {
+  const a = only || ALL(), n = a.filter(isOpen).length; pn.textContent = '';
+  pn.append(el('h2', '', only ? '이어지는 두루마리' : '번외편 · 시와 편지'), el('p', 'lead', only ? '방금 마친 이야기와 이어지는 말씀입니다.' : '이야기를 마칠 때마다 그 이야기와 이어지는 시와 예언과 편지가 열립니다. 이야기를 처음 쓸 때 나오지 않는 시편과 잠언도 여기서는 바로 읽을 수 있습니다. 본문은 모두 개역한글 그대로입니다.'));
+  if (!only) pn.append(el('p', 'lead', `열린 두루마리 ${n}/${a.length} · 읽은 두루마리 ${a.filter(isDone).length}`));
+  [...new Set(a.map(o => o.b))].forEach(b => {
+    const s = a.filter(o => o.b === b), h = el('h3', '', NAME[b]); h.append(el('small', '', `읽음 ${s.filter(isDone).length}/${s.length}`));
+    const g = el('div', 'bnl'); s.forEach(o => g.append(item(o))); pn.append(h, g);
+  });
+  pn.append(but('big xclose', '닫기', close));
+  const f = cur && pn.querySelector(`[data-id="${cur.id}"]`); cur = null;
+  if (f) { f.scrollIntoView({ block: 'center' }); f.focus({ preventScroll: true }); } else { pn.scrollTop = 0; pn.lastChild.focus({ preventScroll: true }); }
+}
+function read(o) {
+  cur = o; pn.textContent = ''; pn.scrollTop = 0;
+  pn.append(el('h2', '', o.t), el('p', 'lead', refs(o)));
+  const f = G.illFile && G.illFile(o.go.find(id => ch(id) && G.illFile(id))); if (f) { const im = el('img', 'im'); im.alt = ''; im.onerror = () => im.remove(); im.src = f; pn.append(im); }
+  if (o.h) pn.append(el('p', 'hd', `표제: ${o.h}`));
+  // 한 번 누를 때마다 풀이 하나나 한 절씩 펼친다
+  const steps = []; let c0 = 0;
+  o.p.forEach(x => {
+    if (typeof x === 'string') { steps.push(() => el('p', 'n', x)); return; }
+    const [c, vs] = x; vs.forEach(([n, t], i) => steps.push(() => {
+      const d = el('div'); if (!i) d.append(el('div', 'c', o.b === 'psa' ? `시편 ${c}편` : `${NAME[o.b]} ${c}장`));
+      const p = el('p', 'v'); p.append(el('b', '', n), t); d.append(p);
+      if (i === vs.length - 1) { const gl = el('div', 'gl'); d.append(gl); G.showGloss(gl, G.gloss ? G.gloss('V', vs.map(v => v[1]).join(' '), 4, true) : []); }
+      return d;
+    }));
+  });
+  const body = el('div'); pn.append(body); let i = 0;
+  const ft = el('div', 'ft'), nx = but('big', '다음 절', () => { show(); if (i === steps.length) ask(); }), all = but('big alt', '모두 펼치기', () => { const y = pn.scrollTop; while (i < steps.length) show(true); ask(true); pn.scrollTop = y; });
+  ft.append(nx, all); pn.append(ft);
+  function show(quiet) {
+    const e = steps[i++](); if (!quiet) e.classList.add('new'); body.append(e);
+    if (!quiet) { if (G.sfx.pop) G.sfx.pop(); if (i > 1) pn.scrollTop = Math.max(pn.scrollTop, e.offsetTop + e.offsetHeight - pn.clientHeight + ft.offsetHeight + 16); }
+  }
+  function ask(quiet) {
+    ft.remove(); const [r, a, w] = o.q, t = o.p.flatMap(x => typeof x === 'string' ? [] : x[1].map(v => [`${x[0]}:${v[0]}`, v[1]])).find(v => v[0] === r)[1], at = t.indexOf(a);
+    const q = el('div', 'q'), p = el('p', 't'), u = el('u', '', '＿＿＿＿'), fb = el('p', 'fb'); fb.setAttribute('aria-live', 'polite');
+    p.append(t.slice(0, at), u, t.slice(at + a.length)); q.append(el('p', '', '기록자의 두루마리에 한 곳이 비어 있습니다. 어떤 말이 들어갈까요?'), p);
+    const os = [a, ...w].map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(([, x]) => but('opt', x, e => {
+      if (x !== a) { e.currentTarget.classList.add('no'); e.currentTarget.disabled = true; fb.textContent = '위로 올려 본문을 다시 읽어 보세요.'; if (G.sfx.bad) G.sfx.bad(); return; }
+      os.forEach(b => { b.disabled = true; }); e.currentTarget.classList.add('yes'); u.textContent = a; fb.textContent = '맞았어요. 두루마리에 말씀을 적었습니다.'; if (G.sfx.good) G.sfx.good();
+      if (!isDone(o)) { (G.save.bonus = G.save.bonus || []).push(o.id); G.writeSave(); }
+      end();
+    }));
+    q.append(...os, fb); pn.append(q); if (!quiet) q.scrollIntoView({ block: 'nearest' });
+    if (isDone(o)) end(quiet); else pn.append(but('big alt xclose', only ? '목록으로 돌아가기' : '두루마리 목록으로', list));
+  }
+  function end(quiet) {
+    pn.querySelectorAll(':scope > .xclose').forEach(b => b.remove());
+    const a = only || ALL(), nxt = a.slice(a.indexOf(o) + 1).find(x => isOpen(x) && !isDone(x)); let b = null;
+    if (nxt) pn.append(b = but('big', `다음 두루마리: ${refs(nxt)}`, () => read(nxt)));
+    const l = but('big alt xclose', '두루마리 목록으로', list); pn.append(l); if (!quiet) { (b || l).focus({ preventScroll: true }); l.scrollIntoView({ block: 'nearest' }); }
+  }
+  show(); if (steps.length > 1) show(); pn.scrollTop = 0; nx.focus({ preventScroll: true });
+}
+const open = (from, set, o) => { back = from; only = set || null; cur = null; ov.hidden = false; G.paused = true; if (o) read(o); else list(); };
+const close = () => { ov.hidden = true; cur = null; if (G.onBonusClose) G.onBonusClose(); if (back && back.isConnected) back.focus({ preventScroll: true }); back = null; };
+G.openBonus = id => open(null, null, id && G.BONUS.find(o => o.id === id));
+
+// 책장(js/shelf.js) 맨 위의 단추
+G.bonusOpen = from => open(from); G.bonusCount = () => { const a = ALL(); return [a.filter(isOpen).length, a.length]; };
+// 장면을 마친 카드: 이 장면으로 열린 두루마리를 알려 준다
+G.onCard = C => {
+  const box = $('cbonus'), s = G.times(C) < 2 ? [] : G.BONUS.filter(o => o.go.includes(C.id) && !isDone(o)); box.textContent = ''; if (!s.length) return;
+  const b = but('big alt', `이어지는 두루마리 읽기: ${s.length > 1 ? `${NAME[s[0].b]} 등 두루마리 ${s.length}개` : refs(s[0])}`, () => open(b, s)); box.append(b);
+};
+// 66권 책장의 책 소개 아래
+G.bonusFor = (b, box) => {
+  const all = G.BONUS.filter(o => o.b === b), s = all.filter(o => ALL().includes(o)); if (!all.length) return;
+  box.append(el('h3', '', '번외편 두루마리')); if (!s.length) { box.append(el('p', 'lead', '이 책의 두루마리는 다른 쪽 링크의 이야기를 마치면 열립니다.')); return; }
+  const g = el('div', 'bnl'); s.forEach(o => { const k = item(o); k.onclick = () => open(k, null, o); g.append(k); }); box.append(g);
+};
+window.addEventListener('keydown', e => { if (e.key !== 'Escape' || ov.hidden) return; e.stopImmediatePropagation(); e.preventDefault(); if (cur) list(); else close(); }, true);
+})();

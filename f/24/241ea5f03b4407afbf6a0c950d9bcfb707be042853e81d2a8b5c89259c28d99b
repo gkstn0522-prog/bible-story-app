@@ -1,0 +1,55 @@
+// ───────── 목소리 고르기 ─────────
+// 많이 듣는 세 목소리(주인공·하나님·말씀과 해설)를 몇 가지에서 고르고 빠르기를 맞춘다.
+// 새 게임을 시작할 때 한 번 열리고, 설정에서 언제든 다시 바꿀 수 있다.
+(() => {
+const $ = id => document.getElementById(id), G = window.G, V = G.voice, ORDER = ['me', 'god', 'n'];
+const NOTE = { me: '내가 움직이는 기록자의 말', god: '하나님께서 하신 말씀', n: '성경 구절과 이야기를 읽어 주는 소리' };
+const css = document.createElement('style'); css.textContent = `
+.vc{border:2px solid #d8c8a4;border-radius:14px;padding:10px 12px 6px;margin-top:10px;background:#fffdf6}
+.vc h3{margin:0;font-family:"Gowun Batang",serif;font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.vc h3 small{display:block;font:400 13px/1.4 "Gowun Dodum",sans-serif;color:var(--muted)}
+.vc .hear{flex:none;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid #3a2418;background:#fff;color:var(--ink);font-size:14px;font-weight:700}
+.vc .v5{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;margin-top:8px}
+.vc .v5 button{min-height:46px;padding:4px 6px;border-radius:12px;border:2px solid #3a2418;background:#fff;color:var(--ink);font-size:14px;line-height:1.2;word-break:keep-all}
+.vc .v5 button[aria-pressed=true]{background:#1f7a72;color:#fff}
+.vc .sp{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;margin-top:2px}
+.vc .sp output{font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right;font-weight:700}.vc .sp i{font-style:normal;color:var(--muted);font-size:13px}
+.vc input[type=range]{width:100%;height:44px;margin:0;accent-color:#1f7a72;touch-action:pan-x}
+#gvp .panel{max-height:92vh;overflow:auto;padding-bottom:0}
+#gvp .lead{margin:0;font-size:15px;line-height:1.5;word-break:keep-all}
+#gvp .ft{position:sticky;bottom:0;background:linear-gradient(transparent,var(--paper) 22%);padding:6px 0 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#gvp .ft .big{min-height:52px}#gvp .ft .alt{width:auto;padding:0 14px;font-size:15px}`;
+document.head.appendChild(css);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; };
+
+// box 안에 세 칸을 만들고, 지금 고른 것을 다시 그리는 함수를 돌려준다
+G.voiceCards = box => {
+  const up = [];
+  for (const id of ORDER) {
+    const R = V.ROLES.find(r => r.id === id), c = el('div', 'vc'), h = el('h3'), nm = el('span', '', R.name), hear = el('button', 'hear', '들어 보기'), v5 = el('div', 'v5'), sp = el('label', 'sp'), rg = el('input'), out = el('output');
+    nm.append(el('small', '', NOTE[id])); hear.type = 'button'; hear.setAttribute('aria-label', R.name + ' 목소리 들어 보기'); hear.onclick = () => V.sample(id); h.append(nm, hear);
+    v5.setAttribute('role', 'group'); v5.setAttribute('aria-label', R.name + ' 목소리');
+    R.five.forEach((f, i) => { const b = el('button', '', f[0]); b.type = 'button'; b.onclick = () => { V.set({ pick: { [id]: i } }); draw(); V.sample(id); }; v5.append(b); });
+    rg.type = 'range'; rg.min = V.RMIN * 100; rg.max = V.RMAX * 100; rg.step = 5; rg.setAttribute('aria-label', R.name + ' 빠르기');
+    rg.oninput = () => { V.set({ rates: { [id]: rg.value / 100 } }); draw(); }; rg.onchange = () => V.sample(id);
+    sp.append(el('span', '', '빠르기'), el('i', '', '느리게'), rg, out); c.append(h, v5, sp); box.append(c);
+    const draw = () => { const alt = (G.VOICEALT || []).includes(id); [...v5.children].forEach((b, i) => { const w = R.five[i][1]; b.hidden = typeof w === 'string' ? !(G.VOICEALT || []).includes(w) : !alt && !!w; b.setAttribute('aria-pressed', String(i === V.picked(id))); }); const r = Math.round(V.rateOf(id) * 100); rg.value = r; out.textContent = r + '%'; rg.setAttribute('aria-valuetext', r + '퍼센트'); };
+    up.push(draw); draw();
+  }
+  return () => up.forEach(f => f());
+};
+
+const ov = el('div', 'ov xov'); ov.id = 'gvp'; ov.hidden = true;
+ov.innerHTML = `<div class="panel" role="dialog" aria-modal="true" aria-labelledby="gvph"><h2 id="gvph">목소리 고르기</h2>
+ <p class="lead">많이 듣게 될 세 목소리를 골라 주세요. 누르면 바로 들려 드립니다. 나중에 설정에서 언제든 바꿀 수 있어요.</p><div id="gvpb"></div>
+ <p class="lead" style="font-size:13px;color:var(--muted);margin-top:10px">목소리는 사람이 아니라 AI가 만든 소리입니다.</p>
+ <div class="ft"><button class="big" id="gvpgo" type="button"></button><button class="big alt" id="gvpoff" type="button"></button></div></div>`;
+$('stage').appendChild(ov);
+const redraw = G.voiceCards($('gvpb')); let next = null, back = null, was = true;
+const open = go => { next = go; back = document.activeElement; redraw(); $('gvpgo').textContent = go ? '이 목소리로 시작' : '이대로 하기'; $('gvpoff').textContent = go ? '소리 없이 시작' : '목소리 끄기'; ov.hidden = false; ov.firstElementChild.scrollTop = 0; $('gvpgo').focus({ preventScroll: true }); };
+const close = run => { ov.hidden = true; V.stop(); const go = next; next = null; if (run && go) go(); else if (back && back.focus) back.focus({ preventScroll: true }); };
+$('gvpgo').onclick = () => { V.set({ on: true, chosen: true }); close(true); };
+$('gvpoff').onclick = () => { V.set({ on: false, chosen: true }); close(true); };
+G.askVoice = go => { if (!V.usable()) return go(); was = V.cfg.on; if (!V.cfg.on) V.set({ on: true }); open(go); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !ov.hidden) { e.stopPropagation(); e.preventDefault(); if (!was) V.set({ on: false }); close(false); } }, true);
+})();

@@ -1,0 +1,116 @@
+// ───────── 처음 화면 표지 ─────────
+// 펼친 큰 책에서 성경 이야기가 입체 그림책처럼 하나씩 솟아오른다. 누르면 폴짝 뛰고 어느 이야기인지 알려 준다.
+// 그림은 tools/make_cover.py 가 한 장으로 모은 것(img/t_cover.webp), 자리표는 js/coverdata.js
+(() => {
+const G = window.G, $ = id => document.getElementById(id), cv = $('tart'), box = $('tcover'), c = cv.getContext('2d'), TAU = Math.PI * 2, AT = G.COVER || {};
+// 제목은 글자마다 조금씩 기울여 손으로 오려 붙인 것처럼
+const h1 = $('tname'); h1.setAttribute('aria-label', h1.textContent);
+const tilt = [-7, 4, 0, -4, 6, -3]; [...h1.textContent].forEach((ch, i) => { if (!i) h1.textContent = ''; const s = document.createElement('i'); s.setAttribute('aria-hidden', 'true'); s.textContent = ch === ' ' ? '\u00a0' : ch; s.style.setProperty('--r', (tilt[i] || 0) + 'deg'); s.style.setProperty('--y', (i % 2 ? 3 : -3) + '%'); h1.append(s); });
+
+// 자리: [그림, 가운데 x, 발 y, 높이, 이름표]. 책의 가운데 접힌 곳이 x 0, 앞쪽일수록 y 가 크다. 적힌 차례대로 뒤에서부터 그린다
+const L = [
+  ['p_babel', -345, -150, 300, '바벨탑 · 창세기 11장'], ['p_soltemple', 335, -150, 255, '솔로몬의 성전 · 열왕기상 6장'], ['p_palm', -480, -90, 235], ['p_treelife', 476, -70, 250, '에덴동산 · 창세기 2장'],
+  ['RAINBOW', 0, -165, 330], ['p_giraffe', -160, -205, 250], ['p_elephant', 190, -232, 205], ['p_noahark', 0, -185, 205, '노아의 방주 · 창세기 6장'], ['WAVES', 0, -140, 74],
+  ['SEA', -290, -26, 205, '갈라진 바다 · 출애굽기 14장'], ['moses', -290, -32, 165, '갈라진 바다 · 출애굽기 14장'],
+  ['goliath', 352, 0, 262, '다윗과 골리앗 · 사무엘상 17장'], ['david_young', 226, 22, 158, '다윗과 골리앗 · 사무엘상 17장'],
+  ['p_bigfish', -356, 88, 168, '요나와 큰 물고기 · 요나 1장'], ['p_lionlie', 372, 104, 138, '사자 굴의 다니엘 · 다니엘 6장'], ['SPLASH', -362, 118, 58], ['me', 0, 92, 236, '너는 이 모든 이야기를 적는 기록자'],
+  ['p_flowersred', -148, 112, 74], ['p_flowersblue', 158, 114, 82]
+].map(([n, x, y, h, name], i) => ({ n, x, y, h, name, i, hop: -9 }));
+const DOVE = { n: 'p_doveflying', x: 118, y: -470, h: 92, name: '노아의 비둘기 · 창세기 8장', hop: -9 }, STAR = { n: 'STAR', x: 330, y: -470, h: 96, name: '동방 박사들이 본 별 · 마태복음 2장', hop: -9 };
+const wide = matchMedia('(orientation: landscape)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+const im = new Image(); let ok = false, W = 0, H = 0, S = 1, X = 0, Y = 0, t0 = 0, tip = null, bg = null, seen = false;
+im.onload = () => { ok = true; t0 = performance.now(); kick(); }; im.src = 'img/t_cover.webp';
+const width = o => AT[o.n] ? o.h * (AT[o.n][2] - 20) / (AT[o.n][3] - 20) : o.n === 'SEA' ? 300 : o.n === 'STAR' ? 96 : 0;
+
+function fit() {
+  const r = box.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); if (r.width < 10 || r.height < 10) return;
+  W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); cv._d = d;
+  const top = h1.offsetTop + h1.offsetHeight; // 제목 아래부터 그림 자리
+  const h = H - top - 34; S = Math.min(W / 1090, h / 790); X = W / 2; Y = top + 600 * S + Math.max(0, h - 790 * S) * .6; // 맨 아래 34 는 한 줄 글 자리
+  bg = null; kick();
+}
+const E = (x, y, r, a, col) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); };
+const back = x => { const s = 1.4, u = x - 1; return 1 + u * u * ((s + 1) * u + s); };
+const rise = (o, t) => calm.matches ? 1 : back(Math.max(0, Math.min(1, (t - .25 - o.i * .085) / .6)));
+
+function sky(t) {
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0d2450'); g.addColorStop(.42, '#1c5e80'); g.addColorStop(.72, '#e9a765'); g.addColorStop(1, '#0f3b3a'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 70; i++) { const x = (i * 137.5) % W, y = (i * i * 7.3) % (H * .42), a = .35 + .45 * Math.abs(Math.sin(t * .8 + i * 1.7)); c.fillStyle = `rgba(255,248,220,${(a * (1 - y / (H * .46))).toFixed(3)})`; c.beginPath(); c.arc(x, y, i % 9 ? .9 : 1.7, 0, TAU); c.fill(); }
+}
+function rays(t) { // 펼친 책에서 새어 나오는 빛
+  c.save(); c.globalCompositeOperation = 'lighter'; const k = calm.matches ? 0 : t * .05;
+  for (let i = 0; i < 9; i++) { const a = -Math.PI / 2 + (i - 4) * .3 + Math.sin(k + i) * .05, w = .07 + (i % 3) * .02, r = 900, g = c.createRadialGradient(0, -60, 40, 0, -60, r); g.addColorStop(0, 'rgba(255,214,130,.2)'); g.addColorStop(1, 'rgba(255,214,130,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(0, -60); c.lineTo(Math.cos(a - w) * r, -60 + Math.sin(a - w) * r); c.lineTo(Math.cos(a + w) * r, -60 + Math.sin(a + w) * r); c.fill(); }
+  c.restore(); E(0, -150, 620, .5, '255,206,120');
+}
+function page(s) { // s: -1 왼쪽, 1 오른쪽
+  c.beginPath(); c.moveTo(0, -170); c.bezierCurveTo(s * 90, -206, s * 330, -196, s * 470, -176); c.lineTo(s * 566, 118); c.bezierCurveTo(s * 400, 88, s * 120, 82, 0, 134); c.closePath();
+}
+function book() {
+  c.fillStyle = 'rgba(4,20,24,.45)'; c.beginPath(); c.ellipse(0, 158, 640, 46, 0, 0, TAU); c.fill();
+  c.fillStyle = '#7a2f22'; c.strokeStyle = '#3a1710'; c.lineWidth = 5; c.beginPath(); c.moveTo(-486, -184); c.lineTo(486, -184); c.lineTo(598, 142); c.quadraticCurveTo(300, 150, 26, 172); c.lineTo(-26, 172); c.quadraticCurveTo(-300, 150, -598, 142); c.closePath(); c.fill(); c.stroke();
+  c.strokeStyle = '#d9a441'; c.lineWidth = 3; c.beginPath(); c.moveTo(-582, 134); c.quadraticCurveTo(-300, 143, -26, 164); c.moveTo(582, 134); c.quadraticCurveTo(300, 143, 26, 164); c.stroke();
+  for (const s of [-1, 1]) {
+    for (let i = 4; i >= 0; i--) { c.save(); c.translate(s * i * 2.4, i * 4.6); page(s); c.fillStyle = i % 2 ? '#e2cfa2' : '#f3e4bf'; c.fill(); c.strokeStyle = 'rgba(120,84,40,.35)'; c.lineWidth = 1; c.stroke(); c.restore(); }
+    page(s); const g = c.createLinearGradient(0, 0, s * 560, 0); g.addColorStop(0, '#cfae74'); g.addColorStop(.1, '#fff1c9'); g.addColorStop(.7, '#fff8e2'); g.addColorStop(1, '#f1dfb4'); c.fillStyle = g; c.fill();
+    c.save(); page(s); c.clip(); c.strokeStyle = 'rgba(122,88,46,.3)'; c.lineWidth = 3; c.lineCap = 'round';
+    for (let i = 0; i < 10; i++) { const y = -140 + i * 26, w = 440 + i * 9; c.beginPath(); c.moveTo(s * 56, y + 6); c.quadraticCurveTo(s * w * .5, y - 14, s * (i % 4 === 3 ? w * .6 : w), y + 2); c.stroke(); }
+    c.restore();
+  }
+}
+function wave(w, h, off, a, b) { // 종이로 오린 물결
+  c.beginPath(); c.moveTo(-w + 26, 0); c.quadraticCurveTo(-w, 0, -w, -h * .62); const n = Math.round(w / 34), st = 2 * w / n;
+  for (let i = 0; i < n; i++) { const x = -w + i * st; c.quadraticCurveTo(x + st * .28, -h * (1.05 + .12 * Math.sin(off + i)), x + st * .62, -h * .86); c.quadraticCurveTo(x + st * .8, -h * .72, x + st, -h * .62); }
+  c.quadraticCurveTo(w, 0, w - 26, 0); c.closePath(); const g = c.createLinearGradient(0, -h, 0, 0); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.fill(); c.strokeStyle = '#fff8e4'; c.lineWidth = 5; c.lineJoin = 'round'; c.stroke();
+}
+function wall(s, h, t) { // 양쪽으로 갈라진 바닷물
+  const m = calm.matches ? 0 : Math.sin(t * 1.6 + s) * 4;
+  c.beginPath(); c.moveTo(s * 150, 0); c.lineTo(s * 152, -h * .62); c.bezierCurveTo(s * 150, -h * 1.02, s * 84, -h * 1.12 + m, s * 34, -h * .86 + m); c.bezierCurveTo(s * 66, -h * .9, s * 92, -h * .74, s * 74, -h * .5); c.bezierCurveTo(s * 58, -h * .28, s * 52, -h * .12, s * 46, 0); c.closePath();
+  const g = c.createLinearGradient(0, -h, 0, 0); g.addColorStop(0, '#7fd3dc'); g.addColorStop(.5, '#2b8fae'); g.addColorStop(1, '#155a7c'); c.fillStyle = g; c.fill(); c.strokeStyle = '#fff8e4'; c.lineWidth = 6; c.lineJoin = 'round'; c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 4; c.lineCap = 'round'; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(s * (132 - i * 20), -h * (.12 + i * .03)); c.quadraticCurveTo(s * (126 - i * 18), -h * .5, s * (120 - i * 20), -h * (.74 + i * .04)); c.stroke(); }
+}
+function star(t) {
+  const p = calm.matches ? 1 : 1 + Math.sin(t * 2.2) * .08; E(0, -48, 120 * p, .55, '255,236,170'); c.save(); c.translate(0, -48); c.scale(p, p); c.fillStyle = '#ffe9a0'; c.strokeStyle = '#fff8e4'; c.lineWidth = 4; c.lineJoin = 'round';
+  c.beginPath(); for (let i = 0; i < 16; i++) { const a = i * TAU / 16 - Math.PI / 2, r = i % 2 ? 11 : i % 4 ? 25 : 46; c[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.stroke(); c.fill(); c.restore();
+}
+function sprite(o) { const a = AT[o.n], k = o.h / (a[3] - 20); c.drawImage(im, a[0], a[1], a[2], a[3], -a[2] / 2 * k, -(a[3] - 10) * k, a[2] * k, a[3] * k); }
+function piece(o, t, now) {
+  const r = o.i == null ? Math.min(1, Math.max(0, (t - 1.7) / .6)) : rise(o, t); if (r <= 0) return;
+  let dy = 0, rot = 0; const hp = (now - o.hop) / .55; if (hp >= 0 && hp < 1) { dy = -Math.sin(hp * Math.PI) * 34; rot = Math.sin(hp * TAU) * .05; }
+  if (!calm.matches) {
+    if (o.n === 'p_noahark') { rot += Math.sin(t * 1.1) * .018; dy += Math.sin(t * 1.5) * 4; } else if (o === DOVE) { o.x = 118 + Math.sin(t * .5) * 60; dy += Math.sin(t * 1.3) * 12; }
+    else if (o.n === 'p_bigfish') { const f = (t % 7) / 1.5; if (t > 4 && f < 1) { dy -= Math.sin(f * Math.PI) * 74; rot += (f - .5) * -.7; } else rot += Math.sin(t * 1.7) * .03; }
+    else if (o.i != null && o.n !== 'SEA' && o.n !== 'SPLASH' && o.n !== 'WAVES' && o.n !== 'RAINBOW') rot += Math.sin(t * .9 + o.i * 1.9) * .008;
+  }
+  c.save(); c.translate(o.x, o.y);
+  if (o.i != null && !['RAINBOW', 'WAVES', 'SEA', 'SPLASH', 'p_bigfish'].includes(o.n)) { c.fillStyle = 'rgba(70,44,16,.24)'; c.beginPath(); c.ellipse(8, 0, width(o) * .46, 9, 0, 0, TAU); c.fill(); }
+  c.translate(0, dy); c.rotate(rot);
+  if (o === DOVE || o === STAR) c.globalAlpha = r; else c.scale(1, Math.max(.01, r));
+  if (o.n === 'RAINBOW') { const cs = ['#d9553d', '#ee9a3d', '#f7d154', '#5fae62', '#3f8fc4', '#5a5fae']; c.lineWidth = 15; c.beginPath(); c.strokeStyle = '#fff8e4'; c.arc(0, 0, o.h + 11, Math.PI, 0); c.stroke(); cs.forEach((k, i) => { c.beginPath(); c.strokeStyle = k; c.arc(0, 0, o.h - i * 14, Math.PI, 0); c.stroke(); }); c.beginPath(); c.lineWidth = 6; c.strokeStyle = '#fff8e4'; c.arc(0, 0, o.h - 80, Math.PI, 0); c.stroke(); }
+  else if (o.n === 'WAVES') { const k = calm.matches ? 0 : t; c.save(); c.translate(Math.sin(k * .9) * 8, 0); wave(300, 92, k, '#4fb0c6', '#1f6f92'); c.restore(); c.save(); c.translate(-Math.sin(k * .9 + 1) * 10, 22); wave(272, 70, k + 2, '#8fdbe0', '#2f8dab'); c.restore(); }
+  else if (o.n === 'SPLASH') { c.translate(calm.matches ? 0 : Math.sin(t * 1.1) * 6, 0); wave(152, 58, t * .8, '#7fd3dc', '#2b8fae'); }
+  else if (o.n === 'SEA') { wall(-1, o.h, t); wall(1, o.h, t); } else if (o.n === 'STAR') star(t); else sprite(o);
+  c.restore();
+}
+function label(now) {
+  if (!tip) return; const a = Math.min(1, (tip.end - now) / .3); if (a <= 0) { tip = null; return; }
+  const o = tip.o, px = 15 / S; c.save(); c.globalAlpha = a; c.font = `700 ${px}px "Gowun Dodum",sans-serif`; const w = c.measureText(o.name).width + px * 1.6, lim = W / 2 / S - w / 2 - 10, x = Math.max(-lim, Math.min(lim, o.x)), y = o.y - o.h - px * 1.2;
+  c.fillStyle = 'rgba(8,31,31,.92)'; c.beginPath(); c.roundRect(x - w / 2, y - px * 1.1, w, px * 2.1, px); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(o.name, x, y); c.restore();
+}
+let on = false, last = 0;
+function draw(ms) {
+  if ($('title').hidden) { on = false; seen = true; return; } if (!calm.matches || tip) requestAnimationFrame(draw); else on = false;
+  if (ms - last < 30 && !calm.matches) return; last = ms; // 초당 서른 번이면 충분하다
+  if (!W) return; const now = ms / 1000, t = ok ? (ms - t0) / 1000 + (seen ? 3 : 0) : 0; c.setTransform(cv._d, 0, 0, cv._d, 0, 0); sky(t);
+  c.save(); c.translate(X, Y); c.scale(S, S); rays(t); book(); if (ok) { piece(STAR, t, now); for (const o of L) piece(o, t, now); piece(DOVE, t, now); label(now); } c.restore();
+  if (wide.matches) { const e = c.createLinearGradient(W - 46, 0, W, 0); e.addColorStop(0, 'rgba(15,59,58,0)'); e.addColorStop(1, '#0f3b3a'); c.fillStyle = e; c.fillRect(W - 46, 0, 47, H); }
+  const g = c.createLinearGradient(0, H - 34, 0, H); g.addColorStop(0, 'rgba(15,59,58,0)'); g.addColorStop(1, '#0f3b3a'); c.fillStyle = g; c.fillRect(0, H - 34, W, 34);
+}
+function kick() { if (!on && !$('title').hidden) { on = true; requestAnimationFrame(draw); } }
+new MutationObserver(() => { if (!$('title').hidden) { if (seen) t0 = performance.now(); fit(); } }).observe($('title'), { attributes: true, attributeFilter: ['hidden'] });
+new ResizeObserver(fit).observe(box); if (document.fonts) document.fonts.ready.then(fit);
+cv.addEventListener('pointerdown', e => {
+  const r = cv.getBoundingClientRect(), x = (e.clientX - r.left - X) / S, y = (e.clientY - r.top - Y) / S;
+  const o = [DOVE, ...L.slice().reverse(), STAR].find(o => o.name && Math.abs(x - o.x) < Math.max(30, width(o) / 2) && y < o.y + 8 && y > o.y - o.h - 6); if (!o) return;
+  o.hop = performance.now() / 1000; tip = { o, end: o.hop + 2.6 }; if (G.sfx && G.sfx.pop && G.sound) G.sfx.pop(); kick();
+});
+})();
