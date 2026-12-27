@@ -1,0 +1,991 @@
+// 창세기: 말씀의 증인 — 이야기 1부 (공용 도우미, 1~4장)
+// 원칙: 하나님과 인물의 말, 큰따옴표 인용, 말씀(V) 줄은 개역한글 본문 그대로. 이야기(N)와 해설(NOTE)은 쉬운 말로 풀어 쓴다.
+//       '나(기록자)'의 말만 본문 밖의 말입니다. 기록자는 사건에 끼어들지 않고 지켜보며 기록합니다.
+(() => {
+const A = window.ART, G = window.G;
+
+// ───────── 등장인물 ─────────
+const SK = '#c98e62', SK2 = '#d6a072', SKE = '#a8693f';
+G.addBook({ id: 'gen', name: '창세기', sub: '처음의 책 · 50장',
+  ending: { title: '창세기를 모두 기록했습니다', paras: [
+    '창세기는 "처음"의 책입니다. 하나님은 말씀으로 세상을 지으셨고, 사람이 죄로 하나님을 떠났을 때에도 찾아오셨으며(3:9), 노아와 아브라함과 이삭과 야곱과 요셉에게 하신 약속을 하나도 잊지 않으셨습니다.',
+    '요셉의 유언처럼, 이 약속은 이스라엘 자손이 애굽에서 나오는 {{출애굽기}}로 이어집니다.'] } });
+G.CAST = {
+  ME: { name: '나 (기록자)', look: { robe: '#1f7a72', head: '#2a9086', band: '#f5c451', trim: '#f5c451', scroll: true, skin: '#dcaa7c' } },
+  ADAM: { name: '아담', look: () => ({ state: G.S.adam || 'bare', hair: '#3b2414', beard: '#3b2414', skin: SK }) },
+  EVE: { name: () => G.S.eveNamed ? '하와' : '여자', look: () => ({ state: G.S.adam || 'bare', female: true, hair: '#4a2a16', skin: SK2 }) },
+  EVE2: { name: '하와', look: { robe: '#8b5a32', female: true, hair: '#4a2a16', skin: SK2, head: '#a8784a' } },
+  ADAM2: { name: '아담', look: { robe: '#7a5030', hair: '#3b2414', beard: '#3b2414', skin: SK } },
+  SERPENT: { name: '뱀', look: { animal: 'snake' } },
+  CAIN: { name: '가인', look: { robe: '#a5532e', trim: '#d9a93a', hair: '#2e1a0e', beard: '#2e1a0e', skin: SK } },
+  ABEL: { name: '아벨', look: { robe: '#4f86b8', trim: '#efe2c4', hair: '#5a3a1e', skin: SK2, staff: true } },
+  NOAH: { name: '노아', look: { age: 'old', robe: '#3f6fa0', trim: '#efe2c4', head: '#ece4d2', band: '#3f6fa0', skin: SK } },
+  NWIFE: { name: '노아의 아내', look: { age: 'old', female: true, robe: '#9a5a74', head: '#eadccb', skin: SK2 } },
+  SHEM: { name: '셈', look: { robe: '#5f8a3a', hair: '#3b2414', beard: '#3b2414', skin: SK } },
+  HAM: { name: '함', look: { robe: '#b0763a', hair: '#2a1a10', beard: '#2a1a10', skin: '#b67a4c' } },
+  JAPH: { name: '야벳', look: { robe: '#6a5aa0', hair: '#5a3a1e', beard: '#5a3a1e', skin: SK2 } },
+  WIFE1: { name: '셈의 아내', look: { female: true, robe: '#c8704a', head: '#f0e0c4', skin: SK2 } },
+  WIFE2: { name: '함의 아내', look: { female: true, robe: '#4a8a8a', head: '#e8d8b8', skin: '#b67a4c' } },
+  WIFE3: { name: '야벳의 아내', look: { female: true, robe: '#b85a6a', head: '#f2e6d2', skin: SK2 } },
+};
+G.look = k => { const c = G.CAST[k]; if (!c) return {}; return typeof c.look === 'function' ? c.look() : c.look; };
+
+// ───────── 엔티티 만들기 ─────────
+const AH = { sheep: 26, ram: 28, ox: 30, cow: 30, lion: 30, camel: 46, giraffe: 58, elephant: 34, rabbit: 22, donkey: 36, deer: 38, goat: 28, snake: 16, dove: 14, raven: 14, fish: 10, whale: 16 };
+const P = (id, x, y, cast, ex) => G.add(Object.assign({ id, cast, kind: 'p', x, y, o: Object.assign({}, G.look(cast)), bh: G.look(cast).age === 'child' ? 38 : 46, solid: 0 }, ex || {}));
+const AN = (id, k, x, y, ex) => G.add(Object.assign({ id, kind: 'a', a: k, x, y, bh: AH[k] || 26 }, ex || {}));
+const OB = (id, kind, x, y, o, ex) => G.add(Object.assign({ id, kind, x, y, o: o || {} }, ex || {}));
+const TR = (id, x, y, kind, size, ex) => OB(id, 'tree', x, y, { kind, size: size || 1 }, Object.assign({ solid: 9 * (size || 1), bh: 78 * (size || 1) }, ex || {}));
+const wander = (e, r, sp) => { e.wander = { x: e.x, y: e.y, r: r || 40, sp: sp || 18 }; return e; };
+G.until = async (fn, ms) => { let n = 0; while (!fn() && n < (ms || 60000)) { await G.wait(100); n += 100; } };
+const idle = id => () => { const e = G.get(id); return !e || !e.mv; };
+const setLook = (id, cast) => { const e = G.get(id); if (e) e.o = Object.assign({}, G.look(cast)); };
+const vis = id => { const e = G.get(id); if (e) { e.vis = true; e.pop = 1; e.alpha = 1; } }; // 3D 장면 아래에서 2D 상태를 바로 맞춘다
+Object.assign(G, { P_: P, AN, OB, TR, wander, idle, setLook, vis });
+
+// ───────── 공용 배경 ─────────
+G.scene = (o) => {
+  const sd = o.seed || 1;
+  const st = A.scatter(sd, 150, 0, -360, o.w, o.hz - 14);
+  const tf = A.scatter(sd + 1, o.tufts == null ? 260 : o.tufts, 0, o.hz + 24, o.w, o.h + 60);
+  const fl = A.scatter(sd + 2, o.flowers == null ? 40 : o.flowers, 0, o.hz + 34, o.w, o.h + 60);
+  const pb = A.scatter(sd + 3, o.pebbles == null ? 60 : o.pebbles, 0, o.hz + 30, o.w, o.h + 60);
+  return {
+    draw(c, S, v, t) {
+      const n = S.night || 0, stm = S.storm || 0;
+      let top = A.lerpHex(o.sky[0], '#0a0f2a', n), bot = A.lerpHex(o.sky[1], '#26305a', n);
+      if (stm) { top = A.lerpHex(o.sky[0], '#3a4250', stm * (1 - n)); bot = A.lerpHex(o.sky[1], '#6a7280', stm * (1 - n)); }
+      const pen = c.pen ? c : null; if (pen) { pen.phase = 'back'; pen.hz = o.hz; pen.land = G.bgName && G.bgName(); } // 배경 화가(paint.js)에게 알린다
+      const bg = G.backdrop && G.backdrop(o); // 배경 그림 파일이 있으면 하늘·언덕·땅을 그림으로
+      const sk = bg ? null : o.skyp && G.skydrop ? G.skydrop(o.skyp) : null, pic = bg || sk; // sk: 하늘과 먼 산만 그림으로
+      if (pic) G.bgSky(c, v, pic, o, S, sk && o.skyp); else A.skyGrad(c, v, top, bot, v.y, o.hz);
+      if (!pic && o.sun !== false && n < .4) A.sun(c, o.sunX != null ? o.sunX : o.w * .78, o.hz - 120, 15, (1 - n * 2.5) * (1 - stm)); // 밤에는 해를 그리지 않는다
+      if (!pic && o.clouds) for (const [x, y, s] of o.clouds) A.cloud(c, x + (pen ? 0 : Math.sin(t * .05 + x) * 12), y, s, .85 * (1 - n * .7));
+      if (o.back) o.back(c, S, v, t);
+      if (!pic) for (const [dy, amp, col, seed, step] of o.hills) A.hills(c, v, o.hz + dy, amp, A.lerpHex(col, '#1b2444', n * .5), seed, step);
+      if (pen) pen.phase = 'ground';
+      if (bg) G.bgGround(c, v, bg, o); else A.groundFill(c, v, o.hz, o.ground);
+      if (pen) pen.phase = 'paint';
+      if (o.paint) o.paint(c, S, v, t);
+      if (!bg) A.pebbles(c, v, pb, 'rgba(80,60,40,.22)');
+      if (!bg) A.tufts(c, v, tf, o.tuft || 'rgba(40,90,30,.5)');
+      if (!bg && o.flowers !== 0) A.flowers(c, v, fl);
+      if (o.paint2) o.paint2(c, S, v, t);
+    },
+    over(c, S, v, t) {
+      if (o.over) o.over(c, S, v, t);
+      const n = S.night || 0;
+      if (S.rain) G.rain(c, v, t, S.rain);
+      if (S.storm) { c.fillStyle = `rgba(30,35,48,${.3 * S.storm})`; c.fillRect(v.x - 2, v.y - 2, v.w + 4, v.h + 4); }
+      if (S.dusk) { c.fillStyle = `rgba(255,150,70,${.16 * S.dusk})`; c.fillRect(v.x - 2, v.y - 2, v.w + 4, v.h + 4); }
+      if (n > 0) {
+        c.fillStyle = `rgba(10,16,44,${.5 * n})`; c.fillRect(v.x - 2, v.y - 2, v.w + 4, v.h + 4);
+        if (!(o.sun === false && !o.clouds && !(o.hills && o.hills.length) && !o.moon)) { // 방 안에는 달과 별을 그리지 않는다
+        c.save(); c.beginPath(); c.rect(v.x - 2, v.y - 400, v.w + 4, o.hz - v.y + 400); c.clip();
+        A.stars(c, v, st, n, t);
+        A.moon(c, o.moonX != null ? o.moonX : o.w * .25, o.hz - 140, 12, n, A.lerpHex(o.sky[0], '#0a0f2a', n));
+        c.restore(); }
+      }
+      if (o.over2) o.over2(c, S, v, t);
+    }
+  };
+};
+G.rain = (c, v, t, a) => {
+  c.save(); c.strokeStyle = `rgba(200,215,235,${.55 * a})`; c.lineWidth = 1.1; c.beginPath();
+  const n = Math.floor(140 * a);
+  for (let i = 0; i < n; i++) {
+    const x = v.x + ((i * 97.3 + t * 60) % (v.w + 40)) - 20, y = v.y + ((i * 53.7 + t * 520) % (v.h + 40)) - 20;
+    c.moveTo(x, y); c.lineTo(x - 4, y + 14);
+  }
+  c.stroke(); c.restore();
+};
+const lines = (...l) => G.say(...l);
+
+// ════════════════════════ 1장 창조 ════════════════════════
+const C1 = {
+  id: 'creation', num: '1장', title: '빛이 있으라', range: '창세기 1:1–2:3',
+  summary: '두루마리가 너를 모든 것의 처음으로 데려간다. 너는 보이지 않는 "말씀의 기록자"다. 아무도 너를 보지 못한다. 보고, 듣고, 기록하라.',
+  state: { light: 0, sky: 0, land: 0, lights: 0, life: 0, rest: 0 },
+  start: { map: 'c', x: 60, y: 440 },
+  maps: {
+    c: (() => {
+      const W = 1100, H = 600, HZ = 230, PY = 440;
+      const tf = A.scatter(11, 220, 0, HZ + 30, W, 555);
+      const fl = A.scatter(12, 90, 0, HZ + 40, W, 550);
+      const st = A.scatter(13, 60, 760, 20, 1080, HZ - 30);
+      const wisps = A.scatter(14, 9, 0, HZ + 40, W, 580);
+      const coast = x => 556 + Math.sin(x * .02) * 8 + Math.sin(x * .053) * 5;
+      return {
+        w: W, h: H, hz: HZ,
+        walk: (x, y, S) => S.land < .5 ? Math.abs(y - PY) < 30 : (y > HZ + 40 && y < coast(x) - 4),
+        draw(c, S, v, t) {
+          c.fillStyle = '#04060b'; c.fillRect(v.x - 2, v.y - 2, v.w + 4, v.h + 4);
+          // 빛 (첫째 날)
+          if (S.light > 0) {
+            c.save(); c.globalAlpha = S.light;
+            A.skyGrad(c, v, '#fff6dc', '#f3dcaa', v.y, HZ);
+            c.restore();
+          }
+          // 궁창 (둘째 날)
+          if (S.sky > 0) {
+            c.save(); c.globalAlpha = S.sky;
+            A.skyGrad(c, v, '#5aa6dc', '#cfeaf6', v.y, HZ);
+            for (const [x, y, s] of [[160, 70, 1.1], [420, 40, .8], [700, 90, 1.3], [980, 50, .9]]) A.cloud(c, x + Math.sin(t * .05 + x) * 14, y, s, .9);
+            c.restore();
+          }
+          // 해와 달과 별 (넷째 날)
+          if (S.lights > 0) {
+            A.sun(c, 190, 92, 22, S.lights);
+            c.save(); c.globalAlpha = S.lights * .9; A.moon(c, 930, 74, 13, 1, '#a9d4ef'); c.restore();
+            A.stars(c, v, st, S.lights * .35, t);
+          }
+          // 새 (다섯째 날)
+          if (S.life > 0) {
+            c.save(); c.globalAlpha = S.life; c.strokeStyle = '#2a3a4a'; c.lineWidth = 1.6; c.lineCap = 'round';
+            for (let i = 0; i < 9; i++) {
+              const x = ((i * 137 + t * (24 + i * 3)) % (W + 200)) - 100, y = 60 + (i * 41) % 140 + Math.sin(t + i) * 8, f = Math.sin(t * 8 + i) * 4;
+              c.beginPath(); c.moveTo(x - 7, y - f); c.quadraticCurveTo(x - 3, y - 3, x, y); c.quadraticCurveTo(x + 3, y - 3, x + 7, y - f); c.stroke();
+            }
+            c.restore();
+          }
+          // 물 (깊음)
+          const deep = A.lerpHex('#070b14', '#2a6a96', S.light * .6 + S.sky * .4);
+          const g = c.createLinearGradient(0, HZ, 0, H);
+          g.addColorStop(0, A.lerpHex('#070b14', '#3f86b8', S.sky)); g.addColorStop(1, deep);
+          c.fillStyle = g; c.fillRect(v.x - 2, HZ, v.w + 4, v.y + v.h - HZ + 4);
+          if (S.light > 0) { c.save(); c.globalAlpha = S.light * .5; A.waves(c, v, HZ + 10, H + 200, 'rgba(255,255,255,.5)', t); c.restore(); }
+          // 땅 (셋째 날)
+          if (S.land > 0) {
+            c.save(); c.globalAlpha = S.land;
+            A.hills(c, v, HZ + 8, 46, '#8fb878', 31); A.hills(c, v, HZ + 14, 28, '#6fa45a', 32);
+            c.beginPath(); c.moveTo(v.x - 10, HZ + 6);
+            for (let x = Math.floor(v.x / 20) * 20 - 20; x <= v.x + v.w + 20; x += 20) c.lineTo(x, HZ + 6);
+            for (let x = Math.ceil((v.x + v.w) / 10) * 10 + 20; x >= v.x - 20; x -= 10) c.lineTo(x, coast(x));
+            c.closePath(); c.fillStyle = '#7fb05e'; c.fill();
+            c.beginPath();
+            for (let x = Math.floor(v.x / 10) * 10 - 20; x <= v.x + v.w + 20; x += 10) x === Math.floor(v.x / 10) * 10 - 20 ? c.moveTo(x, coast(x)) : c.lineTo(x, coast(x));
+            c.strokeStyle = '#efe2b0'; c.lineWidth = 5; c.stroke();
+            A.tufts(c, v, tf, 'rgba(40,90,30,.5)');
+            if (S.land > .9) A.flowers(c, v, fl);
+            c.restore();
+          }
+          // 빛나는 돌길
+          if (S.land < 1) {
+            c.save(); c.globalAlpha = 1 - S.land;
+            c.fillStyle = 'rgba(240,220,170,.12)';
+            c.beginPath(); c.ellipse(W / 2, PY + 4, W / 2, 26, 0, 0, A.TAU); c.fill();
+            c.restore();
+          }
+          // 하나님의 영이 수면 위에
+          const sp = (1 - S.land) * (1 - S.light * .4);
+          if (sp > 0) for (const [x, y, k] of wisps) {
+            const xx = x + Math.sin(t * .3 + k * 9) * 60, yy = y + Math.cos(t * .4 + k * 7) * 10;
+            A.glow(c, xx, yy, 40 + k * 30, '200,225,255', .16 * sp);
+          }
+        },
+        over(c, S, v, t) {
+          if (S.rest > 0) {
+            c.fillStyle = `rgba(255,214,130,${.16 * S.rest})`; c.fillRect(v.x - 2, v.y - 2, v.w + 4, v.h + 4);
+            for (let i = 0; i < 24; i++) { const x = v.x + ((i * 89 + t * 12) % v.w), y = v.y + v.h - ((i * 61 + t * 18) % v.h); A.circ(c, x, y, 1.6, `rgba(255,240,190,${.7 * S.rest})`); }
+          }
+        },
+        setup(S) {
+          for (let k = 1; k <= 7; k++) OB('d' + k, 'daystone', 150 + (k - 1) * 130, PY, { n: k }, { bh: 18, z: -20 });
+          // 셋째 날 식물
+          const plants = [[120, 300, 'oak', 1], [330, 288, 'fruit', 1.05], [610, 300, 'palm', 1], [860, 292, 'oak', 1.1], [1030, 320, 'fig', .95], [240, 520, 'fruit', .9], [520, 525, 'olive', .9], [760, 530, 'palm', .9], [990, 520, 'oak', .9], [440, 300, 'cypress', 1]];
+          plants.forEach(([x, y, k, s], i) => TR('pl' + i, x, y, k, s, { vis: false }));
+          [[200, 380], [700, 370], [930, 400], [380, 530], [640, 395]].forEach(([x, y], i) => OB('bu' + i, 'bush', x, y, { flowers: i % 2 === 0 }, { vis: false, solid: 8, bh: 24 }));
+          // 다섯째 날
+          [[200, 575, '#e8823a'], [420, 585, '#3aa0c8'], [640, 572, '#e8c23a'], [900, 588, '#d85a7a'], [1040, 576, '#7ac85a']].forEach(([x, y, col], i) => wander(AN('fi' + i, 'fish', x, y, { vis: false, o: { color: col }, z: 100 }), 60, 26));
+          wander(AN('whale', 'whale', 780, 594, { vis: false, z: 100 }), 80, 14);
+          // 여섯째 날
+          [['sheep', 380, 360], ['ox', 480, 505], ['lion', 770, 345], ['rabbit', 300, 505], ['elephant', 900, 370], ['giraffe', 1010, 300], ['camel', 205, 352], ['deer', 660, 500], ['sheep', 410, 372]].forEach(([k, x, y], i) => wander(AN('an' + i, k, x, y, { vis: false }), 46, 14));
+          P('adam', 556, 330, 'ADAM', { vis: false });
+          P('eve', 586, 334, 'EVE', { vis: false, dir: -1 });
+        },
+        tick(dt, S) {
+          for (let k = 1; k <= 7; k++) { const e = G.byId['d' + k]; if (e) { e.o.on = G.step === k - 1 && !G.busy; e.o.done = G.step > k - 1; } }
+        }
+      };
+    })()
+  },
+  intro: async () => {
+    await lines(
+      ['ME', '두루마리가 빛나더니… 여기는 어디지? 아무것도 보이지 않아.'],
+      ['V', '{{태초에 하나님이}} 천지를 창조하시니라', '1:1'],
+      ['V', '땅이 혼돈하고 공허하며 흑암이 깊음 위에 있고 하나님의 신은 {{수면에 운행하시니라}}', '1:2'],
+      ['ME', '발밑에 빛나는 돌길이 있어. 일곱 개의 돌… 첫 번째 돌로 가 보자.'],
+      ['ME', G.isTouch() ? '(움직이기: 왼쪽 아래 동그라미를 끌어 보세요. 살펴보기: 노란 표시 곁에 가서 오른쪽 아래 단추를 누르세요.)' : '(움직이기: 방향키나 WASD. 살펴보기: 노란 표시 곁에 가서 스페이스나 엔터를 누르세요.)']
+    );
+  },
+  steps: [
+    { at: 'd1', label: '첫째 날', hint: '첫 번째 빛나는 돌로 가세요', go: async () => {
+      const W = await G.open3d('creation');
+      await lines(['GOD', '빛이 있으라', '1:3']);
+      if (W) { G.S.light = 1; await W.day(1); } else { G.flashOnce(); await G.tween(G.S, 'light', 1, 2200); }
+      await lines(
+        ['V', '빛이 있었고 그 빛이 하나님의 {{보시기에 좋았더라}}', '1:3–4'],
+        ['V', '하나님이 빛과 어두움을 나누사 빛을 {{낮이라 칭하시고 어두움을 밤이라}}', '1:4–5']);
+      if (W) await W.evening();
+      await lines(['V', '저녁이 되며 아침이 되니 이는 {{첫째 날이니라}}', '1:5']);
+      await G.close3d();
+    } },
+    { at: 'd2', label: '둘째 날', hint: '두 번째 돌로 가세요', go: async () => {
+      const W = await G.open3d('creation');
+      await lines(['GOD', '물 가운데 궁창이 있어 물과 물로 나뉘게 하리라', '1:6']);
+      if (W) { G.S.sky = 1; await W.day(2); } else await G.tween(G.S, 'sky', 1, 2400);
+      await lines(
+        ['N', '하나님께서 궁창(넓게 펼쳐진 공간)을 만드시고, 궁창 아래의 물과 궁창 위의 물을 나누셨습니다. 그대로 되었습니다.', '1:7'],
+        ['V', '하나님이 궁창을 {{하늘이라}} 칭하시니라 저녁이 되며 아침이 되니 이는 둘째 날이니라', '1:8']);
+      await G.close3d();
+    } },
+    { at: 'd3', label: '셋째 날', hint: '세 번째 돌로 가세요', go: async () => {
+      const W = await G.open3d('creation');
+      await lines(['GOD', '천하의 물이 한 곳으로 모이고 뭍이 드러나라', '1:9']);
+      if (W) { G.S.land = 1; await W.fly({ pitch: .38, r: 22, ty: 1.5 }, 1200); await W.to('land', 1, 2600); } else await G.tween(G.S, 'land', 1, 2600);
+      await lines(['V', '하나님이 뭍을 {{땅이라}} 칭하시고 모인 물을 {{바다라}} 칭하시니라 하나님의 보시기에 좋았더라', '1:10'],
+        ['GOD', '땅은 풀과 씨 맺는 채소와 각기 종류대로 씨 가진 열매 맺는 과목을 내라', '1:11']);
+      if (W) { for (let i = 0; i < 10; i++) vis('pl' + i); for (let i = 0; i < 5; i++) vis('bu' + i); await W.to('plants', 1, 2600); }
+      else { for (let i = 0; i < 10; i++) { G.show('pl' + i); await G.wait(140); } for (let i = 0; i < 5; i++) G.show('bu' + i); await G.wait(400); }
+      await lines(['V', '땅이 풀과 각기 종류대로 씨 맺는 채소와 각기 종류대로 씨 가진 열매 맺는 나무를 내니 하나님의 보시기에 좋았더라 저녁이 되며 아침이 되니 이는 셋째 날이니라', '1:12–13']);
+      await G.close3d();
+      await lines(['ME', '이제 땅 위를 걸어 다닐 수 있겠어!']);
+    } },
+    { at: 'd4', label: '넷째 날', hint: '네 번째 돌로 가세요', go: async () => {
+      const W = await G.open3d('creation');
+      await lines(['GOD', '하늘의 궁창에 광명이 있어 주야를 나뉘게 하라 또 그 광명으로 하여 징조와 사시와 일자와 연한이 이루라', '1:14']);
+      if (W) { G.S.lights = 1; await W.day(4); } else { G.camTo(560, 200); await G.wait(500); await G.tween(G.S, 'lights', 1, 2400); }
+      await lines(['N', '하나님께서 두 큰 광명체를 만드셔서, 큰 것은 낮을, 작은 것은 밤을 다스리게 하시고, {{별들}}도 만드셨습니다.', '1:16'],
+        ['V', '하나님의 보시기에 좋았더라 저녁이 되며 아침이 되니 이는 넷째 날이니라', '1:18–19']);
+      await G.close3d();
+      G.camBack();
+    } },
+    { at: 'd5', label: '다섯째 날', hint: '다섯 번째 돌로 가세요', go: async () => {
+      const W = await G.open3d('creation');
+      await lines(['GOD', '물들은 생물로 번성케 하라 땅 위 하늘의 궁창에는 새가 날으라', '1:20']);
+      if (W) { G.S.life = 1; for (let i = 0; i < 5; i++) vis('fi' + i); vis('whale'); await W.day(5); }
+      else { G.tween(G.S, 'life', 1, 2000); for (let i = 0; i < 5; i++) { G.show('fi' + i); await G.wait(150); } await G.show('whale'); }
+      await lines(['V', '하나님이 큰 물고기와 물에서 번성하여 움직이는 모든 생물을 그 종류대로, 날개 있는 모든 새를 그 종류대로 창조하시니 하나님의 보시기에 좋았더라', '1:21'],
+        ['N', '하나님께서 그들에게 복을 주시며 "생육하고 번성하여 여러 바다 물에 충만하라 새들도 땅에 번성하라" 하셨습니다. 저녁이 되고 아침이 되니, 다섯째 날이었습니다.', '1:22–23']);
+      await G.close3d();
+    } },
+    { at: 'd6', label: '여섯째 날', hint: '여섯 번째 돌로 가세요', go: async () => {
+      const W = await G.open3d('creation');
+      await lines(['GOD', '땅은 생물을 그 종류대로 내되 육축과 기는 것과 땅의 짐승을 종류대로 내라', '1:24']);
+      if (W) { for (let i = 0; i < 9; i++) vis('an' + i); await W.day(6); } else for (let i = 0; i < 9; i++) { G.show('an' + i); await G.wait(160); }
+      await lines(['V', '하나님이 땅의 짐승을 그 종류대로 육축을 그 종류대로 땅에 기는 모든 것을 그 종류대로 만드시니 하나님의 보시기에 좋았더라', '1:25'],
+        ['GOD', '우리의 형상을 따라 우리의 모양대로 우리가 사람을 만들고 그로 바다의 고기와 공중의 새와 육축과 온 땅과 땅에 기는 모든 것을 다스리게 하자', '1:26']);
+      if (W) { vis('adam'); vis('eve'); await W.man(); }
+      else { G.camTo(570, 300); G.flashOnce(); G.show('adam', 800); await G.show('eve', 800); G.spark(570, 300, 20); }
+      await lines(['N', '하나님께서 자기 형상대로 사람을 창조하시되, {{하나님의 형상대로}} 창조하시고, 남자와 여자로 창조하셨습니다.', '1:27'],
+        ['GOD', '생육하고 번성하여 땅에 충만하라, 땅을 정복하라, 바다의 고기와 공중의 새와 땅에 움직이는 모든 생물을 다스리라', '1:28'],
+        ['GOD', '내가 온 지면의 씨 맺는 모든 채소와 씨 가진 열매 맺는 모든 나무를 너희에게 주노니 너희 식물이 되리라', '1:29']);
+      if (W) await W.wide();
+      await lines(['V', '하나님이 그 지으신 모든 것을 보시니 보시기에 {{심히 좋았더라}} 저녁이 되며 아침이 되니 이는 여섯째 날이니라', '1:31']);
+      await G.close3d();
+      G.camBack();
+    } },
+    { at: 'd7', label: '일곱째 날', hint: '마지막 일곱 번째 돌로 가세요', go: async () => {
+      const W = await G.open3d('creation');
+      await lines(['N', '하늘과 땅과 그 안의 모든 것이 다 이루어졌습니다.', '2:1']);
+      G.S.still = 1;
+      if (W) { G.S.rest = 1; await W.day(7); } else await G.tween(G.S, 'rest', 1, 2200);
+      await lines(['V', '하나님의 지으시던 일이 일곱째 날이 이를 때에 마치니 그 지으시던 일이 다하므로 일곱째 날에 {{안식하시니라}}', '2:2'],
+        ['N', '하나님께서 일곱째 날을 복되게 하시고 거룩하게 하셨습니다.', '2:3']);
+      await G.close3d();
+      await lines(['ME', '모든 것이 하나님의 말씀으로 지어졌어. 두루마리에 이 처음 이야기를 기록하자.']);
+    } }
+  ],
+  looks: [
+    { id: 'c-plant', name: '씨 맺는 열매', at: 'pl1', when: S => S.land >= 1, lines: [['N', '하나님은 식물이 "씨를 가지고" 열매를 맺도록 지으셨습니다. 그래서 생명이 종류대로 이어집니다.', '1:11–12'], ['N', '하나님은 사람에게는 씨 맺는 채소와 열매를, 짐승과 새에게는 푸른 풀을 먹을거리로 주셨습니다.', '1:29–30']] },
+    { id: 'c-sea', name: '큰 바다 짐승', at: [790, 548], when: S => S.life >= 1, lines: [['N', '하나님께서 {{큰 바다 짐승들}}과 물에 사는 모든 생물을 그 종류대로 창조하셨습니다.', '1:21'], ['NOTE', '바다에서 가장 큰 생물도 하나님께서 지으신 피조물입니다.']] },
+    { id: 'c-image', name: '하나님의 형상', at: 'adam', when: S => G.byId.adam && G.byId.adam.vis, lines: [['N', '사람은 다른 모든 피조물과 달리 "하나님의 형상대로" 지음을 받았습니다.', '1:27'], ['N', '하나님은 사람에게 복을 주시고, 땅과 생물을 맡아 다스리게 하셨습니다.', '1:28']] },
+    { id: 'c-light', name: '빛과 광명체', at: 'd4', when: S => S.lights >= 1, lines: [['N', '빛은 첫째 날에, 해와 달과 별은 넷째 날에 지음을 받았습니다. 광명체들은 낮과 밤을 나누고 계절과 날과 해를 이루게 하셨습니다.', '1:3, 14–16']] }
+  ],
+  quiz: [
+    { q: '첫째 날 하나님께서 "있으라" 하신 것은 무엇인가요?', o: ['빛', '해와 달', '물고기와 새'], a: 0, why: '"빛이 있으라" 하시니 빛이 있었습니다(1:3). 해와 달은 넷째 날입니다.' },
+    { q: '사람은 무엇을 따라 지음 받았나요?', o: ['천사의 모양', '하나님의 형상', '짐승의 모양'], a: 1, why: '하나님은 자기 형상대로 사람을 창조하셨습니다(1:27).' },
+    { q: '일곱째 날에 하나님은 무엇을 하셨나요?', o: ['바다를 만드셨다', '사람을 만드셨다', '안식하시고 그날을 복되고 거룩하게 하셨다'], a: 2, why: '일곱째 날에 안식하시고 그날을 복되게 하시며 거룩하게 하셨습니다(2:2–3).' }
+  ],
+  verse: { text: '태초에 하나님이 천지를 창조하시니라', ref: '창세기 1:1' }
+};
+
+// ════════════════════════ 2장 에덴동산 ════════════════════════
+const C2 = {
+  id: 'eden', num: '2장', title: '에덴동산과 첫 범죄', range: '창세기 2:4–3:24',
+  summary: '하나님이 흙으로 사람을 지으시고 동쪽 에덴에 동산을 두셨다. 그리고 한 나무에 대한 말씀이 있었다.',
+  state: { adam: 'bare', eveNamed: false, dusk: 0 },
+  start: { map: 'e', x: 300, y: 470 },
+  maps: {
+    e: (() => {
+      const W = 1300, H = 780, HZ = 190;
+      const riverX = y => 645 + Math.sin(y * .02) * 10;
+      const branches = [[150, 780], [470, 780], [830, 780], [1160, 780]];
+      const sc = G.scene({
+        w: W, h: H, hz: HZ, seed: 21, sky: ['#7cc0e8', '#dff1ee'], ground: '#78b25a', tuft: 'rgba(40,100,30,.5)', flowers: 160, tufts: 300,
+        clouds: [[200, 60, 1], [600, 40, .8], [1000, 70, 1.1]],
+        hills: [[4, 50, '#a7cfa0', 1], [10, 36, '#8cc07a', 2], [16, 22, '#78b25a', 3]],
+        paint(c, S, v, t) {
+          // 강: 에덴에서 흘러나와 동산을 적시고, 네 갈래로 나뉨 (2:10)
+          c.lineCap = 'round'; c.lineJoin = 'round';
+          const rv = (w, col) => {
+            c.beginPath(); c.moveTo(riverX(HZ), HZ);
+            for (let y = HZ; y <= 560; y += 10) c.lineTo(riverX(y), y);
+            c.strokeStyle = col; c.lineWidth = w; c.stroke();
+            for (const [bx, by] of branches) { c.beginPath(); c.moveTo(riverX(560), 560); c.quadraticCurveTo((riverX(560) + bx) / 2, 640, bx, by + 20); c.strokeStyle = col; c.lineWidth = w * .75; c.stroke(); }
+          };
+          rv(40, '#e9dcae'); rv(30, '#4aa0cc'); rv(12, 'rgba(255,255,255,.25)');
+          // 동쪽 울타리 (생명나무로 가는 길)
+          for (let y = HZ + 20; y < H + 40; y += 16) if (y < 435 || y > 510) A.blob(c, [[1238, y, 10], [1250, y + 6, 9]], '#3f7d3a', A.INK, 1);
+          if (S.dusk) { c.fillStyle = `rgba(255,170,90,${.08 * S.dusk})`; c.fillRect(v.x, v.y, v.w, v.h); }
+        }
+      });
+      return {
+        w: W, h: H, hz: HZ, top: HZ + 40,
+        walk: (x, y, S) => y > HZ + 40 && (x < 1226 || (y > 440 && y < 505)),
+        draw: sc.draw, over: sc.over,
+        setup(S) {
+          TR('tlife', 560, 390, 'life', 1.25);
+          TR('tknow', 735, 390, 'know', 1.25);
+          [[180, 300, 'fruit'], [360, 270, 'fruit'], [940, 280, 'fruit'], [1110, 300, 'oak'], [240, 560, 'fruit'], [1060, 470, 'palm'], [110, 430, 'palm'], [420, 680, 'oak'], [880, 690, 'fruit'], [1190, 650, 'palm']].forEach(([x, y, k], i) => TR('t' + i, x, y, k, 1));
+          // 숨을 무화과나무 숲 (3:8)
+          [[990, 590], [1060, 600], [1020, 650], [1100, 560]].forEach(([x, y], i) => TR('fig' + i, x, y, 'fig', 1.05));
+          [[300, 400], [850, 430], [500, 600], [1150, 430]].forEach(([x, y], i) => OB('b' + i, 'bush', x, y, { flowers: true }, { solid: 8, bh: 26 }));
+          [['sheep', 300, 360], ['lion', 900, 400], ['giraffe', 1010, 380], ['rabbit', 380, 560], ['deer', 820, 560], ['elephant', 200, 640], ['ox', 1100, 380]].forEach(([k, x, y], i) => wander(AN('an' + i, k, x, y), 40, 14));
+          P('adam', 420, 460, 'ADAM');
+          P('eve', 470, 466, 'EVE', { vis: false, dir: -1 });
+          G.add({ id: 'snake', kind: 'a', a: 'snake', x: 752, y: 392, h: 34, vis: false, bh: 12, o: { rise: false } });
+          OB('cher1', 'cherub', 1262, 430, {}, { vis: false, bh: 70 });
+          OB('cher2', 'cherub', 1262, 528, {}, { vis: false, bh: 70 });
+          OB('sword', 'flameSword', 1266, 482, {}, { vis: false, bh: 70 });
+        }
+      };
+    })()
+  },
+  intro: async () => {
+    await lines(
+      ['N', '여호와 하나님께서 땅의 흙으로 사람을 지으시고, 생명의 숨을 그 코에 불어넣으시니, 사람이 살아 있는 존재가 되었습니다.', '2:7'],
+      ['V', '여호와 하나님이 동방의 에덴에 동산을 창설하시고 그 지으신 사람을 거기 두시고', '2:8'],
+      ['ME', '여기가 에덴동산… 저기 사람이 있어. 가까이 가 보자.']);
+  },
+  steps: [
+    { at: 'adam', label: '지켜보기', hint: '동산에 있는 사람(아담)에게 가 보세요', go: async () => {
+      await lines(
+        ['N', '여호와 하나님께서 그 사람을 에덴동산에 두어 그곳을 {{일구고 지키게}} 하셨습니다.', '2:15'],
+        ['LORD', '동산 각종 나무의 실과는 네가 임의로 먹되', '2:16'],
+        ['LORD', '{{선악을 알게 하는 나무의}} 실과는 먹지 말라 네가 먹는 날에는 정녕 죽으리라', '2:17'],
+        ['ME', '동산 한가운데에 특별한 나무들이 있는 것 같아. 강 쪽으로 가 보자.']);
+    } },
+    { at: [645, 440], auto: true, r: 70, hint: '동산 가운데, 강가의 두 나무로 가세요', go: async () => {
+      G.camTo(645, 350);
+      await lines(['V', '동산 가운데에는 {{생명나무와 선악을 알게 하는 나무도}} 있더라', '2:9'],
+        ['ME', '빛나는 나무가 생명나무, 강 건너 짙은 나무가 선악을 알게 하는 나무구나.'],
+        ['ME', '아담에게 다시 가 보자.']);
+      G.camBack();
+    } },
+    { at: 'adam', label: '지켜보기', hint: '다시 아담에게 가 보세요', go: async () => {
+      await lines(['LORD', '사람의 독처하는 것이 좋지 못하니 내가 그를 위하여 돕는 배필을 지으리라', '2:18'],
+        ['V', '여호와 하나님이 흙으로 각종 들짐승과 공중의 각종 새를 지으시고 아담이 어떻게 이름을 짓나 보시려고 그것들을 그에게로 이끌어 이르시니', '2:19']);
+      const ad = G.byId.adam;
+      G.camTo(ad.x, ad.y - 20);
+      for (const id of ['an0', 'an1', 'an2', 'an3', 'an4']) {
+        const e = G.byId[id]; const ox = e.x, oy = e.y; e.wander = null;
+        await G.move(id, ad.x + 34, ad.y + 6, 120);
+        G.faceTo(id, 'adam'); G.faceTo('adam', id);
+        G.emote('adam', '♪', 900); await G.wait(700);
+        G.move(id, ox, oy, 120).then(() => wander(e, 40, 14));
+      }
+      await lines(['V', '아담이 각 생물을 일컫는 바가 곧 그 이름이라 아담이 모든 육축과 공중의 새와 들의 모든 짐승에게 이름을 주니라', '2:19–20'],
+        ['N', '그러나 아담에게는 그를 돕는 배필이 없었습니다.', '2:20'],
+        ['V', '여호와 하나님이 아담을 깊이 잠들게 하시니 잠들매 그가 그 갈빗대 하나를 취하고 살로 대신 채우시고', '2:21']);
+      G.emote('adam', 'zz', 2000);
+      await G.fadeOut(900);
+      G.byId.eve.vis = true;
+      await G.wait(400);
+      await G.fadeIn(900);
+      G.spark(470, 440, 16);
+      await lines(['V', '여호와 하나님이 아담에게서 취하신 그 갈빗대로 여자를 만드시고 그를 아담에게로 이끌어 오시니', '2:22'],
+        ['ADAM', '이는 내 뼈 중의 뼈요 살 중의 살이라 이것을 남자에게서 취하였은즉 {{여자라}} 칭하리라', '2:23'],
+        ['V', '이러므로 남자가 부모를 떠나 그 아내와 연합하여 둘이 한 몸을 이룰지로다', '2:24'],
+        ['N', '아담과 그의 아내는 둘 다 벗었으나 부끄러워하지 않았습니다.', '2:25']);
+      G.emote('adam', 'heart', 1400); G.emote('eve', 'heart', 1400);
+      await G.wait(900);
+      G.camBack();
+      G.move('eve', 712, 432, 50); G.move('adam', 684, 446, 50); // 아담도 함께 있었다 (3:6)
+      G.byId.snake.vis = true;
+    } },
+    { at: 'eve', label: '지켜보기', hint: '여자가 선악을 알게 하는 나무 곁에 있습니다', go: async () => {
+      G.camTo(720, 380);
+      G.faceTo('eve', 'snake');
+      await lines(['N', '뱀은 여호와 하나님이 지으신 들짐승 가운데 가장 간교했습니다.', '3:1'],
+        ['SERPENT', '하나님이 참으로 너희더러 동산 모든 나무의 실과를 먹지 말라 하시더냐', '3:1'],
+        ['EVE', '동산 나무의 실과를 우리가 먹을 수 있으나 동산 중앙에 있는 나무의 실과는 하나님의 말씀에 너희는 먹지도 말고 {{만지지도}} 말라 너희가 죽을까 하노라 하셨느니라', '3:2–3'],
+        ['SERPENT', '너희가 결코 죽지 아니하리라 너희가 그것을 먹는 날에는 너희 눈이 밝아 하나님과 같이 되어 선악을 알 줄을 하나님이 아심이니라', '3:4–5']);
+      await G.ask('ME', '기록자의 질문 — 하나님께서 실제로 하신 말씀은 무엇이었나요? (2:16–17)',
+        ['"동산 모든 나무의 실과를 먹지 말라"', '"동산 각종 나무의 실과는 네가 임의로 먹되 선악을 알게 하는 나무의 실과는 먹지 말라 네가 먹는 날에는 정녕 죽으리라"', '"동산 중앙에 있는 나무의 실과는 하나님의 말씀에 너희는 먹지도 말고 만지지도 말라"'],
+        1, ['ME', '맞아. 뱀은 하나님의 말씀을 바꾸어 물었고, 하나님의 원래 말씀(2:16–17)에는 "만지지도 말라"는 말이 없었어. 말씀을 정확히 아는 것이 중요해.', '2:16–17; 3:1–3']);
+      await lines(['V', '여자가 그 나무를 본즉 먹음직도 하고 보암직도 하고 지혜롭게 할 만큼 탐스럽기도 한 나무인지라', '3:6']);
+      await G.until(idle('adam'));
+      await lines(['N', '여자가 그 열매를 따 먹고, 함께 있던 남편에게도 주니 그도 먹었습니다.', '3:6']);
+      G.shake = .6; G.tween(G, 'shake', 0, 900);
+      await G.flashOnce();
+      G.S.adam = 'leaf'; setLook('adam', 'ADAM'); setLook('eve', 'EVE');
+      G.hide('snake');
+      await lines(['N', '그러자 두 사람의 눈이 밝아져 자기들이 벗은 줄을 알고, 무화과나무 잎을 엮어 치마를 만들었습니다.', '3:7']);
+      G.tween(G.S, 'dusk', 1, 2000);
+      await lines(['N', '그날 바람이 불 때, 여호와 하나님께서 동산에 거니시는 소리가 들렸습니다. 아담과 그의 아내는 여호와 하나님의 낯을 피하여 동산 나무 사이에 숨었습니다.', '3:8']);
+      G.camBack();
+      G.path('adam', [[860, 520], [1030, 622]], 80);
+      await G.path('eve', [[860, 530], [1060, 630]], 80);
+      await lines(['LORD', '{{네가 어디 있느냐}}', '3:9'],
+        ['ME', '두 사람이 동산 나무들 사이로 숨었어. 어디로 갔는지 찾아보자.']);
+    } },
+    { at: [1045, 628], label: '찾아보기', hidden: true, r: 60, hint: '두 사람이 숨은 곳을 찾아보세요 (동산 동쪽 무화과나무 숲)', go: async () => {
+      G.camTo(1045, 580);
+      await lines(['ADAM', '내가 동산에서 하나님의 소리를 듣고 내가 벗었으므로 두려워하여 숨었나이다', '3:10'],
+        ['LORD', '누가 너의 벗었음을 네게 고하였느냐 내가 너더러 먹지 말라 명한 그 나무 실과를 네가 먹었느냐', '3:11'],
+        ['ADAM', '하나님이 주셔서 나와 함께 하게 하신 여자 그가 그 나무 실과를 내게 주므로 내가 먹었나이다', '3:12'],
+        ['LORD', '네가 어찌하여 이렇게 하였느냐', '3:13'],
+        ['EVE', '뱀이 나를 꾀므로 내가 먹었나이다', '3:13'],
+        ['N', '하나님께서는 뱀을 저주하시고, 여자에게는 해산의 고통을, 남자에게는 평생 땀 흘려 수고해야 땅의 소산을 먹게 될 것을 말씀하셨습니다. 사람은 흙에서 취해졌으니 흙으로 돌아갈 것입니다.', '3:14–19'],
+        ['LORD', '내가 너로 여자와 원수가 되게 하고 너의 후손도 여자의 후손과 원수가 되게 하리니 {{여자의 후손은 네 머리를 상하게 할 것이요}} 너는 그의 발꿈치를 상하게 할 것이니라', '3:15'],
+        ['NOTE', '교회는 이 말씀을, 죄와 악을 이기실 구원자에 대한 첫 약속으로 읽어 왔습니다.']);
+      G.S.eveNamed = true;
+      await lines(['N', '아담은 아내의 이름을 {{하와}}라 불렀습니다. 그가 모든 산 자의 어머니가 되었기 때문입니다.', '3:20']);
+      G.spark(1045, 600, 14);
+      G.S.adam = 'fur'; setLook('adam', 'ADAM'); setLook('eve', 'EVE');
+      await lines(['V', '여호와 하나님이 아담과 그 아내를 위하여 {{가죽옷을}} 지어 입히시니라', '3:21']);
+      G.camBack();
+      G.path('adam', [[1150, 520], [1200, 468]], 60);
+      G.path('eve', [[1150, 535], [1205, 488]], 60);
+    } },
+    { at: [1190, 476], auto: true, r: 80, hint: '두 사람을 따라 동산 동쪽 문으로 가세요', go: async () => {
+      await G.until(idle('eve'));
+      G.camTo(1200, 420);
+      await lines(['N', '여호와 하나님께서 그를 에덴동산에서 내보내어, 그가 취해진 땅을 갈게 하셨습니다.', '3:23']);
+      G.path('adam', [[1290, 470]], 40); await G.path('eve', [[1290, 486]], 40);
+      G.byId.adam.vis = false; G.byId.eve.vis = false;
+      G.show('cher1', 700); G.show('cher2', 700); await G.show('sword', 700);
+      await lines(['N', '이같이 하나님께서 사람을 쫓아내시고, 에덴동산 동쪽에 {{그룹들}}과 {{두루 도는 불 칼}}을 두어 생명나무로 가는 길을 지키게 하셨습니다.', '3:24'],
+        ['ME', '사람은 동산을 떠났지만, 하나님은 가죽옷을 지어 입히시고 "여자의 후손"에 대한 약속을 남기셨어. 잊지 말고 기록하자.']);
+      G.camBack();
+    } }
+  ],
+  looks: [
+    { id: 'e-river', name: '에덴의 네 강', at: [645, 560], lines: [['V', '강이 에덴에서 발원하여 동산을 적시고 거기서부터 갈라져 네 근원이 되었으니', '2:10'], ['N', '첫째는 비손(하윌라 땅을 둘렀고, 그 땅에는 좋은 금과 베델리엄과 호마노가 있었습니다), 둘째는 기혼, 셋째는 힛데겔(티그리스), 넷째는 유브라데(유프라테스)입니다.', '2:11–14']] },
+    { id: 'e-life', name: '생명나무', at: 'tlife', lines: [['N', '생명나무는 동산 가운데 있었습니다. 사람이 죄를 지은 뒤 하나님은 생명나무로 가는 길을 지키게 하셨습니다.', '2:9; 3:22–24'], ['N', '성경의 마지막 책 요한계시록에서도 생명나무가 다시 나옵니다.', '계 22:2']] },
+    { id: 'e-dust', name: '흙과 생기', at: 't4', lines: [['V', '여호와 하나님이 흙으로 사람을 지으시고 생기를 그 코에 불어 넣으시니 사람이 생령이 된지라', '2:7'], ['NOTE', '히브리어로 "사람(아담)"과 "흙(아다마)"은 소리가 비슷합니다.']] }
+  ],
+  quiz: [
+    { q: '하나님께서 먹지 말라고 하신 나무는 무엇인가요?', o: ['생명나무', '선악을 알게 하는 나무', '무화과나무'], a: 1, why: '"선악을 알게 하는 나무의 실과는 먹지 말라"(2:17).' },
+    { q: '죄를 지은 뒤 아담과 그의 아내는 어떻게 했나요?', o: ['나무 사이에 숨었다', '하나님께 달려갔다', '바로 동산을 떠났다'], a: 0, why: '여호와 하나님의 낯을 피하여 동산 나무 사이에 숨었습니다(3:8).' },
+    { q: '동산을 떠나기 전, 하나님께서 두 사람에게 지어 입히신 옷은?', o: ['무화과 잎 옷', '세마포 옷', '가죽옷'], a: 2, why: '여호와 하나님이 가죽옷을 지어 입히셨습니다(3:21).' }
+  ],
+  verse: { text: '여호와 하나님이 아담을 부르시며 그에게 이르시되 네가 어디 있느냐', ref: '창세기 3:9' }
+};
+
+// ════════════════════════ 3장 가인과 아벨 ════════════════════════
+const C3 = {
+  id: 'cain', num: '3장', title: '가인과 아벨', range: '창세기 4장–5장',
+  summary: '동산 밖, 땀 흘려 일하는 세상. 아담과 하와의 두 아들이 하나님께 제물을 드린다.',
+  state: {},
+  start: { map: 'f', x: 600, y: 600 },
+  maps: {
+    f: (() => {
+      const W = 1200, H = 720, HZ = 210;
+      const sc = G.scene({
+        w: W, h: H, hz: HZ, seed: 31, sky: ['#86b8d8', '#f0e6c8'], ground: '#9ab56a', tuft: 'rgba(70,90,30,.5)', flowers: 20,
+        clouds: [[300, 70, 1], [800, 50, .9]], sunX: 980,
+        hills: [[4, 40, '#b8c9a0', 41], [12, 26, '#a5bd84', 42]],
+        back(c, S, v, t) { A.glow(c, 80, HZ - 10, 120, '255,220,140', .35); A.hills(c, v, HZ + 2, 60, 'rgba(90,150,80,.55)', 43, 50); },
+        paint(c) {
+          // 가인의 밭
+          c.fillStyle = '#8a6a42'; c.fillRect(60, 300, 400, 270);
+          for (let y = 312; y < 566; y += 21) { c.fillStyle = 'rgba(70,44,18,.35)'; c.fillRect(64, y, 392, 7); c.fillStyle = 'rgba(176,136,88,.4)'; c.fillRect(64, y + 7, 392, 3); }
+          for (const [k, w] of [['#3f6a28', 3], ['#76a848', 1.6]]) { c.strokeStyle = k; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); for (let y = 316, r = 0; y < 570; y += 21, r++) for (let x = 76 + (r % 2) * 8; x < 452; x += 17) { const h = 9 + (x * 7 + y * 3) % 5; for (const d of [-5, 0, 5]) { c.moveTo(x, y); c.quadraticCurveTo(x + d * .2, y - h * .7, x + d, y - h + Math.abs(d) * .5); } } c.stroke(); }
+          // 아벨의 목초지 울타리
+          c.strokeStyle = '#7a5a3a'; c.lineWidth = 2.4;
+          c.beginPath(); c.moveTo(740, 330); c.lineTo(1140, 330); c.moveTo(740, 330); c.lineTo(740, 580); c.moveTo(1140, 330); c.lineTo(1140, 580); c.stroke();
+          for (let x = 740; x <= 1140; x += 40) { c.beginPath(); c.moveTo(x, 322); c.lineTo(x, 338); c.stroke(); }
+          // 동쪽 길
+          c.fillStyle = 'rgba(230,210,160,.6)'; c.beginPath(); c.ellipse(1180, 640, 120, 30, -.2, 0, A.TAU); c.fill();
+        }
+      });
+      return {
+        w: W, h: H, hz: HZ, top: HZ + 40,
+        walk: (x, y) => y > HZ + 40,
+        draw: sc.draw, over: sc.over,
+        setup(S) {
+          OB('tent', 'tent', 560, 285, {}, { solid: 30, bh: 40 });
+          P('adam', 500, 300, 'ADAM2'); P('eve', 620, 302, 'EVE2', { dir: -1 });
+          OB('altarC', 'altar', 545, 440, {}, { solid: 16, bh: 36 });
+          OB('altarA', 'altar', 665, 440, {}, { solid: 16, bh: 36 });
+          P('cain', 300, 450, 'CAIN', { o: Object.assign({}, G.look('CAIN'), { sheaf: true }) });
+          P('abel', 900, 450, 'ABEL');
+          for (let i = 0; i < 6; i++) wander(AN('sh' + i, i === 0 ? 'lamb' : 'sheep', 860 + (i % 3) * 50, 400 + Math.floor(i / 3) * 70), 40, 12);
+          TR('tr1', 1000, 640, 'olive', 1); TR('tr2', 140, 640, 'oak', 1); TR('tr3', 640, 250, 'olive', .9);
+          OB('gen', 'rock', 1060, 280, { size: 1.5 }, { solid: 14, bh: 30 });
+          P('seth', 640, 312, 'ABEL', { vis: false, o: { img: 'isaac_boy', age: 'child', robe: '#d9b45a', hair: '#3b2414', skin: '#d6a072' }, bh: 36 });
+        }
+      };
+    })()
+  },
+  intro: async () => {
+    await lines(['N', '아담과 하와는 동산 밖에서 살았습니다. 하와가 가인을 낳고, 또 그의 아우 아벨을 낳았습니다.', '4:1–2'],
+      ['V', '그가 또 가인의 아우 아벨을 낳았는데 아벨은 {{양 치는 자이었고 가인은 농사하는 자이었더라}}', '4:2'],
+      ['ME', '왼쪽 밭에 형 가인이, 오른쪽 목초지에 동생 아벨이 있어.']);
+  },
+  steps: [
+    { at: 'cain', label: '지켜보기', hint: '밭에 있는 가인에게 가 보세요', go: async () => {
+      await lines(['V', '세월이 지난 후에 가인은 {{땅의 소산으로}} 제물을 삼아 여호와께 드렸고', '4:3']);
+      await G.move('cain', 540, 462, 70);
+      G.face('cain', 1); G.byId.cain.o.sheaf = false; G.byId.altarC.o.offer = 'grain';
+    } },
+    { at: 'abel', label: '지켜보기', hint: '목초지에 있는 아벨에게 가 보세요', go: async () => {
+      await lines(['V', '아벨은 자기도 {{양의 첫 새끼와 그 기름으로}} 드렸더니 여호와께서 아벨과 그 제물은 열납하셨으나', '4:4']);
+      G.byId.abel.o.lamb = true; G.byId.sh0.vis = false;
+      await G.move('abel', 672, 462, 70);
+      G.face('abel', -1); G.byId.abel.o.lamb = false; G.byId.altarA.o.offer = 'lamb';
+    } },
+    { at: [605, 470], label: '지켜보기', hint: '두 제단 사이로 가 보세요', go: async () => {
+      G.camTo(605, 400);
+      await lines(['N', '여호와께서 아벨과 그의 제물은 받으셨으나, 가인과 그의 제물은 받지 않으셨습니다.', '4:4–5'],
+        ['N', '가인은 몹시 화가 나서 얼굴빛이 변했습니다.', '4:5']);
+      G.emote('cain', 'angry', 2400);
+      await lines(['YHWH', '네가 분하여 함은 어찜이며 안색이 변함은 어찜이뇨', '4:6'],
+        ['YHWH', '네가 선을 행하면 어찌 낯을 들지 못하겠느냐 선을 행치 아니하면 {{죄가 문에}} 엎드리느니라 죄의 소원은 네게 있으나 너는 죄를 다스릴지니라', '4:7']);
+      await G.ask('ME', '기록자의 질문 — 하나님은 가인에게 무엇을 하라고 하셨나요?', ['아벨을 멀리하라', '죄를 다스리라', '다시는 제물을 드리지 말라'], 1,
+        ['ME', '맞아. 하나님은 화난 가인에게도 말씀하시며, 죄를 다스리라고 경고하셨어.', '4:7']);
+      G.camBack();
+      G.move('cain', 220, 640, 60); G.move('abel', 250, 650, 60);
+    } },
+    { at: 'cain', label: '따라가기', hint: '가인과 아벨이 들로 나갑니다. 따라가 보세요', go: async () => {
+      await G.until(idle('abel'));
+      await lines(['V', '가인이 그 아우 아벨에게 고하니라 그후 그들이 들에 있을 때에 가인이 그 아우 아벨을 쳐죽이니라', '4:8']);
+      await G.fadeOut(1200);
+      G.byId.abel.vis = false;
+      await G.wait(600);
+      await G.fadeIn(1200);
+      await lines(['YHWH', '{{네 아우 아벨이 어디 있느냐}}', '4:9'],
+        ['CAIN', '내가 알지 못하나이다 내가 내 아우를 지키는 자이니까', '4:9'],
+        ['YHWH', '네가 무엇을 하였느냐 네 아우의 핏소리가 땅에서부터 내게 호소하느니라', '4:10'],
+        ['N', '가인은 땅에서 저주를 받아, 땅을 갈아도 효력을 내지 못하고 땅에서 떠돌아다니는 자가 되었습니다.', '4:11–12'],
+        ['CAIN', '내 죄벌이 너무 중하여 견딜 수 없나이다 주께서 오늘 이 지면에서 나를 쫓아내시온즉 내가 주의 낯을 뵈옵지 못하리니 내가 땅에서 피하며 유리하는 자가 될지라 무릇 나를 만나는 자가 나를 죽이겠나이다', '4:13–14'],
+        ['N', '여호와께서 가인에게 {{표}}를 주셔서, 그를 만나는 누구에게도 죽임을 당하지 않게 하셨습니다.', '4:15']);
+      G.spark(G.byId.cain.x, G.byId.cain.y - 30, 10);
+      await G.path('cain', [[700, 640], [1200, 650]], 70);
+      G.byId.cain.vis = false;
+      await lines(['V', '가인이 여호와의 앞을 떠나 나가 에덴 동편 {{놋 땅에}} 거하였더니', '4:16'],
+        ['ME', '장막에 있는 아담과 하와에게 가 보자.']);
+      G.byId.altarA.o.offer = null; G.byId.altarC.o.offer = null;
+    } },
+    { at: 'eve', label: '지켜보기', hint: '장막의 하와에게 가 보세요', go: async () => {
+      await G.show('seth');
+      await lines(['V', '아담이 다시 아내와 동침하매 그가 아들을 낳아 그 이름을 {{셋이라}} 하였으니', '4:25'],
+        ['EVE', '하나님이 내게 가인의 죽인 아벨 대신에 다른 씨를 주셨다', '4:25'],
+        ['V', '셋도 아들을 낳고 그 이름을 에노스라 하였으며 그 때에 사람들이 비로소 {{여호와의 이름을}} 불렀더라', '4:26']);
+      G.emote('eve', 'heart', 1600);
+      await lines(['N', '아담은 셋을 낳은 뒤 자녀들을 낳았고, {{구백삼십 세}}를 살고 죽었습니다. 셋의 자손으로 계보가 이어졌습니다.', '5:3–5'],
+        ['V', '{{에녹이 하나님과 동행하더니}} 하나님이 그를 데려가시므로 세상에 있지 아니하였더라', '5:22–24'],
+        ['N', '에녹의 아들 {{므두셀라}}는 구백육십구 세를 살았습니다.', '5:27'],
+        ['ME', '성경에 나오는 사람 가운데 가장 오래 살았어!'],
+        ['N', '므두셀라의 아들 라멕은 아들을 낳아 이름을 {{노아}}라 하였습니다. 노아는 오백 세가 된 뒤에 셈과 함과 야벳을 낳았습니다.', '5:28–32']);
+    } }
+  ],
+  looks: [
+    { id: 'f-heb', name: '아벨의 믿음', at: 'altarA', lines: [['N', '신약 히브리서는 "믿음으로 아벨은 가인보다 더 나은 제사를 하나님께 드림으로 의로운 자라 하시는 증거를 얻었으니"라고 말합니다.', '히 11:4']] },
+    { id: 'f-gen5', name: '아담의 계보', at: 'gen', lines: [['N', '창세기 5장은 아담부터 노아까지의 계보입니다. 아담은 930세를 살았습니다.', '5:5'], ['V', '에녹이 하나님과 동행하더니 하나님이 그를 데려가시므로 세상에 있지 아니하였더라', '5:24'], ['N', '므두셀라는 969세를 살았고, 라멕은 아들을 낳아 이름을 노아라 하였습니다.', '5:27–29']] },
+    { id: 'f-mark', name: '가인의 표', at: 'tr1', lines: [['N', '하나님은 동생을 죽인 가인에게 벌을 내리셨지만, 그가 죽임을 당하지 않도록 표를 주셨습니다. 심판 가운데에도 하나님의 긍휼이 있었습니다.', '4:15']] }
+  ],
+  quiz: [
+    { q: '아벨은 무슨 일을 했나요?', o: ['농사하는 자', '양 치는 자', '사냥하는 자'], a: 1, why: '아벨은 양 치는 자였고 가인은 농사하는 자였습니다(4:2).' },
+    { q: '하나님은 화난 가인에게 무엇이 "문에 엎드리느니라"고 하셨나요?', o: ['죄', '사자', '뱀'], a: 0, why: '"죄가 문에 엎드리느니라 죄의 소원은 네게 있으나 너는 죄를 다스릴지니라"(4:7).' },
+    { q: '아벨 대신 하나님께서 아담과 하와에게 주신 아들은?', o: ['에녹', '노아', '셋'], a: 2, why: '하와는 "하나님이 내게 가인의 죽인 아벨 대신에 다른 씨를 주셨다" 하며 셋이라 불렀습니다(4:25).' }
+  ],
+  verse: { text: '선을 행치 아니하면 죄가 문에 엎드리느니라 죄의 소원은 네게 있으나 너는 죄를 다스릴지니라', ref: '창세기 4:7' }
+};
+
+// ════════════════════════ 4장 노아의 방주 ════════════════════════
+// 방주의 옆문(창 6:16): 그림(img/p_noahark)의 문 한가운데. 문 앞까지 걸어가 문 안으로 사라진다
+const DOOR = 814;
+// 새를 창밖으로 내보내고 맞아들이기 (방주 안, map 'i'): 창 안쪽에서 날아올라 창 너머로 작아진다
+const flyOut = async (id, side) => {
+  const e = G.byId[id]; Object.assign(e, { x: 522, y: 312, h: 58, alpha: 1, vis: true, dir: side }); e.o.scale = 1; G.sfx.soft();
+  G.tween(e, 'x', 550, 800); G.tween(e.o, 'scale', .55, 900); await G.tween(e, 'h', 150, 900);
+  G.tween(e, 'x', 550 + side * 38, 1300); G.tween(e.o, 'scale', .2, 1300); G.tween(e, 'h', 168, 1300); await G.wait(900); await G.tween(e, 'alpha', 0, 400); e.vis = false; e.alpha = 1;
+};
+const flyIn = async (id, side) => {
+  const e = G.byId[id]; Object.assign(e, { x: 550 + side * 38, y: 312, h: 168, alpha: 0, vis: true, dir: -side }); e.o.scale = .2; G.tween(e, 'alpha', 1, 300);
+  G.tween(e, 'x', 550, 1100); G.tween(e.o, 'scale', .55, 1100); await G.tween(e, 'h', 150, 1100);
+  G.tween(e, 'x', 522, 900); G.tween(e.o, 'scale', 1, 900); await G.tween(e, 'h', 58, 900);
+};
+const board = async (e, sp) => {
+  await G.move(e, DOOR, 508, sp);
+  const s = e.o.scale || 1; e.o.scale = s; G.tween(e.o, 'scale', s * .62, 700);
+  await G.move(e, DOOR, 480, sp * .5); await G.tween(e, 'alpha', 0, 260); e.vis = false; e.alpha = 1; e.o.scale = s;
+};
+const C4 = {
+  id: 'noah', num: '4장', title: '노아의 방주', range: '창세기 6장–9장',
+  summary: '사람의 죄악이 땅에 가득한 때, 하나님과 동행한 한 사람이 있었다. 거대한 방주를 짓는 노아에게 가 보자.',
+  state: { rain: 0, storm: .5, peaks: 0, land: 0, bow: 0 },
+  start: { map: 'n', x: 120, y: 560 },
+  maps: {
+    n: (() => {
+      const W = 1400, H = 760, HZ = 220;
+      const sc = G.scene({
+        w: W, h: H, hz: HZ, seed: 41, sky: ['#8aa6bc', '#e4ddc8'], ground: '#a6a46a', tuft: 'rgba(80,80,30,.45)', flowers: 10,
+        clouds: [[200, 60, 1.2], [520, 90, 1], [900, 50, 1.3], [1250, 80, 1]],
+        hills: [[4, 50, '#b6b49a', 51], [12, 30, '#a2a47c', 52]],
+        paint(c) { c.fillStyle = 'rgba(210,190,140,.55)'; c.beginPath(); c.ellipse(860, 520, 260, 60, 0, 0, A.TAU); c.fill(); }
+      });
+      return {
+        w: W, h: H, hz: HZ, top: HZ + 40,
+        walk: (x, y) => y > HZ + 40 && !(x > 690 && x < 1072 && y > 422 && y < 484),
+        draw: sc.draw, over: sc.over,
+        setup(S) {
+          OB('ark', 'ark', 880, 478, { build: .35, door: 1 }, { bh: 130 });
+          OB('t1', 'tent', 200, 380, { color: '#5a4636' }, { solid: 30, bh: 40 });
+          OB('t2', 'tent', 330, 340, { color: '#6a5040', w: .9 }, { solid: 28, bh: 40 });
+          OB('wp1', 'woodpile', 640, 540, {}, { solid: 14, bh: 30 }); OB('wp2', 'woodpile', 1130, 540, {}, { solid: 14, bh: 30 });
+          TR('cy1', 560, 300, 'cypress', 1.1); TR('cy2', 1220, 330, 'cypress', 1); TR('cy3', 80, 300, 'cypress', 1);
+          P('noah', 760, 520, 'NOAH');
+          P('nwife', 230, 420, 'NWIFE');
+          P('shem', 620, 500, 'SHEM'); P('ham', 1060, 520, 'HAM', { dir: -1 }); P('japh', 1110, 500, 'JAPH', { dir: -1 });
+          P('w1', 270, 430, 'WIFE1', { dir: -1 }); P('w2', 360, 400, 'WIFE2'); P('w3', 300, 395, 'WIFE3');
+          const kinds = ['lion', 'camel', 'elephant', 'rabbit', 'giraffe'];
+          const spots = [[180, 520], [420, 600], [300, 690], [540, 660], [120, 640], [470, 480], [640, 720], [240, 590], [380, 540], [560, 600]];
+          kinds.forEach((k, i) => {
+            const a = spots[i], b = spots[i + 5];
+            wander(AN('p' + i + 'a', k, a[0], a[1], { vis: false, pair: k }), 36, 16);
+            wander(AN('p' + i + 'b', k, b[0], b[1], { vis: false, pair: k, dir: -1 }), 36, 16);
+          });
+        }
+      };
+    })(),
+    // 방주 안 (창 6:14–16): 간들을 막고, 위쪽에 창을 내고, 삼층으로. 식구 여덟과 암수 짝지은 짐승이 함께 있다
+    i: (() => {
+      const W = 1100, H = 620, F = 250, WX = 550, INP = () => !!(G.IMGFILES || {}).r_arkinside, LX = () => INP() ? [78, 1026] : [220, 880]; // LX: 등잔 자리(방 그림이 있으면 그림 속 등잔 부리). F: 벽과 바닥이 만나는 곳, WX: 창의 한가운데
+      const pic = (id, n, x, y, w, dir, alt) => { if (alt && !(G.IMGFILES && G.IMGFILES[n])) { n = alt[0]; w = alt[1]; } if (G.IMGFILES && G.IMGFILES[n]) OB(id, null, x, y, { n, w }, { dir: dir || 1, draw(c, e, t) { const im = G.art && G.art(n); if (!im) return; const h = w * im.naturalHeight / im.naturalWidth, m = c.mat; if (c.pen) c.mat = 'none'; A.ell(c, 0, 0, w * .4, Math.max(2.5, w * .07), 'rgba(20,10,4,.3)'); c.save(); c.scale(e.dir, 1 + Math.sin(t * 1.3 + x) * .006); c.drawImage(im, -w / 2, 2 - h, w, h); c.restore(); if (c.pen) c.mat = m || null; } }); };
+      const rail = (id, x0, x1, y) => OB(id, null, (x0 + x1) / 2, y, {}, { draw(c) { // 칸을 막은 나무 울
+        const a = -(x1 - x0) / 2, b = -a; for (const h of [-13, -25]) A.rect(c, a, h, b - a, 5, '#9a6e44', A.INK, 1);
+        for (let x = a; x <= b + 1; x += (b - a) / Math.max(1, Math.round((b - a) / 62))) A.rect(c, x - 3.5, -32, 7, 33, '#7d5532', A.INK, 1); } });
+      return {
+        w: W, h: H, hz: F, top: F + 8,
+        walk: (x, y) => (x > 446 && x < 654 && y > F + 14 && y < 600) || (y > 384 && y < 440 && x > 40 && x < 1060),
+        draw(c, S, v, t) {
+          if (!(G.room && G.room(c, 'r_arkinside', W, F, H))) {
+            const g = c.createLinearGradient(0, -60, 0, F); g.addColorStop(0, '#4a2f1b'); g.addColorStop(1, '#85583a'); c.fillStyle = g; c.fillRect(-20, -420, W + 40, F + 421);
+            for (let y = -20; y < F; y += 21) { A.line(c, -20, y, W + 20, y, 'rgba(35,18,8,.55)', 1.3); for (let x = ((y / 21 | 0) % 2 ? 60 : 150) - 20; x < W; x += 190) A.line(c, x, y, x, y + 21, 'rgba(35,18,8,.4)', 1.1); }
+            const f = c.createLinearGradient(0, F, 0, H); f.addColorStop(0, '#8a623d'); f.addColorStop(1, '#a97d50'); c.fillStyle = f; c.fillRect(-20, F, W + 40, H - F + 400);
+            if (!c.pen) for (let i = -9; i <= 9; i++) A.line(c, WX + i * 62, F, WX + i * 118, H + 60, 'rgba(50,26,10,.4)', 1.2);
+            A.rect(c, -20, F - 5, W + 40, 8, '#5e3e24', A.INK, 1);
+            for (let x = 55; x < W; x += 165) if (Math.abs(x - WX) > 70) { A.rect(c, x - 8, -30, 16, F + 32, '#6b4527', A.INK, 1.2); A.poly(c, [x - 8, 70, x - 46, 28, x - 30, 28, x - 8, 52], '#5e3b20', A.INK, 1); A.poly(c, [x + 8, 70, x + 46, 28, x + 30, 28, x + 8, 52], '#5e3b20', A.INK, 1); }
+            A.rect(c, -20, 14, W + 40, 16, '#5a3a21', A.INK, 1.2);
+          }
+          // 창과 바깥 (8:6)
+          const x = WX - 52, y = 128, w = 104, h = 66, wo = S.window || 0, dk = S.dusk || 0;
+          A.rect(c, x - 8, y - 8, w + 16, h + 16, '#5a3a21', A.INK, 1.4);
+          c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); if (c.pen) c.mat = 'none';
+          const sk = c.createLinearGradient(0, y, 0, y + h); sk.addColorStop(0, A.lerpHex('#8cc4ea', '#7a6a9a', dk)); sk.addColorStop(.7, A.lerpHex('#eaf0dc', '#f2b070', dk)); c.fillStyle = sk; c.fillRect(x, y, w, h);
+          A.cloud(c, x + 26 + Math.sin(t * .1) * 8, y + 16, .34, .85);
+          const by = y + 48; if (S.peaks > 0 || S.land > 0) { A.poly(c, [x - 4, by + 1, x + 16, by - 9, x + 34, by + 1], '#7f8e86'); A.poly(c, [x + 58, by + 1, x + 84, by - 14, x + 110, by + 1], '#73837a'); }
+          c.fillStyle = S.dry ? A.lerpHex('#4f96bc', '#93a866', S.dry) : A.lerpHex('#4f96bc', '#5a6a94', dk); c.fillRect(x, by, w, h); if (!(S.dry > .5)) for (let i = 0; i < 4; i++) A.line(c, x + (i * 29 + t * 4) % w, by + 4 + i * 4, x + 12 + (i * 29 + t * 4) % w, by + 4 + i * 4, 'rgba(255,255,255,.6)', .9);
+          c.restore(); if (c.pen) c.mat = null;
+          c.save(); c.translate(x, y); c.scale(1 - wo * .87, 1); A.rect(c, 0, 0, w, h, '#a07448', A.INK, 1.4); for (let i = 1; i < 4; i++) A.line(c, i * 26, 0, i * 26, h, 'rgba(50,26,10,.5)', 1.2); A.rect(c, 4, 10, w - 8, 7, '#7d5532', A.INK, .8); A.rect(c, 4, h - 18, w - 8, 7, '#7d5532', A.INK, .8); c.restore();
+          A.rect(c, x - 14, y + h + 6, w + 28, 7, '#8a5f38', A.INK, 1.1);
+          // 아래층으로 내려가는 사닥다리 구멍 (6:16)
+          if (c.pen) c.mat = 'wood'; A.rect(c, 672, 268, 62, 32, '#22140b', A.INK, 1.4); A.line(c, 688, 246, 690, 298, '#a5784a', 4); A.line(c, 716, 246, 716, 298, '#a5784a', 4); for (let i = 0; i < 4; i++) A.line(c, 688, 256 + i * 12, 716, 256 + i * 12, '#a5784a', 3); if (c.pen) c.mat = null;
+        },
+        over(c, S, v, t) {
+          const wo = S.window || 0, lid = S.lid || 0;
+          c.fillStyle = `rgba(24,14,8,${.2 * (1 - Math.max(wo * .62, lid))})`; c.fillRect(v.x - 2, v.y - 2, v.w + 4, v.h + 4);
+          for (const x of LX()) A.glow(c, x, 118, 120, '255,196,110', (.3 + .03 * Math.sin(t * 5 + x)) * (1 - lid)); // 등불
+          if (wo > 0) { c.save(); c.globalAlpha = wo; const g = c.createLinearGradient(0, 150, 0, 560), r = S.dusk > .3 ? '255,190,120' : '255,244,208'; g.addColorStop(0, `rgba(${r},.42)`); g.addColorStop(1, `rgba(${r},0)`); c.beginPath(); c.moveTo(WX - 50, 130); c.lineTo(WX + 50, 130); c.lineTo(WX + 170, 560); c.lineTo(WX - 90, 560); c.closePath(); c.fillStyle = g; c.fill(); c.restore(); }
+          if (lid > 0) { c.fillStyle = `rgba(255,246,214,${.22 * lid})`; c.fillRect(v.x - 2, v.y - 2, v.w + 4, v.h + 4); }
+        },
+        setup(S) {
+          for (const x of LX()) OB('lamp' + x, null, x, F + 1, {}, { draw(c, e, t) { if (!INP()) { A.line(c, 0, -232, 0, -140, A.INK, 1.4); A.poly(c, [-9, -132, 9, -132, 6, -124, -6, -124], '#b8743a', A.INK, 1); } A.ell(c, 0, -137 + Math.sin(t * 9 + x) * .5, 2.6, 5.4, '#ffd257', '#d8792a', 1); } });
+          OB('window', null, WX, 306, {}, { bh: 26, draw: () => { } });
+          OB('stepbox', null, WX - 44, F + 45, {}, { draw(c) { A.rect(c, -26, -20, 52, 21, '#8a5f38', A.INK, 1.3); A.line(c, -26, -10, 26, -10, 'rgba(40,20,8,.5)', 1.1); A.rect(c, -29, -23, 58, 5, '#a5784a', A.INK, 1); } });
+          P('noah', WX - 44, F + 46, 'NOAH', { h: 22 }); P('nwife', 640, 330, 'NWIFE', { dir: -1 });
+          P('shem', 340, 404, 'SHEM', { dir: -1 }); P('ham', 800, 408, 'HAM'); P('japh', 700, 420, 'JAPH', { dir: -1 });
+          P('w1', 250, 420, 'WIFE1', { dir: -1 }); P('w2', 930, 418, 'WIFE2'); P('w3', 462, 330, 'WIFE3');
+          // 뒤쪽 칸
+          const two = (k, x, y, d, ex) => { AN('i_' + k + 'a', k, x, y, ex); AN('i_' + k + 'b', k, x + d, y + 8, Object.assign({ dir: -1 }, ex)); };
+          two('giraffe', 52, 330, 62); two('elephant', 178, 328, 88); two('camel', 334, 330, 74);
+          pic('horseA', 'p_horse', 790, 330, 84); pic('horseB', 'p_horse2', 852, 340, 84, -1); two('lion', 930, 330, 52); two('ox', 1034, 326, 46);
+          for (const [i, a, b] of [[1, 8, 122], [2, 122, 288], [3, 288, 436], [4, 748, 896], [5, 896, 1000], [6, 1000, 1092]]) rail('rb' + i, a, b, 360);
+          // 앞쪽 칸 (곰·얼룩말·여우 그림이 오기 전에는 암소·숫양·어린양이 그 자리에 있다)
+          const Y = 486; two('sheep', 52, Y, 48); two('goat', 160, Y, 52); two('donkey', 268, Y, 60); pic('pigA', 'p_pig', 384, Y, 50); pic('pigB', 'p_pig', 414, Y + 16, 48, -1);
+          two('deer', 694, Y, 48); pic('bearA', 'p_bear', 806, Y, 74, 1, ['p_cow', 62]); pic('bearB', 'p_bear', 856, Y + 12, 70, -1, ['p_cow', 60]); pic('zebraA', 'p_zebra', 926, Y, 78, 1, ['p_ram', 44]); pic('zebraB', 'p_zebra', 976, Y + 12, 76, -1, ['p_ram', 43]); pic('foxA', 'p_fox', 1034, Y, 46, 1, ['p_lamb', 32]); pic('foxB', 'p_fox', 1066, Y + 12, 44, -1, ['p_lamb', 31]);
+          for (const [i, a, b] of [[1, 8, 110], [2, 110, 222], [3, 222, 350], [4, 350, 440], [5, 660, 768], [6, 768, 892], [7, 892, 1004], [8, 1004, 1092]]) rail('rf' + i, a, b, Y + 34);
+          // 먹을 것 (6:21)과 작은 짐승들
+          pic('hay1', 'p_strawheap', 398, 300, 74); pic('hay2', 'p_strawheap', 760, 604, 84); pic('sack', 'p_sacks', 604, 276, 52); pic('jar', 'p_waterjar', 646, 278, 26); pic('tro', 'p_trough', 330, 606, 74); pic('grain', 'p_grainheap', 180, 604, 66);
+          two('rabbit', 428, 598, 26); pic('roA', 'p_rooster', 606, 588, 28); pic('roB', 'p_quail', 636, 598, 18, -1); pic('roC', 'p_quail', 656, 594, 18); pic('toA', 'p_tortoise', 470, 470, 26); pic('toB', 'p_tortoise', 500, 478, 25, -1); pic('osA', 'p_ostrich', 60, 606, 52); pic('osB', 'p_ostrich', 112, 612, 50, -1);
+          AN('raven', 'raven', WX - 20, F + 60, { vis: false, fly: true, h: 60, bh: 12 }); AN('dove', 'dove', WX - 20, F + 60, { vis: false, fly: true, h: 60, bh: 12 });
+        }
+      };
+    })(),
+    w: (() => {
+      const W = 900, H = 640, HZ = 170;
+      const st = A.scatter(45, 80, 0, -200, W, HZ - 10);
+      const deck = (x, y) => x > 262 && x < 638 && y > 392 && y < 430;
+      return {
+        w: W, h: H, hz: HZ, top: 380,
+        walk: (x, y, S) => deck(x, y) || (S.land > .5 && ((x > 428 && x < 472 && y >= 428 && y < 512) || (y > 510 && y < 630)))
+        ,
+        draw(c, S, v, t) {
+          const stm = S.storm;
+          A.skyGrad(c, v, A.lerpHex('#8fc4e8', '#2c3340', stm), A.lerpHex('#f2e8cc', '#5a6270', stm), v.y, HZ);
+          for (const [x, y, s] of [[150, 70, 1.3], [480, 40, 1], [780, 80, 1.2]]) A.cloud(c, x + Math.sin(t * .05 + x) * 12, y, s, .9 - stm * .3);
+          if (S.bow > 0) A.rainbow(c, 450, HZ + 40, 260, S.bow);
+          // 산봉우리 (8:5)
+          if (S.peaks > 0) {
+            c.save(); c.globalAlpha = S.peaks;
+            A.poly(c, [-20, HZ + 6, 120, HZ - 50, 240, HZ + 6], '#7a8a7a'); A.poly(c, [600, HZ + 6, 760, HZ - 70, 920, HZ + 6], '#6f8070');
+            A.poly(c, [110, HZ - 40, 120, HZ - 50, 132, HZ - 40], '#eef2f0'); c.restore();
+          }
+          // 물
+          const g = c.createLinearGradient(0, HZ, 0, H);
+          g.addColorStop(0, A.lerpHex('#4a90b8', '#33485a', stm)); g.addColorStop(1, A.lerpHex('#2a6a96', '#1f2c38', stm));
+          c.fillStyle = g; c.fillRect(v.x - 2, HZ, v.w + 4, v.y + v.h - HZ + 4);
+          A.waves(c, v, HZ + 10, H + 100, 'rgba(255,255,255,.35)', t, 22);
+          // 아라랏 산의 땅 (8:4, 8:13)
+          if (S.land > 0) {
+            c.save(); c.globalAlpha = S.land;
+            // 멀리 아라랏 산들
+            A.poly(c, [v.x - 20, HZ + 40, 70, HZ - 30, 180, HZ + 12, 320, HZ - 72, 440, HZ - 6, 570, HZ - 58, 700, HZ + 8, 830, HZ - 40, v.x + v.w + 20, HZ + 40], '#7f8e78', A.INK, 1);
+            A.poly(c, [296, HZ - 46, 320, HZ - 72, 346, HZ - 44, 330, HZ - 50, 320, HZ - 42, 308, HZ - 50], '#eef2ee');
+            A.poly(c, [548, HZ - 38, 570, HZ - 58, 592, HZ - 36, 578, HZ - 42, 568, HZ - 34, 558, HZ - 42], '#eef2ee');
+            const lg = c.createLinearGradient(0, HZ + 20, 0, 520);
+            lg.addColorStop(0, '#a4ae82'); lg.addColorStop(1, '#93a866');
+            c.fillStyle = lg; c.fillRect(v.x - 2, HZ + 20, v.w + 4, 520 - HZ);
+            // 물이 빠지고 남은 웅덩이 (8:13)
+            for (const [x, y, rx] of [[120, 250, 60], [700, 230, 80], [380, 280, 40], [820, 320, 46], [90, 360, 34]]) A.ell(c, x, y, rx, rx * .22, 'rgba(80,140,180,.55)');
+            A.pebbles(c, v, A.scatter(48, 90, 0, HZ + 30, W, 480), 'rgba(90,80,60,.35)');
+            A.tufts(c, v, A.scatter(49, 70, 0, HZ + 40, W, 470), 'rgba(60,90,30,.45)');
+            c.beginPath(); c.moveTo(v.x - 20, H + 60); c.lineTo(v.x - 20, 470); c.quadraticCurveTo(200, 430, 450, 470); c.quadraticCurveTo(700, 430, v.x + v.w + 20, 470); c.lineTo(v.x + v.w + 20, H + 60); c.closePath();
+            c.fillStyle = '#8fa860'; c.fill();
+            A.tufts(c, v, A.scatter(47, 120, 0, 500, W, H), 'rgba(50,80,30,.5)');
+            c.restore();
+          }
+          // 방주: 앞 장면과 같은 그림. 문이 x 450 에 오도록 놓는다
+          if (S.land > .5 && G.art && G.art('p_noahark')) { c.save(); c.translate(516, 498); A.ark(c, { build: 1, door: 1 }, t); c.restore(); return; }
+          // 그림이 없을 때 (위에서 비스듬히 본 모습)
+          const bob = (1 - S.land) * Math.sin(t * 1.4) * 2.5;
+          c.save(); c.translate(0, bob); if (c.pen) c.mat = 'wood';
+          c.beginPath(); c.moveTo(240, 430); c.lineTo(660, 430); c.lineTo(640, 496); c.quadraticCurveTo(450, 510, 260, 496); c.closePath(); A.ell(c, 450, 500, 220, 12, 'rgba(0,0,0,.18)');
+          c.beginPath(); c.moveTo(240, 430); c.lineTo(660, 430); c.lineTo(640, 496); c.quadraticCurveTo(450, 510, 260, 496); c.closePath();
+          c.fillStyle = '#6e4a2c'; c.fill(); c.strokeStyle = A.INK; c.lineWidth = 1.6; c.stroke();
+          for (let y = 440; y < 500; y += 9) A.line(c, 250, y, 650, y, 'rgba(30,15,5,.35)', 1);
+          A.rect(c, 428, 436, 44, 56, '#2a1a10', A.INK, 1.2);
+          if (S.land > .5) { A.poly(c, [428, 492, 472, 492, 480, 520, 420, 520], '#8a5f38', A.INK, 1.2); }
+          A.poly(c, [250, 386, 650, 386, 660, 430, 240, 430], '#9a6e44', A.INK, 1.4);
+          for (let x = 262; x < 650; x += 18) A.line(c, x, 388, x - 3, 429, 'rgba(60,30,10,.3)', 1);
+          A.rect(c, 300, 334, 300, 52, '#7d5532', A.INK, 1.4);
+          A.poly(c, [290, 336, 450, 304, 610, 336], '#5e3e24', A.INK, 1.4);
+          for (let i = 0; i < 9; i++) if (i !== 4) A.rect(c, 312 + i * 32, 344, 14, 10, '#2a1a10');
+          const wo = S.window || 0;
+          A.rect(c, 428, 342, 44, 26, '#1a0f08', A.INK, 1.2);
+          c.save(); c.translate(428, 342); c.scale(1 - wo * .85, 1); A.rect(c, 0, 0, 44, 26, '#a07448', A.INK, 1.2); c.restore();
+          c.restore();
+        },
+        over(c, S, v, t) {
+          if (S.rain) G.rain(c, v, t, S.rain);
+          if (S.storm) { c.fillStyle = `rgba(30,35,48,${.25 * S.storm})`; c.fillRect(v.x - 2, v.y - 2, v.w + 4, v.h + 4); }
+        },
+        setup(S) {
+          P('noah', 480, 402, 'NOAH', { dir: -1 });
+          P('nwife', 520, 410, 'NWIFE', { dir: -1 });
+          P('shem', 330, 404, 'SHEM'); P('ham', 380, 418, 'HAM'); P('japh', 590, 404, 'JAPH', { dir: -1 });
+          P('w1', 300, 416, 'WIFE1'); P('w2', 560, 420, 'WIFE2', { dir: -1 }); P('w3', 620, 420, 'WIFE3', { dir: -1 });
+          OB('altar', 'altar', 300, 560, { wood: true }, { vis: false, solid: 16, bh: 36 });
+          const ks = ['lion', 'camel', 'elephant', 'rabbit', 'giraffe', 'sheep', 'ox', 'deer'];
+          ks.forEach((k, i) => AN('out' + i, k, 450, 500, { vis: false }));
+        }
+      };
+    })()
+  },
+  intro: async () => {
+    await lines(['N', '세월이 흘러 사람이 땅 위에 많아졌습니다. 여호와께서 보시니, 사람의 죄악이 세상에 가득하고 마음으로 생각하는 것이 항상 악할 뿐이었습니다.', '6:1, 5'],
+      ['V', '땅 위에 사람 지으셨음을 한탄하사 마음에 근심하시고', '6:6'],
+      ['V', '그러나 {{노아는 여호와께 은혜를 입었더라}}', '6:8'],
+      ['ME', '저쪽에서 커다란 배를 짓고 있어. 가 보자.']);
+  },
+  steps: [
+    { at: 'noah', label: '지켜보기', hint: '방주를 짓고 있는 노아에게 가 보세요', go: async () => {
+      await lines(['N', '노아는 의인이요, 당대에 흠 없는 사람이었습니다. 노아는 {{하나님과 동행}}하였습니다. 노아에게는 셈과 함과 야벳, 세 아들이 있었습니다.', '6:9–10'],
+        ['GOD', '모든 혈육 있는 자의 강포가 땅에 가득하므로 그 끝날이 내 앞에 이르렀으니 내가 그들을 땅과 함께 멸하리라', '6:13']);
+      const W = await G.open3d('ark');
+      await lines(['GOD', '너는 잣나무로 너를 위하여 방주를 짓되 그 안에 간들을 막고 역청으로 그 안팎에 칠하라', '6:14']);
+      const b = G.byId.ark;
+      if (W) { b.o.build = 1; await W.to('build', 1, 3200); W.to('dims', 1, 900); }
+      else { G.camTo(880, 420); for (let k = 0; k < 6; k++) { G.emote(['shem', 'ham', 'japh'][k % 3], '!', 600); await G.tween(b.o, 'build', .35 + (k + 1) * .65 / 6, 600, 'lin'); } }
+      await lines(['GOD', '그 방주의 제도는 이러하니 장이 {{삼백 규빗, 광이 오십 규빗, 고가 삼십 규빗이며}}', '6:15'],
+        ['GOD', '거기 창을 내되 위에서부터 한 규빗에 내고 그 문은 옆으로 내고 {{상 중 하 삼층으로}} 할지니라', '6:16']);
+      if (W) await W.fly({ r: 15, tx: 5, ty: 1.2, tz: 4, pitch: .2, yaw: .5 }, 1800);
+      await lines(['ME', W ? '방주 옆에 선 노아의 가족 여덟 명을 봐! 한 규빗을 팔꿈치에서 손끝까지(약 45cm)로 재면, 방주는 길이가 약 135미터나 돼.' : '한 규빗을 팔꿈치에서 손끝까지(약 45cm)로 재면, 방주는 길이가 약 135미터나 돼.'],
+        ['GOD', '그러나 너와는 내가 내 {{언약을}} 세우리니 너는 네 아들들과 네 아내와 네 자부들과 함께 그 방주로 들어가고', '6:18']);
+      if (W) W.fly({ r: 36, tx: 0, ty: 2, tz: 0, pitch: .26 }, 1600);
+      await lines(['N', '노아는 그대로 하였습니다. {{하나님이 명하신 대로 다 준행하였습니다.}}', '6:22']);
+      if (W) { W.st.dims = 0; await G.close3d(); } else G.camBack();
+    } },
+    { at: 'noah', label: '지켜보기', hint: '완성된 방주 앞의 노아에게 가 보세요', go: async () => {
+      await lines(['YHWH', '너와 네 온 집은 방주로 들어가라 네가 이 세대에 내 앞에서 의로움을 내가 보았음이니라', '7:1'],
+        ['YHWH', '모든 정결한 짐승은 암수 일곱씩 부정한 것은 암수 둘씩을 네게로 취하며 공중의 새도 암수 일곱씩을 취하여 그 씨를 온 지면에 유전케 하라 지금부터 칠 일이면 내가 사십 주야를 땅에 비를 내려 나의 지은 모든 생물을 지면에서 쓸어 버리리라', '7:2–4'],
+        ['V', '정결한 짐승과 부정한 짐승과 새와 땅에 기는 모든 것이 하나님이 노아에게 명하신 대로 {{암수 둘씩}} 노아에게 나아와 방주로 들어갔더니', '7:8–9']);
+      for (let i = 0; i < 5; i++) { G.show('p' + i + 'a', 300); G.show('p' + i + 'b', 300); }
+      await lines(['ME', '짐승들이 짝을 지어 오고 있어! 같은 종류끼리 짝을 찾아 두루마리에 기록하자.']);
+      let paired = 0, sel = null;
+      const list = () => G.ents.filter(e => e.pair && e.vis && !e.done && !e.mv);
+      await G.roam({
+        hint: () => `같은 종류의 짐승 두 마리를 차례로 눌러 짝을 기록하세요 (${paired}/5)`,
+        auto: T => T.find(t => !sel || (t.e !== sel && t.e.pair === sel.pair)),
+        targets: () => list().map(e => ({ x: e.x, y: e.y, e, r: 40, label: sel === e ? '선택됨' : '기록하기', act: async () => {
+          if (sel === e) return;
+          if (!sel) { sel = e; e.wander && (e.wander.pause = 99); G.emote(e, '?', 99000); G.sfx.soft(); return; }
+          if (sel.pair === e.pair) {
+            const a = sel, b2 = e; sel = null; a.done = b2.done = true; a.emo = null;
+            a.wander = null; b2.wander = null; paired++;
+            G.sfx.good(); G.emote(a, 'heart', 1200); G.emote(b2, 'heart', 1200); G.spark(e.x, e.y - 20, 10);
+            G.toast(`${({ lion: '사자', camel: '낙타', elephant: '코끼리', rabbit: '토끼', giraffe: '기린' })[a.pair]} 한 쌍을 기록했습니다`);
+            G.hud();
+            const go = x => board(x, 90);
+            go(a); go(b2);
+            if (paired >= 5) { await G.wait(1500); G.mini.done(); }
+          } else {
+            G.sfx.bad(); G.toast('같은 종류가 아니에요. 다시 골라 보세요'); sel.emo = null; if (sel.wander) sel.wander.pause = 1; sel = null;
+          }
+        } }))
+      });
+      await lines(['N', '노아와 그 아들들과 노아의 아내와 세 며느리가 함께 방주로 들어갔습니다.', '7:13']);
+      const fam = ['noah', 'nwife', 'shem', 'ham', 'japh', 'w1', 'w2', 'w3'];
+      G.camTo(DOOR, 430);
+      for (const id of fam) { board(G.byId[id], 110); await G.wait(350); }
+      await G.until(() => fam.every(id => !G.byId[id].vis));
+      const W = await G.open3d('ark');
+      if (W) {
+        Object.assign(W.st, { build: 1, dims: 0, enter: 0, ramp: 1 }); Object.assign(W.orb, { tx: 7, ty: 1, tz: 5, r: 24, pitch: .24, yaw: .75 });
+        W.to('enter', 1, 9000);
+        await lines(['N', '바로 그날, 모든 짐승과 가축과 기는 것과 새가 그 종류대로 {{암수 둘씩}} 방주로 들어가 노아에게 나아갔습니다.', '7:13–16']);
+        await G.until(() => W.st.enter >= 1);
+      }
+      await lines(['N', '{{여호와께서 그를 들여보내고 문을 닫으셨습니다.}}', '7:16']);
+      if (W) { await W.to('ramp', 0, 1200); G.byId.ark.o.door = 0; } else await G.tween(G.byId.ark.o, 'door', 0, 900);
+      await lines(['V', '노아 육백 세 되던 해 이월 곧 그 달 십칠일이라 그 날에 큰 깊음의 샘들이 터지며 하늘의 창들이 열려', '7:11']);
+      if (W) {
+        W.fly({ tx: 0, ty: 3, tz: 0, r: 42, pitch: .2 }, 2400);
+        W.to('storm', 1, 1800); await W.to('rain', 1, 1600);
+        W.to('water', 3, 3000);
+        await lines(['N', '비가 {{사십 일 동안 밤낮으로}} 땅에 쏟아졌습니다. 물이 불어나 방주가 땅에서 떠올랐습니다.', '7:12, 17']);
+        W.fly({ ty: 13, r: 95, pitch: .26 }, 4000); await W.to('water', 15.2, 4200);
+        await lines(['N', '물이 땅에 크게 넘쳐 온 하늘 아래의 높은 산들이 다 잠겼고, 물이 산 위로 {{열다섯 규빗}}이나 더 올랐습니다.', '7:19–20'],
+          ['N', '땅 위에서 숨 쉬던 모든 것이 죽었습니다. 오직 노아와 방주 안에 있던 자들만 남았습니다.', '7:21–23'],
+          ['N', '물이 백오십 일 동안 땅에 넘쳤습니다.', '7:24']);
+        W.to('rain', 0, 2000); await W.to('storm', 0, 2400);
+        await lines(['N', '{{하나님께서 노아와 방주 안의 모든 짐승을 기억하셨습니다.}} 하나님이 바람을 땅 위에 불게 하시니 물이 줄어들었습니다.', '8:1']);
+        const A = W.ararat;
+        W.fly({ tx: A.x, tz: A.z, ty: A.h + 4, r: 50, pitch: .2 }, 5000); await W.to('drift', 1, 5000);
+        await W.to('water', 9.4, 3200);
+        await lines(['N', '일곱째 달 열이렛날, 방주가 {{아라랏 산}} 위에 머물렀습니다.', '8:4']);
+        W.fly({ r: 80, pitch: .24 }, 3000); await W.to('water', 2, 3400);
+        await lines(['N', '물이 점점 줄어들어, 열째 달 초하루에 산들의 봉우리가 보였습니다.', '8:5']);
+        G.S.storm = 0; G.S.rain = 0; G.S.peaks = 1; G.S.window = 0;
+        G.loadMap('i', 600, 420);
+        await G.close3d();
+      } else {
+        G.tween(G.S, 'storm', 1, 1500); await G.tween(G.S, 'rain', 1, 1500);
+        G.shake = .4; G.tween(G, 'shake', 0, 1500);
+        await G.wait(1200);
+        await G.fadeOut(900);
+        G.S.window = 0;
+        G.loadMap('i', 600, 420);
+        await G.fadeIn(900);
+        await lines(['N', '비가 {{사십 일 동안 밤낮으로}} 땅에 쏟아졌습니다. 물이 불어나 방주가 땅에서 떠올랐습니다.', '7:12, 17'],
+          ['N', '물이 높은 산들을 다 덮었고, 땅 위에서 숨 쉬던 모든 것이 죽었습니다. 오직 노아와 방주 안에 있던 자들만 남았습니다.', '7:19–23'],
+          ['N', '물이 백오십 일 동안 땅에 넘쳤습니다.', '7:24']);
+        G.tween(G.S, 'rain', 0, 2000); await G.tween(G.S, 'storm', 0, 2400);
+        await lines(['N', '{{하나님께서 노아와 방주 안의 모든 짐승을 기억하셨습니다.}} 하나님이 바람을 땅 위에 불게 하시니 물이 줄어들었습니다.', '8:1']);
+        G.shake = .8; G.tween(G, 'shake', 0, 700);
+        await G.wait(400);
+        await lines(['N', '일곱째 달 열이렛날, 방주가 {{아라랏 산}} 위에 머물렀습니다.', '8:4']);
+        await G.tween(G.S, 'peaks', 1, 2000);
+        await lines(['N', '물이 점점 줄어들어, 열째 달 초하루에 산들의 봉우리가 보였습니다.', '8:5']);
+      }
+      await lines(['ME', '노아가 창문 곁에 서 있어. 창문을 지켜보자.']);
+    } },
+    { map: 'i', at: 'window', label: '창문 열기', hint: '방주 창문으로 가세요', go: async () => {
+      G.camTo(550, 236);
+      await G.tween(G.S, 'window', 1, 700);
+      await lines(['V', '사십 일을 지나서 노아가 그 방주에 지은 창을 열고', '8:6']);
+      await flyOut('raven', -1);
+      await lines(['V', '까마귀를 내어 놓으매 까마귀가 물이 땅에서 마르기까지 날아 왕래하였더라', '8:7']);
+      G.camBack();
+    } },
+    { map: 'i', at: 'window', label: '비둘기', hint: '다시 창문으로 가세요', go: async () => {
+      G.camTo(550, 236);
+      await lines(['N', '노아가 또 {{비둘기}}를 내보내어, 땅에서 물이 줄어들었는지 알아보려 했습니다.', '8:8']);
+      await flyOut('dove', 1); await G.wait(900); await flyIn('dove', 1);
+      await lines(['N', '그러나 비둘기는 발 붙일 곳을 찾지 못하여 방주로 돌아왔습니다. 노아가 손을 내밀어 비둘기를 받아 방주 안으로 들였습니다.', '8:9']);
+      await G.hide('dove', 400);
+      G.camBack();
+    } },
+    { map: 'i', at: 'window', label: '칠 일 후', hint: '칠 일을 더 기다린 노아. 다시 창문으로 가세요', go: async () => {
+      G.camTo(550, 236);
+      await lines(['N', '노아가 칠 일을 더 기다려 다시 비둘기를 내보냈습니다.', '8:10']);
+      const d = G.byId.dove; d.o.leaf = false; await flyOut('dove', -1);
+      await G.tween(G.S, 'dusk', .8, 1500); d.o.leaf = true; await flyIn('dove', -1);
+      await lines(['N', '저녁때에 비둘기가 돌아왔는데, 그 입에 {{새로 딴 올리브(감람나무) 잎}}이 있었습니다. 노아는 땅에서 물이 줄어든 줄을 알았습니다.', '8:11']);
+      await G.hide('dove', 400); d.o.leaf = false; await G.tween(G.S, 'dusk', 0, 700);
+      G.camBack();
+    } },
+    { map: 'i', at: 'window', label: '칠 일 후', hint: '또 칠 일이 지났습니다. 창문으로 가세요', go: async () => {
+      G.camTo(550, 236);
+      await lines(['V', '또 칠 일을 기다려 비둘기를 내어 놓으매 다시는 그에게로 돌아오지 아니하였더라', '8:12']);
+      await flyOut('dove', 1);
+      G.tween(G.S, 'lid', 1, 1800); await G.tween(G.S, 'dry', 1, 1800); // 방주 뚜껑을 제치고 본다 (8:13)
+      await lines(['N', '노아가 육백일 세 되던 해 첫째 달 초하루에 땅 위에서 물이 걷혔고, 둘째 달 스무이렛날에 땅이 말랐습니다.', '8:13–14']);
+      await lines(['GOD', '너는 네 아내와 네 아들들과 네 자부들로 더불어 방주에서 나오고 너와 함께 한 모든 혈육 있는 생물 곧 새와 육축과 땅에 기는 모든 것을 다 이끌어내라 이것들이 땅에서 생육하고 땅에서 번성하리라', '8:16–17']);
+      await G.fadeOut(700); G.S.window = 0; G.S.land = 1; G.camBack(); G.loadMap('w', 250, 600); for (const id of ['noah', 'nwife', 'shem', 'ham', 'japh', 'w1', 'w2', 'w3']) G.byId[id].vis = false; await G.fadeIn(700); // 이제 밖에서 방주의 문을 본다
+      const fam = ['noah', 'nwife', 'shem', 'ham', 'japh', 'w1', 'w2', 'w3'];
+      const spots = [[330, 570], [360, 590], [520, 560], [570, 590], [620, 560], [500, 610], [400, 620], [660, 600]];
+      fam.forEach((id, i) => { const e = G.byId[id]; e.vis = false; G.wait(i * 260).then(() => { e.x = 450; e.y = 496; e.vis = true; e.alpha = .2; G.tween(e, 'alpha', 1, 300); return G.path(id, [[450, 524], spots[i]], 90); }).then(() => { e.home = true; }); }); // 옆문에서 나와 판자를 밟고 내려온다
+      for (let i = 0; i < 8; i++) { const e = G.byId['out' + i]; e.vis = true; e.x = 450; e.y = 500; G.path(e, [[450, 525], [140 + (i % 4) * 200 + (i > 3 ? 60 : 0), 560 + (i > 3 ? 50 : 0)]], 80).then(() => wander(e, 40, 14)); await G.wait(250); }
+      await G.until(() => fam.every(id => G.byId[id].home));
+      await G.show('altar');
+    } },
+    { map: 'w', at: 'altar', label: '지켜보기', hint: '노아가 쌓은 제단으로 가 보세요', go: async () => {
+      G.faceTo('noah', 'altar');
+      await lines(['V', '노아가 여호와를 위하여 {{단을}} 쌓고 모든 정결한 짐승 중에서와 모든 정결한 새 중에서 취하여 번제로 단에 드렸더니', '8:20']);
+      G.byId.altar.o.fire = true;
+      const W = await G.open3d('ark');
+      if (W) { const A = W.ararat; Object.assign(W.st, { build: 1, dims: 0, enter: 1, ramp: 1, out: 1, water: -.6, storm: 0, rain: 0, drift: 1, smoke: 1, bow: 0 }); Object.assign(W.orb, { tx: A.x + 5, ty: A.h + 1.5, tz: A.z + 7, r: 26, pitch: .16, yaw: .55 }); }
+      await lines(['N', '여호와께서 그 향기를 받으시고 마음에 이르셨습니다.', '8:21'],
+        ['YHWH', '땅이 있을 동안에는 심음과 거둠과 추위와 더위와 여름과 겨울과 낮과 밤이 쉬지 아니하리라', '8:22'],
+        ['GOD', '생육하고 번성하여 땅에 충만하라', '9:1'],
+        ['GOD', '내가 너희와 언약을 세우리니 다시는 모든 생물을 홍수로 멸하지 아니할 것이라', '9:11']);
+      G.S.bow = 1;
+      if (W) { W.fly({ r: 58, ty: W.ararat.h + 6, pitch: .08 }, 2600); await W.to('bow', 1, 2600); } else { G.S.bow = 0; G.camTo(450, 260); await G.tween(G.S, 'bow', 1, 2600); }
+      await lines(['GOD', '내가 {{내 무지개를 구름 속에 두었나니}} 이것이 나의 세상과의 언약의 증거니라', '9:13'],
+        ['GOD', '무지개가 구름 사이에 있으리니 내가 보고 나 하나님과 땅의 무릇 혈기 있는 모든 생물 사이에 된 영원한 언약을 기억하리라', '9:16']);
+      await G.close3d();
+      await lines(['ME', '심판 가운데에서도 하나님은 노아를 기억하셨고, 약속을 무지개로 보여 주셨어.']);
+      G.camBack();
+    } }
+  ],
+  looks: [
+    { id: 'n-ark', name: '방주의 크기', at: [700, 520], map: 'n', lines: [['N', '방주는 길이 300규빗, 너비 50규빗, 높이 30규빗입니다.', '6:15'], ['NOTE', '1규빗(팔꿈치에서 손끝까지)을 약 45cm로 잡으면 길이가 약 135m나 됩니다.'], ['N', '위쪽에 창을 내고, 옆에 문을 달고, 아래층과 둘째 층과 셋째 층으로 만들었습니다.', '6:16']] },
+    { id: 'n-family', name: '방주에 탄 여덟 사람', at: 't1', map: 'n', lines: [['N', '방주에 들어간 사람은 노아와 그의 아내, 세 아들 셈·함·야벳과 세 며느리, 모두 여덟 명이었습니다.', '7:13; 벧전 3:20']] },
+    { id: 'n-after', name: '홍수 뒤의 노아', at: [610, 566], map: 'w', when: S => S.land > .5, lines: [['N', '노아는 농사를 시작하여 포도나무를 심었는데, 포도주에 취해 장막 안에서 벌거벗고 누웠습니다. 함은 그것을 보고 형제들에게 알렸지만, {{셈과 야벳}}은 뒷걸음쳐 들어가 옷으로 아버지를 덮었습니다.', '9:20–23'], ['V', '홍수 후에 노아가 삼백오십 년을 지내었고 향년이 {{구백오십 세에}} 죽었더라', '9:28–29']] },
+    { id: 'n-time', name: '홍수의 날들', at: [760, 412], map: 'i', lines: [['N', '노아 600세 둘째 달 17일에 홍수가 시작되어, 601세 둘째 달 27일에 땅이 말랐습니다. 노아의 가족은 일 년이 넘게 방주 안에 있었습니다.', '7:11; 8:14']] }
+  ],
+  quiz: [
+    { q: '비는 며칠 동안 땅에 내렸나요?', o: ['7일', '40일 밤낮', '150일'], a: 1, why: '사십 주야 비가 땅에 쏟아졌습니다(7:12). 150일은 물이 넘친 기간입니다(7:24).' },
+    { q: '새로 딴 올리브 잎을 물고 돌아온 새는?', o: ['까마귀', '독수리', '비둘기'], a: 2, why: '저녁때에 비둘기가 새 올리브 잎을 물고 돌아왔습니다(8:11).' },
+    { q: '다시는 홍수로 멸하지 않으시겠다는 언약의 증거는?', o: ['무지개', '제단', '방주'], a: 0, why: '"내가 내 무지개를 구름 속에 두었나니 이것이 나의 세상과의 언약의 증거니라"(9:13).' }
+  ],
+  verse: { text: '내가 내 무지개를 구름 속에 두었나니 이것이 나의 세상과의 언약의 증거니라', ref: '창세기 9:13' }
+};
+
+G.CH.push(C1, C2, C3, C4);
+})();

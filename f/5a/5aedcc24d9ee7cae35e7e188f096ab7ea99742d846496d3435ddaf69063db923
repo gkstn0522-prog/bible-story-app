@@ -1,0 +1,129 @@
+// ───────── 기록자 이야기 ─────────
+// 왜 처음부터 끝까지 쓰는가: 말씀을 베껴 쓰는 할아버지와 아이. 지어낸 이야기이므로 화면에 늘 그렇게 적어 두고, 성경 구절은 V 로만 옮긴다.
+// 아이는 옮겨 쓸 뿐 말씀을 짓지 않는다. 처음 쓸 때, 두 번째, 세 번째에 조금씩 자란다
+(() => {
+const G = window.G, A = window.ART, $ = id => document.getElementById(id), INK = '#3a2418', own = (n, alt) => (G.IMGFILES || {})[n] ? n : alt; // 주문한 그림이 오면 그것을, 아직이면 있는 그림을 쓴다
+Object.assign(G.CAST, {
+  SCGRAN: { name: '할아버지', look: { age: 'old', robe: '#7a6248', trim: '#e8dcc0', head: '#e9e0cc', band: '#8a6a3a', skin: '#c98e62', img: own('scribe_gran', 'servant_old') } },
+  SCKID: { name: '옆집 아이', look: { age: 'child', robe: '#c08a3e', trim: '#f0dfb8', hair: '#3b2414', skin: '#d6a072', img: own('scribe_kid', 'isr_child') } } });
+
+// ── 작업방의 물건: 그림이 있으면 그림으로
+const pic = (n, w, y) => (c, o, t, code) => { const im = (G.IMGFILES || {})[n] && G.img(n); if (!im) return code(c, o, t); const W = o.w || w, h = W * im.naturalHeight / im.naturalWidth; A.ell(c, 0, 0, W * .48, 7, 'rgba(30,15,5,.22)'); c.drawImage(im, -W / 2, (y || 4) - h, W, h); };
+const desk = pic('p_desk', 104), many = pic('p_scrolls', 74), lamp = pic('p_lampstand', 24);
+const open = (c, o, t, code) => { c.save(); c.translate(0, -30); if (!(G.IMGFILES || {}).p_openscroll || !G.img('p_openscroll')) code(c); else { const im = G.img('p_openscroll'), h = 58 * im.naturalHeight / im.naturalWidth; c.drawImage(im, -29, 2 - h, 58, h); } c.restore(); }; // 책상 위에 펴 놓은 두루마리
+const roll = (c, x, y, l) => { A.rrect(c, x, y, l, 9, 4, '#efe0b8', INK, 1); A.ell(c, x, y + 4.5, 2.6, 4.5, '#cfae76', INK, 1); };
+A.scDesk = (c, o, t) => desk(c, o, t, c => { A.ell(c, 0, 0, 72, 8, 'rgba(30,15,5,.22)'); for (const x of [-58, 48]) A.rect(c, x, -40, 9, 40, '#6a4424', INK, 1.1); A.poly(c, [-72, -38, -60, -56, 60, -56, 72, -38], '#a87848', INK, 1.4); A.rect(c, -72, -38, 144, 7, '#8a5e38', INK, 1.1); });
+A.scPile = (c, o, t) => many(c, o, t, c => { A.ell(c, 0, 0, 52, 8, 'rgba(30,15,5,.22)'); for (let r = 0; r < 3; r++) for (let i = 0; i < 3 - r; i++) roll(c, -48 + i * 32 + r * 16, -10 - r * 9, 30); });
+A.scLamp = (c, o, t) => { lamp(c, o, t, c => { A.rect(c, -2, -50, 4, 50, '#7a5232', INK, 1); A.ell(c, 0, 0, 11, 3.4, '#7a5232', INK, 1); A.ell(c, 0, -52, 11, 5, '#b8743a', INK, 1.1); }); const f = 1 + Math.sin(t * 9) * .08; A.glow(c, 0, -62, 80 * f, '255,206,120', .5); };
+A.scOpen = (c, o, t) => { A.glow(c, 0, -10, 70, '255,240,196', (o.hi || 0) * (.6 + .1 * Math.sin(t * 2))); open(c, o, t, c => { A.rect(c, -34, -22, 68, 18, '#f4e6c0', INK, 1.1); A.rect(c, -40, -26, 8, 26, '#e0c898', INK, 1.1); A.rect(c, 32, -26, 8, 26, '#e0c898', INK, 1.1); }); };
+
+const W = 760, H = 480, FL = 206;
+const room = () => G.JD.mk({ w: W, h: H, hz: FL - 14, seed: 90011, pal: 'dry', tufts: 0, pebbles: 0, clouds: null, hills: [], sun: false, ground: '#b89a70',
+  paint2(c) {
+    if (G.room && (G.IMGFILES || {}).r_scriptroom && G.room(c, 'r_scriptroom', W, FL, H)) return;
+    const night = (x0, x1, y0, y1) => { c.beginPath(); c.moveTo(x0, y1); c.lineTo(x0, y0 + (x1 - x0) / 2); c.arc((x0 + x1) / 2, y0 + (x1 - x0) / 2, (x1 - x0) / 2, Math.PI, 0); c.lineTo(x1, y1); c.closePath(); c.fillStyle = 'rgba(16,24,66,.72)'; c.fill(); };
+    if (G.room && (G.IMGFILES || {}).r_home && G.room(c, 'r_home', W, FL, H)) { const m = c.mat; if (c.pen) c.mat = 'none'; night(46, 114, 42, FL); night(480, 524, 46, 128); if (c.pen) c.mat = m || null; return; } // 창밖은 저녁
+    A.rect(c, -10, -60, W + 20, FL + 60, '#cdb088'); for (let i = 0; i < W / 100 + 1; i++) A.rect(c, -10 + i * 100, -20, 22, 22, '#7a5232', INK, 1.2); A.rect(c, -10, FL - 12, W + 20, 12, '#a07c50', INK, 1.2);
+    A.rrect(c, 476, 46, 54, 82, [27, 27, 3, 3], '#1a2444', INK, 2); A.rrect(c, 46, 42, 68, FL - 42, [34, 34, 0, 0], '#1a2444', INK, 1.8);
+  },
+  over2(c, S, v) { // 등잔불 하나로 밝힌 저녁
+    c.save(); const x = 468, y = 270, g = c.createRadialGradient(x, y, 90, x, y, 460); g.addColorStop(0, 'rgba(20,14,34,0)'); g.addColorStop(1, `rgba(20,14,34,${.46 * (S.night == null ? 1 : S.night)})`); c.fillStyle = g; c.fillRect(v.x - 2, v.y - 2, v.w + 4, v.h + 4);
+    const t = G.t, f = 1 + Math.sin(t * 9) * .07; A.glow(c, x, 233, 170 * f, '255,196,110', .34); if ((G.IMGFILES || {}).r_scriptroom) A.glow(c, 217, 108, 62 * f, '255,206,120', .5); for (const [w, h, col] of [[4, 13, '#f39a34'], [2.4, 8, '#ffe08a']]) { c.beginPath(); c.moveTo(x - w, 234); c.quadraticCurveTo(x - w, 234 - h * .6, x + Math.sin(t * 7), 234 - h * f); c.quadraticCurveTo(x + w, 234 - h * .6, x + w, 234); c.closePath(); c.fillStyle = col; c.fill(); }
+    c.restore();
+  } }, S => {
+  const { P_: P, OB } = G;
+  OB('dk', 'scDesk', 390, 300, {}, { solid: 44 }); OB('op', 'scOpen', 390, 302, { hi: 0 }, {}); OB('lp', 'scLamp', 468, 296, {}, { solid: 10 }); OB('s1', 'scPile', 580, 262, {}, { solid: 34 }); OB('s2', 'scPile', 650, 276, { w: 62 }, { solid: 28 });
+  P('gr', 306, 316, 'SCGRAN'); P('kd', 84, 236, 'SCKID', { vis: false });
+  if (S.big) G.P.o.scale = (G.P.o.scale || 1) * S.big;
+}, { top: FL + 16 });
+const C = { id: 'sctale', book: 'gen', num: '', title: '기록자 이야기', range: '', summary: '', steps: [], quiz: [], looks: [], state: { night: 1 }, start: { map: 'room', x: 500, y: 336 } };
+let R = null; Object.defineProperty(C, 'maps', { get: () => R || (R = { room: room() }) });
+const say = (...l) => G.say(...l), look = (on) => G.tween(G.byId.op.o, 'hi', on, 900);
+
+// ── 장면들. [언제, 이름, 상태, 하는 일]
+const SC = {
+  start1: ['말씀을 베껴 쓰는 아이', {}, async () => {
+    G.camTo(390, 262);
+    await say(['N', '예수님의 제자들이 세상을 떠난 뒤, 책이라고는 모두 손으로 베껴 쓰던 때의 일입니다.'], ['N', '골목 끝 작은 방에 할아버지와 아이가 살았습니다. 두 사람은 날마다 말씀을 베껴 썼습니다.']);
+    await G.move('P', 560, 300, 110); G.emote('P', '…', 1500);
+    await say(['ME', '할아버지, 써야 할 두루마리가 아직도 이만큼이나 있어요. 이 많은 걸 왜 다 써야 해요?']); G.face('gr', 1);
+    await say(['SCGRAN', '두루마리는 오래 읽으면 해어지고, 불에 타기도 한단다. 누군가 다시 써 두지 않으면 다음 아이는 읽을 수가 없어.'], ['ME', '그럼 재미있는 이야기만 골라 쓰면 안 돼요?'], ['SCGRAN', '한 글자도 빼지 말고, 한 글자도 보태지 말아야지. 우리는 지어내는 사람이 아니라 옮겨 쓰는 사람이니까.', '신 4:2']);
+    await G.move('P', 440, 330, 110); G.face('P', -1);
+    await say(['ME', '그래도 처음부터 끝까지는 너무 길어요.'], ['SCGRAN', '나도 네 나이에 똑같이 물었단다. 그런데 처음부터 끝까지 써 보면 알게 되는 것이 있어.'], ['ME', '그게 뭔데요?'], ['SCGRAN', '그건 네가 다 쓰고 나서 나에게 말해 주렴.'],
+      ['V', '무엇이든지 전에 기록한 바는 {{우리의 교훈을 위하여 기록된 것이니}} 우리로 하여금 인내로 또는 성경의 안위로 소망을 가지게 함이니라', '롬 15:4']);
+    await G.move('P', 414, 322, 90); G.face('P', -1); look(1); G.sfx.holy();
+    await say(['N', '아이는 첫 두루마리를 펴고 첫 줄을 쓰기 시작했습니다. 한 글자씩 옮겨 쓰는 동안, 아이는 글 속의 그 자리에 서 있는 것 같았습니다.'], ['ME', '할아버지… 아무것도 없고, 아주 캄캄해요.', '창 1:2']);
+  }],
+  mid1: ['절반의 두루마리', {}, async () => {
+    G.camTo(390, 262); await G.move('P', 440, 330, 110); G.face('P', -1);
+    await say(['N', '여러 달이 지났습니다. 아이의 글씨가 제법 반듯해졌습니다.'], ['ME', '할아버지, 사울 왕 이야기까지 다 썼어요!'], ['SCGRAN', '애썼구나. 이제 다윗이 왕이 되는 이야기를 쓸 차례다.'],
+      ['ME', '그런데 이상해요. 따로따로 다른 이야기인데, 자꾸 앞에서 쓴 약속이 생각나요.', '창 12:3'], ['SCGRAN', '눈치챘구나. 그 마음을 잊지 말고 계속 써 보렴.']); look(1); G.sfx.holy(); await G.wait(700);
+  }],
+  life1: ['기다리던 이야기', {}, async () => {
+    G.camTo(390, 262); await G.move('P', 440, 330, 110); G.face('P', -1);
+    await say(['ME', '선지자들의 이야기를 다 썼어요. 모두들 누군가를 기다리고 있었어요.', '사 9:6; 미 5:2'], ['SCGRAN', '그래. 이제 그분의 이야기를 쓸 차례다. 이 두루마리는 천천히 쓰자꾸나.'],
+      ['V', '이에 모세와 및 모든 선지자의 글로 시작하여 {{모든 성경에 쓴 바 자기에 관한 것을}} 자세히 설명하시니라', '눅 24:27']); look(1); G.sfx.holy(); await G.wait(700);
+  }],
+  end1: ['마지막 줄', {}, async () => {
+    G.camTo(390, 262); G.byId.op.o.hi = 1; await G.move('P', 418, 322, 90); G.face('P', -1);
+    await say(['N', '마지막 두루마리의 마지막 줄을 썼습니다. 등잔불이 낮게 타고 있었습니다.'], ['ME', '할아버지, 다 썼어요. 정말 처음부터 끝까지 다 썼어요.'], ['SCGRAN', '처음 두루마리를 펴던 날, 네가 물었지. 이 많은 걸 왜 다 써야 하느냐고.']); G.emote('P', '!', 1500);
+    await say(['ME', '이제 알 것 같아요. 첫 두루마리에 있던 생명나무가, 마지막 두루마리에 다시 있었어요.', '창 2:9; 계 22:2'], ['ME', '많은 이야기인 줄 알았는데, 하나의 이야기였어요. 하나님이 사람들을 끝까지 찾아오시는 이야기요.', '창 3:9; 계 21:3'],
+      ['SCGRAN', '그걸 네 눈으로 보게 하려고, 처음부터 끝까지 쓰라고 했단다.']); G.emote('gr', 'heart', 2200);
+    await say(['SCGRAN', '자, 그럼 다시 첫 두루마리를 펴자.'], ['ME', '또요?'], ['SCGRAN', '끝을 아는 눈으로 다시 쓰면, 처음에 못 본 것이 보인단다.']); G.sfx.holy();
+  }],
+  start2: ['두 번째 기록', { big: 1.12 }, async () => {
+    G.camTo(390, 262); await G.move('P', 440, 330, 110); G.face('P', -1);
+    await say(['N', '한 해가 지났습니다. 아이는 키가 한 뼘 자랐습니다.'], ['SCGRAN', '이번에는 시편과 잠언도 곁에 펴 놓자. 그리고 네가 나에게 알려 주렴. 무엇이 새로 보이는지.'],
+      ['V', '이 일이 장래 세대를 위하여 기록되리니 {{창조함을 받을 백성이}} 여호와를 찬송하리로다', '시 102:18'], ['ME', '장래 세대…. 할아버지, 이건 우리를 두고 한 말 같아요. 우리 다음 아이들도요.', '시 102:18']); look(1); G.sfx.holy(); await G.wait(700);
+  }],
+  end2: ['이제 네 차례야', { big: 1.12 }, async () => {
+    G.camTo(320, 262); G.byId.op.o.hi = 1; await G.move('P', 418, 322, 90); G.face('P', -1);
+    await say(['ME', '할아버지, 두 번째로 써 보니 알겠어요. 옛이야기가 뒤의 이야기를 부르고, 뒤의 이야기가 옛이야기를 다시 펴 보고 있었어요.']); G.byId.kd.vis = true; await G.move('kd', 240, 330, 100);
+    await say(['N', '문가에서 옆집 아이가 두 사람을 가만히 보고 있었습니다.'], ['SCKID', '그 많은 걸 왜 다 써?']); G.emote('P', '!', 1200);
+    await say(['N', '할아버지가 빙그레 웃었습니다. 언젠가 똑같은 물음을 들은 적이 있었으니까요.'], ['ME', '처음부터 끝까지 써 보면 알게 되는 게 있어. 여기 앉아 봐. 이제 네 차례야.']); G.emote('kd', 'heart', 2200); G.sfx.holy(); await G.wait(900);
+  }],
+  start3: ['함께 쓰는 기록', { big: 1.22 }, async () => {
+    G.camTo(380, 262); const k = G.byId.kd; k.vis = true; k.x = 366; k.y = 336; await G.move('P', 440, 330, 110); G.face('P', -1);
+    await say(['SCKID', '벌써 두 번이나 썼다면서, 왜 또 써?'], ['ME', '쓸 때마다 못 본 말씀이 또 보이거든. 이번에는 같이 찾아보자.']); look(1); G.sfx.holy(); await G.wait(700);
+  }],
+  end3: ['마르지 않는 말씀', { big: 1.22 }, async () => {
+    G.camTo(380, 262); const k = G.byId.kd; k.vis = true; k.x = 366; k.y = 336; G.byId.op.o.hi = 1; await G.move('P', 418, 322, 90); G.face('P', -1);
+    await say(['SCKID', '나도 끝까지 썼어! 그런데 두루마리가 또 낡으면 어떡해?'], ['SCGRAN', '그럼 또 누군가 쓰겠지. 두루마리는 낡아도 말씀은 낡지 않는단다.'], ['V', '풀은 마르고 꽃은 시드나 우리 하나님의 말씀은 {{영영히 서리라}} 하라', '사 40:8']); G.sfx.holy(); await G.wait(900);
+  }]
+};
+const seen = id => (G.save.scenes || []).includes(id), mark = id => { if (!seen(id)) { (G.save.scenes = G.save.scenes || []).push(id); G.writeSave(); } };
+const play = async id => { const [title, st, fn] = SC[id]; mark(id); const P = Object.assign(Object.create(Object.getPrototypeOf(C)), { id: C.id, book: G.BOOKS[0].id, num: '', title: `기록자 이야기 · ${title}`, range: '', summary: '', steps: [], quiz: [], looks: [], state: Object.assign({}, C.state, st), start: C.start, maps: C.maps }); await G.sideScene(P, fn); };
+G.scribe = { play, SC };
+
+// 책의 첫 장에 들어갈 때 아직 안 본 장면을 먼저 보인다
+const before = i => {
+  const Q = G.CH[i]; if (!Q || G.noScribe) return []; const n = G.round(Q), one = { creation: 'start1', hebron: 'mid1', annun: 'life1' }[Q.id], out = [];
+  if (one) out.push(one); if (Q.id === 'creation' && n >= 2) out.push(n === 2 ? 'start2' : 'start3');
+  return out.filter(id => !seen(id));
+};
+const start0 = G.startChapter; let tok = 0;
+G.startChapter = async i => { const my = ++tok; for (const id of before(i)) { await play(id); if (my !== tok) return; } return start0(i); };
+// 요한계시록까지 마치면 마무리 장면을 본 뒤 책의 마무리로 간다
+const end0 = G.ending;
+G.ending = async bk => { bk = bk || G.BOOKS[0]; const Q = bk.id === 'rev' && G.CH.find(C => C.id === 'newcity'), id = Q && !G.noScribe && SC['end' + G.times(Q)] && 'end' + G.times(Q); if (id && !seen(id)) { const my = ++tok; await play(id); if (my !== tok) return; } return end0(bk); };
+
+// 책을 마칠 때마다 할아버지와 나누는 한마디
+const TALK = {
+  gen: ['요셉이 형들을 용서할 줄은 몰랐어요.', '악한 일도 선으로 바꾸시는 분을 요셉은 알고 있었단다.'], exo: ['바다가 갈라질 때보다 구름이 성막에 가득할 때 더 두근거렸어요.', '하나님이 사람들 가운데 함께 계시겠다고 하셨으니까.'],
+  lev: ['제사가 많아서 손이 아팠어요.', '그만큼 죄는 가볍지 않고, 용서도 값없이 온 것이 아니란다.'], num: ['금방 갈 길을 사십 년이나 걸었어요.', '그래도 만나는 하루도 거르지 않았지.'],
+  deu: ['모세는 끝내 들어가지 못했어요.', '그래도 백성에게 마지막까지 말씀을 들려주었구나.'], jos: ['라합도 이스라엘 사람들과 함께 살게 되었어요.', '그 이름을 잘 기억해 두렴. 뒤에서 또 만나게 된단다.'],
+  jdg: ['같은 잘못을 자꾸 되풀이해서 속상했어요.', '그때마다 부르짖는 소리를 들으신 분도 잊지 말거라.'], rut: ['전쟁도 기적도 없는데 마음이 따뜻했어요.', '작은 밭에서도 하나님은 큰일을 이어 가시지.'],
+  '1sa': ['사람은 외모를 보지만 여호와는 중심을 보신대요.', '그 한 줄은 평생 간직할 만하구나.'], '2sa': ['다윗도 큰 잘못을 했어요. 왜 그것까지 써요?', '보태지도 빼지도 않고 쓰는 것이 우리 일이란다.'],
+  '1ki': ['엘리야도 지쳐서 쓰러질 때가 있었어요.', '그때 먹이고 재우시고, 다시 말씀하셨지.'], '2ki': ['성이 무너지는 대목에서는 글씨가 흔들렸어요.', '나도 거기서는 늘 붓을 잠시 놓는단다.'],
+  jon: ['요나는 왜 화를 냈을까요? 모두 살았는데.', '하나님도 요나에게 그렇게 물으셨지.'], dan: ['창문을 열고 기도하는 다니엘이 멋있었어요.', '날마다 하던 일을 그날도 했을 뿐이란다.'],
+  ezr: ['우는 소리와 기뻐하는 소리가 섞여서 들렸어요.', '돌아온 사람들의 마음이 꼭 그랬을 게다.'], neh: ['한 손으로 일하고 한 손으로 지켰어요.', '무너진 것을 다시 쌓는 일은 그렇게 한단다.'],
+  est: ['하나님이라는 말이 한 번도 안 나와요.', '그런데도 너는 그분이 계신 것을 알았지?'], life: ['무덤이 비어 있는 데서 붓을 놓칠 뻔했어요.', '그 소식 때문에 우리가 오늘도 이 글을 쓰고 있단다.'],
+  act: ['이야기가 끝나지 않은 것처럼 끝나요.', '그 길이 여기 이 골목까지 이어졌으니까.'], rev: ['맨 끝에 다시 동산 같은 곳이 나와요.', '그래서 처음부터 끝까지 써야 하는 거란다.'] };
+const css = document.createElement('style'); css.textContent = '#etalk{margin:14px 0;padding:12px 16px;border-radius:14px;background:#f1e8d4;border:1px solid #d6c39a}#etalk p{margin:4px 0;font-size:16px;line-height:1.6;word-break:keep-all}#etalk b{color:#24564f;margin-right:8px}#etalk .gr b{color:#8a5a00}#etalk small{display:block;margin-top:6px;font-size:13px;color:#6b5a45}'; document.head.appendChild(css);
+const prev = G.onEnding; G.onEnding = bk => {
+  if (prev) prev(bk); let d = $('etalk'); if (!d) { d = document.createElement('div'); d.id = 'etalk'; $('ebody').after(d); } const t = TALK[bk.id]; d.hidden = !t; d.textContent = ''; if (!t) return;
+  for (const [who, x, cl] of [['아이', t[0], ''], ['할아버지', t[1], 'gr']]) { const p = document.createElement('p'), b = document.createElement('b'); p.className = cl; b.textContent = who; p.append(b, x); d.append(p); }
+  const s = document.createElement('small'); s.textContent = '기록자 이야기 · 지어낸 대화입니다'; d.append(s);
+};
+
+})();
