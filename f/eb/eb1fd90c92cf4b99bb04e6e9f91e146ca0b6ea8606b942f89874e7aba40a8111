@@ -1,0 +1,190 @@
+// 열왕기상: 책 등록, 등장인물·그림·장면 도구 (장 파일 ki1~ki4.js 보다 먼저 불러온다)
+(() => {
+const A = window.ART, G = window.G, INK = A.INK;
+const SK = '#c98e62', SK2 = '#d6a072', SKC = '#b8804e';
+
+G.addBook({ id: '1ki', name: '열왕기상', sub: '솔로몬의 성전과 엘리야 · 22장',
+  ending: { title: '열왕기상을 모두 기록했습니다', paras: [
+    '솔로몬은 지혜로운 마음을 구하였고, 여호와의 이름을 위하여 전을 건축하였습니다. 그러나 늙을 때에 그 마음이 여호와를 떠났고, 나라는 솔로몬이 죽은 뒤 {{둘로}} 나뉘었습니다(11:4, 11–13; 12:20).',
+    '왕들이 여호와를 버리고 바알을 섬길 때에도 여호와께서는 선지자를 보내어 말씀하셨습니다. 갈멜 산에서 백성은 엎드려 말하였습니다. "{{여호와 그는 하나님이시로다}} 여호와 그는 하나님이시로다"(18:39).',
+    '여호와께서는 다윗과 하신 언약도 잊지 않으셨습니다. "내 종 다윗에게 {{한 등불이}} 항상 내 앞에 있게 하리라"(11:36). 엘리야와 엘리사의 이야기는 열왕기하로 이어집니다.'] } });
+
+Object.assign(G.CAST, {
+  SOLO: { name: '솔로몬 왕', look: { robe: '#5a3a8a', trim: '#e8b830', hair: '#4a2a16', beard: '#4a2a16', skin: '#d49a6c', gear: 'crown', chain: true } },
+  SOLOP: { name: '솔로몬', look: { robe: '#5a3a8a', trim: '#e8b830', hair: '#4a2a16', beard: '#4a2a16', skin: '#d49a6c' } }, // 왕이 되기 전
+  SOLOO: { name: '솔로몬 왕', look: { age: 'old', robe: '#4a3270', trim: '#e8b830', hair: '#c8bcae', beard: '#d8cfc4', skin: '#d49a6c', gear: 'crown' } },
+  BATHO: { name: '밧세바', look: { female: true, robe: '#6f8fb0', trim: '#e0c27a', head: '#f0e6d0', skin: SK2 } },
+  ADONI: { name: '아도니야', look: { robe: '#a83a4a', trim: '#e8b830', longhair: true, hair: '#2a1a10', beard: '#2a1a10', skin: SK2, chain: true, scale: 1.05 } },
+  ABIAT: { name: '제사장 아비아달', look: { age: 'old', robe: '#ece4d0', trim: '#6a3a7a', head: '#f4f0e4', skin: SK } },
+  BENAI: { name: '여호야다의 아들 브나야', look: { robe: '#4a5a6a', trim: '#b8924f', hair: '#1a120c', beard: '#1a120c', skin: SK, scale: 1.06 } },
+  ABISG: { name: '수넴 여자 아비삭', look: { female: true, robe: '#8a9a6a', head: '#f0e8d4', skin: SK2 } },
+  HORNM: { name: '양각을 부는 사람', look: { robe: '#7a5a3a', head: '#d8c8a0', beard: '#2a1a10', skin: SK } },
+  PIPEM: { name: '피리를 부는 사람', look: { robe: '#5a7a6a', head: '#e0d0ac', hair: '#2a1a10', skin: SK2 } },
+  WOMA: { name: '한 여인', look: { female: true, robe: '#8a5a6a', head: '#e8d8b8', skin: SK2 } },
+  WOMB: { name: '다른 여인', look: { female: true, robe: '#4a6a7a', head: '#d8c8a8', skin: SK } },
+  HIRAM: { name: '두로 왕 히람', look: { robe: '#7a2a6a', trim: '#e8b830', head: '#e8b830', beard: '#2a1a10', skin: SKC, chain: true } },
+  HSERV: { name: '히람의 종', look: { robe: '#6a4a7a', head: '#c8a870', beard: '#1a120c', skin: SKC } },
+  BUILDK: { name: '역군', look: { robe: '#7a6a4a', hair: '#2a1a10', beard: '#2a1a10', skin: SK } },
+  HIRAMC: { name: '놋을 다루는 히람', look: { robe: '#5a4a3a', trim: '#b8743a', head: '#a86a3a', beard: '#3b2414', skin: SK } },
+  HEBWS: { name: '여왕의 시녀', look: { female: true, robe: '#a8763a', head: '#e0c890', skin: '#8a5a38' } },
+  PRINCESS: { name: '이방에서 온 왕비', look: { female: true, robe: '#6a2f6a', trim: '#e8b830', head: '#c8a0c0', skin: SKC, chain: true } },
+  JEROBK: { name: '여로보암 왕', look: { robe: '#7a4a2a', trim: '#e8b830', hair: '#2a1a10', beard: '#2a1a10', skin: SK, scale: 1.03, gear: 'crown' } },
+  BAALPX: { name: '산당 제사장', look: { robe: '#d8ccb0', trim: '#a83a4a', head: '#c8b890', beard: '#3b2414', skin: SK } },
+  MASON: { name: '돌을 다듬는 사람', look: { robe: '#8a7a5a', head: '#c8b890', beard: '#4a3a2a', skin: SK } },
+  SHEBA: { name: '스바 여왕', look: { female: true, robe: '#b8622a', trim: '#e8b830', head: '#e8b830', skin: '#8a5a38', chain: true, scale: 1.04 } },
+  JEROB: { name: '여로보암', look: { robe: '#7a4a2a', trim: '#c8a860', hair: '#2a1a10', beard: '#2a1a10', skin: SK, scale: 1.03 } },
+  AHIJP: { name: '선지자 아히야', look: { age: 'old', robe: '#8a7458', trim: '#e4d8bc', head: '#e4dcc8', skin: SK } },
+  REHOB: { name: '르호보암', look: { robe: '#8a2f4a', trim: '#e8b830', hair: '#1a120c', beard: '#1a120c', skin: SK2, gear: 'crown', chain: true } },
+  OLDCO: { name: '솔로몬을 모셨던 노인', look: { age: 'old', robe: '#5a5a4a', head: '#e8dcc0', skin: SK, staff: true } },
+  YNGCO: { name: '함께 자라난 소년', look: { robe: '#a8702a', trim: '#e0c27a', hair: '#1a120c', skin: SK2 } },
+  AHAB: { name: '아합 왕', look: { robe: '#3a4a7a', trim: '#e8b830', hair: '#1a120c', beard: '#1a120c', skin: SKC, gear: 'crown', chain: true } },
+  JEZEB: { name: '이세벨', look: { female: true, robe: '#8a1f4a', trim: '#e8b830', head: '#d8b050', skin: SK2, chain: true } },
+  ELIJ: { name: '엘리야', look: { robe: '#7a5232', trim: '#3a2418', longhair: true, hair: '#4a3a2c', beard: '#5a4a3a', skin: SK, gear: 'hairy' } },
+  ZAREP: { name: '사르밧 과부', look: { female: true, robe: '#6f6660', head: '#b8a890', skin: SK } },
+  ZBOY: { name: '과부의 아들', look: { age: 'child', robe: '#a8927a', hair: '#1a120c', skin: SK } },
+  OBADI: { name: '궁내대신 오바댜', look: { robe: '#4f6a5a', trim: '#c8a860', head: '#e8dcc0', beard: '#6a5a4a', skin: SK } },
+  BAALP: { name: '바알의 선지자', look: { robe: '#9a3a2a', trim: '#e0b050', head: '#5a2a3a', beard: '#1a120c', skin: SKC } },
+  ESRVK: { name: '엘리야의 사환', look: { robe: '#8a8a6a', hair: '#2a1a10', skin: SK2, scale: .94 } },
+  ELISH: { name: '엘리사', look: { robe: '#5f7a5a', trim: '#c8a860', hair: '#3b2414', beard: '#3b2414', skin: SK, gear: 'bald' } },
+  NABOT: { name: '이스르엘 사람 나봇', look: { robe: '#7a7a3a', head: '#d8c890', beard: '#5a4a3a', skin: SK } },
+  MICAI: { name: '선지자 미가야', look: { robe: '#6a6a72', trim: '#e4d8bc', head: '#d8d0bc', beard: '#6a5a4a', skin: SK } },
+  JEHOS: { name: '유다 왕 여호사밧', look: { robe: '#2f6a6a', trim: '#e8b830', hair: '#4a3a2a', beard: '#4a3a2a', skin: SK2, gear: 'crown' } },
+  AHABD: { name: '변장한 아합', look: { robe: '#6a5a4a', trim: '#8a7a5a', head: '#8a8070', beard: '#1a120c', skin: SKC } },
+  PROPH4: { name: '왕의 선지자들', look: { age: 'old', robe: '#7a5a6a', trim: '#e0c27a', head: '#d8c8a8', skin: SK } },
+  ARAM: { name: '아람 군사', look: { robe: '#4a4a7a', trim: '#c8a040', head: '#c8a850', band: '#4a4a7a', beard: '#1a120c', skin: SKC } },
+  COURT: { name: '왕의 신하', look: { robe: '#6a5a7a', head: '#d8c8a8', beard: '#2a1a10', skin: SK } }
+});
+
+// 그림 파일이 없을 때 덧그리는 차림: 털옷과 가죽띠(왕하 1:8), 이마 위가 벗어진 머리(왕하 2:23)
+A.person = (base => (c, o, t) => {
+  base(c, o, t); if ((o.gear !== 'hairy' && o.gear !== 'bald') || o.shade) return;
+  const s = o.scale || 1, d = o.dir || 1; c.save(); c.scale(s * d, s); if (o.bow) c.rotate(o.bow);
+  if (o.gear === 'hairy') for (let i = 0; i < 16; i++) { const x = -6 + (i % 4) * 4 + (i >> 2 & 1) * 1.6, y = -19 + (i >> 2) * 5; if (Math.abs(y + 11) > 2) A.line(c, x, y, x - .8, y + 2.6, 'rgba(40,20,8,.5)', .9); }
+  else { c.beginPath(); c.ellipse(1, -32.4, 5.6, 3.4, 0, 0, Math.PI * 2); c.fillStyle = o.skin || SK; c.fill(); }
+  c.restore();
+})(A.person);
+
+// ───────── 그림 (ki 접두어) ─────────
+const shadow = (c, w, h) => A.ell(c, 0, 2, w, h || 7, 'rgba(30,15,5,.23)');
+const flames = (c, y, w, h, t, a) => { A.glow(c, 0, y - h * .5, w * 1.9 + h * .4, '255,190,90', .5 * a); for (let i = 0; i < 9; i++) { const x = -w + i * w / 4, q = a * h * (.6 + (i % 3) * .24 + Math.sin(t * 9 + i * 1.7) * .1); A.poly(c, [x - 8, y, x - 3, y - q * .6, x, y - q, x + 4, y - q * .55, x + 8, y], i % 2 ? 'rgba(248,196,80,.85)' : 'rgba(240,120,50,.8)'); } };
+// 왕의 침상 (1:47)
+A.kiBed = (c) => { shadow(c, 92, 12); for (const x of [-84, 78]) A.rect(c, x, -28, 8, 30, '#6a4020', INK, 1.1); A.rrect(c, -88, -34, 176, 22, 5, '#8a5a30', INK, 1.5); A.rrect(c, -82, -48, 164, 20, 8, '#e8dcc0', INK, 1.3); A.rrect(c, -40, -52, 122, 28, 8, '#7a3048', INK, 1.3); for (let i = 0; i < 6; i++) A.line(c, -30 + i * 19, -51, -28 + i * 19, -25, 'rgba(255,220,150,.35)', 2); A.rrect(c, -80, -62, 36, 18, 8, '#f4ecd8', INK, 1.2); A.rrect(c, -92, -78, 10, 60, 4, '#6a4020', INK, 1.3); };
+A.kiQuilt = (c) => { // 몸 위에 덮여 침상 가로 늘어지는 이불
+  const top = [[-38, -58], [-14, -66], [16, -63], [46, -66], [78, -58]], bot = [[84, -30], [66, -22], [48, -27], [30, -20], [10, -26], [-10, -19], [-28, -25], [-42, -22]];
+  c.beginPath(); c.moveTo(-42, -22); c.quadraticCurveTo(-46, -46, -38, -58); for (let i = 1; i < top.length; i++) { const [x0, y0] = top[i - 1], [x, y] = top[i]; c.quadraticCurveTo((x0 + x) / 2, Math.min(y0, y) - 4, x, y); } c.quadraticCurveTo(88, -46, 84, -30); for (let i = 1; i < bot.length; i++) { const [x0, y0] = bot[i - 1], [x, y] = bot[i]; c.quadraticCurveTo((x0 + x) / 2, Math.max(y0, y) + 3, x, y); } c.closePath();
+  const g = c.createLinearGradient(0, -68, 0, -20); g.addColorStop(0, '#94465c'); g.addColorStop(.5, '#7a3048'); g.addColorStop(1, '#55202f'); c.fillStyle = g; c.fill(); c.strokeStyle = 'rgba(50,20,24,.8)'; c.lineWidth = 1.2; c.stroke();
+  for (let i = 0; i < 7; i++) { const x = -30 + i * 17; c.beginPath(); c.moveTo(x, -57 + (i % 2) * 3); c.quadraticCurveTo(x + 5 - (i % 3) * 4, -42, x + (i % 2 ? 4 : -2), -25); c.strokeStyle = i % 2 ? 'rgba(255,225,190,.2)' : 'rgba(40,10,18,.34)'; c.lineWidth = i % 2 ? 2.4 : 1.6; c.stroke(); }
+  c.beginPath(); c.moveTo(-38, -58); c.quadraticCurveTo(-46, -44, -42, -22); c.quadraticCurveTo(-36, -20, -31, -23); c.quadraticCurveTo(-34, -44, -27, -62); c.closePath(); c.fillStyle = '#e8dcc0'; c.fill(); c.strokeStyle = 'rgba(50,20,24,.6)'; c.lineWidth = 1; c.stroke();
+};
+// 소헬렛 돌 (1:9)
+A.kiRock = (c) => { shadow(c, 78, 13); A.poly(c, [-72, 0, -64, -44, -36, -74, 6, -86, 40, -68, 66, -34, 74, 0], '#a49684', INK, 1.8); A.poly(c, [6, -86, 40, -68, 66, -34, 74, 0, 34, 0, 20, -50], 'rgba(40,28,18,.18)'); A.line(c, -36, -74, -24, -32, 'rgba(50,36,24,.4)', 1.6); A.line(c, 6, -86, 12, -40, 'rgba(50,36,24,.4)', 1.6); };
+// 왕의 노새 (1:33, 38). o.who 탄 사람
+A.kiMule = (c, o, t) => { c.save(); c.scale((o.dir || 1) * 1.25, 1.25); A.animal(c, 'donkey', { dir: 1, walk: o.walk, saddle: true, scale: 1.42 }, t); if (o.who) { c.translate(-1, -18); c.beginPath(); c.rect(-22, -64, 44, 56); c.clip(); A.person(c, Object.assign({}, G.look(o.who), { dir: 1, scale: .84, walk: 0 }), t); } c.restore(); };
+// 기름 뿔 (1:39)
+A.kiHorn = (c, o, t) => { A.glow(c, 0, -6, 30, '255,226,140', .45 + .15 * Math.sin(t * 5)); c.beginPath(); c.moveTo(-15, -4); c.quadraticCurveTo(0, 4, 10, -10); c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = 8; c.stroke(); c.strokeStyle = '#e2cc98'; c.lineWidth = 5.6; c.stroke(); c.lineCap = 'butt'; for (let i = 0; i < 4; i++) { const p = (t * .9 + i / 4) % 1; A.circ(c, 12, -10 + p * 34, 2, `rgba(248,206,90,${1 - p * .5})`); } };
+// 큰 놋단 (3:4; 8:64). o.fire
+A.kiBronze = (c, o, t) => { const s = o.s || 1; c.save(); c.scale(s, s); shadow(c, 74, 12); A.poly(c, [-66, 0, -60, -12, 60, -12, 66, 0], '#9a8a70', INK, 1.3); A.rect(c, -54, -58, 108, 46, '#b0703c', INK, 1.7); A.rect(c, -54, -38, 108, 6, '#7a4a28'); for (let i = 0; i < 8; i++) A.line(c, -46 + i * 13, -32, -46 + i * 13, -14, 'rgba(60,28,10,.35)', 2); for (const x of [-54, 54]) A.poly(c, [x - 9, -58, x + (x < 0 ? -3 : 3), -74, x + 9, -58], '#cc8c4c', INK, 1.2); for (let i = 0; i < 6; i++) A.line(c, -36 + i * 10, -58, -24 + i * 10, -66, '#7a5030', 5); if (o.fire) { flames(c, -60, 40, 44, t, o.fire); for (let i = 0; i < 6; i++) { const p = (t * .13 + i / 6) % 1; A.circ(c, Math.sin(t + i) * 8, -96 - p * 210, 11 + p * 22, `rgba(236,230,222,${.38 * (1 - p) * o.fire})`); } } c.restore(); };
+// 솔로몬의 큰 보좌: 상아에 정금을 입히고 여섯 층계에 사자 열둘 (10:18–20)
+const lion = (c, x, y, d, s) => { c.save(); c.translate(x, y); c.scale(d * s, s); A.rect(c, -12, -12, 4, 12, '#c8921e', INK, .9); A.rect(c, 4, -12, 4, 12, '#c8921e', INK, .9); A.ell(c, -2, -14, 13, 6.5, '#e8b830', INK, 1); A.circ(c, 11, -20, 8, '#c8921e', INK, 1); A.circ(c, 13, -19.5, 5, '#f0c84a', INK, .8); A.line(c, -14, -16, -20, -24, '#c8921e', 2.4); c.restore(); };
+A.kiThrone = (c, o, t) => {
+  shadow(c, 124, 13); for (let i = 0; i < 6; i++) { const w = 116 - i * 13, y = -i * 9; A.rect(c, -w, y - 9, w * 2, 9.4, i % 2 ? '#e2d4b4' : '#f0e6cc', INK, 1.1); A.rect(c, -w, y - 9, w * 2, 2, '#e8b830'); }
+  A.rrect(c, -27, -124, 54, 74, [27, 27, 4, 4], '#e8b830', INK, 1.6); A.rrect(c, -20, -116, 40, 52, [20, 20, 2, 2], '#f6eeda', INK, 1); A.rect(c, -24, -74, 48, 12, '#7a2f5a', INK, 1.1); for (const s of [-1, 1]) { A.rect(c, s < 0 ? -33 : 25, -84, 8, 30, '#e8b830', INK, 1.1); lion(c, s * 46, -54, s, .92); } A.glow(c, 0, -90, 80, '255,226,150', .22);
+  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) lion(c, s * (108 - i * 13), -(i + 1) * 9, s, .56);
+};
+// 레바논 백향목, 통나무 더미, 바다에 띄운 떼 (5:6–9)
+A.kiCedar = (c, o, t) => { const s = o.s || 1; c.save(); c.scale(s, s); shadow(c, 58, 11); A.poly(c, [-10, 2, -7, -80, -4, -142, 4, -142, 7, -80, 11, 2], '#6a4a34', INK, 1.6); const w = Math.sin(t * .9) * 1.4; [[-34, 74], [-62, 66], [-90, 54], [-116, 42], [-140, 27], [-158, 14]].forEach(([y, r], i) => { A.poly(c, [-r + w, y, -r * .6, y - 13, 0, y - 20, r * .6, y - 13, r + w, y, r * .5, y + 5, -r * .5, y + 5], i % 2 ? '#3f6a44' : '#355c3c', INK, 1.3); A.poly(c, [-r * .7, y - 6, 0, y - 17, r * .5, y - 11, 0, y - 9], 'rgba(150,190,120,.35)'); }); c.restore(); };
+A.kiLogs = (c, o) => { shadow(c, 70, 10); const n = o.n || 6; for (let i = 0; i < n; i++) { const r = i < 3 ? 0 : i < 5 ? 1 : 2, q = i < 3 ? i : i < 5 ? i - 3 : 0, x = -14 + r * 9 + q * 18, y = -8 - r * 15; A.rrect(c, x - 56, y - 8, 104, 16, 7, ['#9a6438', '#8a5630', '#a8703f'][i % 3], INK, 1.3); A.circ(c, x + 45, y, 8, '#d8a870', INK, 1.2); A.circ(c, x + 45, y, 4.4, 'rgba(0,0,0,0)', 'rgba(110,60,20,.6)', 1); } };
+A.kiRaft = (c, o, t) => { const b = Math.sin(t * 1.6 + (o.ph || 0)) * 2.4; if (!o.dry) { A.ell(c, 0, 9, 92, 14, 'rgba(255,255,255,.28)'); c.translate(0, b); } else shadow(c, 84, 11); for (let i = 0; i < 6; i++) { const y = -12 + i * 5; A.rrect(c, -78 + (i % 2) * 6, y - 5, 150, 9, 4, i % 2 ? '#9a6438' : '#8a5630', INK, 1.2); A.circ(c, 72 + (i % 2) * 6, y - .5, 4.4, '#d8a870', INK, 1); } for (const x of [-50, 44]) { A.line(c, x, -19, x + 5, 18, INK, 5); A.line(c, x, -19, x + 5, 18, '#d8c090', 3); } };
+// 돌: o.k 0 거친 돌 → 1 다듬은 돌 (5:17)
+A.kiBlock = (c, o, t) => { const k = o.k || 0; shadow(c, 48, 9); if (k < 1) { A.poly(c, [-40, 0, -46, -22, -30, -42, 4, -48, 34, -38, 46, -14, 40, 0], '#a89c88', INK, 1.6); A.poly(c, [4, -48, 34, -38, 46, -14, 40, 0, 12, 0], 'rgba(40,28,18,.16)'); A.line(c, -30, -42, -18, -16, 'rgba(50,36,24,.4)', 1.5); } else { A.rect(c, -44, -36, 88, 38, '#e0d2b0', INK, 1.6); A.poly(c, [-44, -36, -30, -50, 58, -50, 44, -36], '#efe4c8', INK, 1.5); A.poly(c, [44, -36, 58, -50, 58, -12, 44, 2], '#c4b48e', INK, 1.5); A.rect(c, -38, -30, 76, 26, 'rgba(0,0,0,0)', 'rgba(120,96,60,.4)', 1.2); } if (o.hi) A.glow(c, 0, -26, 50, '255,232,160', .3 + .1 * Math.sin(t * 3)); };
+// 열두 소가 받친 놋 바다 (7:23–26)
+A.kiSea = (c) => {
+  shadow(c, 96, 15); const cow = (x, y, d) => { c.save(); c.translate(x, y); c.scale(d, 1); for (const q of [-15, -7, 9, 16]) A.rect(c, q - 2.6, -16, 5.2, 16, '#8a5428', INK, 1); A.ell(c, 0, -23, 24, 11, '#b0703a', INK, 1.3); A.ell(c, 27, -30, 9, 7, '#b0703a', INK, 1.2); A.line(c, 24, -36, 20, -44, '#e0a860', 2.6); A.line(c, 31, -36, 35, -44, '#e0a860', 2.6); c.restore(); };
+  for (const [x, y] of [[-66, -8], [-60, 3]]) cow(x, y, -1); for (const [x, y] of [[66, -8], [60, 3]]) cow(x, y, 1);
+  for (const x of [-26, 0, 26]) { A.rect(c, x - 9, -20, 6, 24, '#8a5428', INK, 1); A.rect(c, x + 3, -20, 6, 24, '#8a5428', INK, 1); A.ell(c, x, -20, 12, 12, '#a86a34', INK, 1.2); A.ell(c, x, -18, 7, 9, '#c08040', INK, 1); A.line(c, x - 6, -26, x - 13, -33, '#e0a860', 2.6); A.line(c, x + 6, -26, x + 13, -33, '#e0a860', 2.6); A.circ(c, x - 3, -20, 1.1, INK); A.circ(c, x + 3, -20, 1.1, INK); }
+  A.poly(c, [-84, -78, -76, -46, -52, -34, 52, -34, 76, -46, 84, -78], '#b87a40', INK, 1.8); A.ell(c, 0, -78, 92, 17, '#d09450', INK, 1.7); A.ell(c, 0, -77, 80, 12.5, '#7fb4cc', INK, 1.1); A.ell(c, -20, -79, 34, 4, 'rgba(240,250,255,.45)'); for (let i = 0; i < 15; i++) A.circ(c, -70 + i * 10, -62 + Math.abs(i - 7) * -.7, 3.2, '#8a5428', INK, .7);
+};
+// 약대에 실은 선물 (10:2). o.load 향품·금·보석
+A.kiCamel = (c, o, t) => { c.save(); c.scale((o.dir || 1) * 1.4, 1.4); A.animal(c, 'camel', { dir: 1, walk: o.walk, scale: 1.15 }, t); A.rrect(c, -17, -40, 14, 13, 3, ['#8a5a30', '#a83a4a', '#3a5a8a'][o.load || 0], INK, 1); A.rrect(c, -2, -39, 13, 12, 3, ['#c8963a', '#7a4a7a', '#8a5a30'][o.load || 0], INK, 1); A.line(c, -19, -28, 13, -27, '#e0c27a', 2); c.restore(); };
+A.kiGift = (c, o, t) => { shadow(c, 26, 6); const k = o.k || 0; A.glow(c, 0, -20, 40, '255,226,140', .3 + .1 * Math.sin(t * 3)); A.rrect(c, -22, -20, 44, 21, 3, '#8a5a30', INK, 1.3); A.poly(c, [-22, -20, -18, -36, 26, -36, 22, -20], '#a8703f', INK, 1.2); A.rect(c, -22, -12, 44, 3, '#e0b040'); for (let i = 0; i < 9; i++) A.circ(c, -16 + i * 4, -22 - (i % 3) * 2.4, 3.2, k === 1 ? '#f0c84a' : k === 2 ? ['#d8485a', '#4a9ad8', '#5ab87a'][i % 3] : '#c88a4a', INK, .6); if (!k) for (let i = 0; i < 4; i++) { const p = (t * .25 + i / 4) % 1; A.circ(c, Math.sin(t + i) * 7, -30 - p * 44, 3 + p * 6, `rgba(240,220,250,${.3 * (1 - p)})`); } };
+// 새 옷을 찢은 조각 (11:30–31)
+A.kiCloth = (c, o, t) => { A.ell(c, 0, 1, 16, 4, 'rgba(30,15,5,.2)'); if (!o.dim) A.glow(c, 0, -5, 22, '255,236,180', .28 + .12 * Math.sin(t * 4 + (o.i || 0))); const f = (o.i || 0) % 2 ? -1 : 1; c.scale(f, 1); A.poly(c, [-15, -3, -11, -11, -3, -9, 3, -13, 13, -9, 15, -2, 8, 1, 3, -2, -5, 2], '#d8c8a8', INK, 1.1); A.line(c, -12, -6, 12, -7, '#8a3a4a', 1.8); A.line(c, -10, -3, 11, -4, '#3f5fa8', 1.4); };
+// 벧엘의 금송아지 (12:28–29)
+A.kiCalf = (c, o, t) => { c.save(); c.scale(1.7, 1.7); A.e4Calf(c, o, t); c.restore(); };
+// 벧엘의 단. o.split 갈라짐 (13:3, 5)
+A.kiSplit = (c, o) => { const k = o.split || 0; shadow(c, 62, 11); for (const s of [-1, 1]) { c.save(); c.translate(s * k * 9, 0); c.rotate(s * k * .1); const x = s < 0 ? -50 : 0; A.rect(c, x, -42, 50, 43, '#b4a68c', INK, 1.5); A.line(c, x, -28, x + 50, -28, 'rgba(60,40,20,.4)', 1.4); A.line(c, x, -13, x + 50, -13, 'rgba(60,40,20,.4)', 1.4); A.rect(c, x - (s < 0 ? 5 : 0), -49, 55, 8, '#c8baa0', INK, 1.3); A.poly(c, s < 0 ? [-55, -49, -52, -60, -44, -49] : [55, -49, 52, -60, 44, -49], '#c8baa0', INK, 1); c.restore(); } if (k > .4) { A.poly(c, [-11, 1, -7, -34, 0, -46, 7, -34, 12, 1], '#4a4440'); for (let i = 0; i < 26; i++) A.circ(c, -34 + (i * 19) % 70, 2 + (i * 7) % 13, 3.2, i % 2 ? '#8f8880' : '#aaa298'); } };
+// 먹을 것을 물고 오는 까마귀 (17:6)
+A.kiRaven = (c, o, t) => { const d = o.dir || 1; c.save(); c.scale(d * 1.5, 1.5); A.animal(c, 'raven', { dir: 1, fly: true, walk: t * 8 }, t); if (o.load !== 0) A.ell(c, 10.5, -4, 4.2, 2.6, o.load === 2 ? '#a85a3a' : '#e0b468', INK, .8); c.restore(); };
+// 나뭇가지, 가루 통, 기름 병 (17:12–16). o.n 남은 나뭇가지
+A.kiTwigs = (c, o, t) => { A.ell(c, 0, 1, 18, 4, 'rgba(30,15,5,.2)'); A.glow(c, 0, -3, 20, '255,232,160', .25 + .1 * Math.sin(t * 4)); for (let i = 0; i < 4; i++) { A.line(c, -15 + i * 2, -1 - i * 2, 13 + i, -5 + i * 2, INK, 3); A.line(c, -15 + i * 2, -1 - i * 2, 13 + i, -5 + i * 2, i % 2 ? '#9a6b3e' : '#7a5030', 1.8); } };
+A.kiBarrel = (c, o, t) => { shadow(c, 27, 6); A.poly(c, [-17, 0, -25, -20, -19, -42, 19, -42, 25, -20, 17, 0], '#b8763f', INK, 1.6); A.ell(c, 0, -42, 19, 6, '#8a5028', INK, 1.3); A.ell(c, 0, -42, 15, 4.2, '#f4ead2', INK, .8); A.line(c, -24, -22, 24, -22, 'rgba(70,34,10,.4)', 2); if (o.hi) A.glow(c, 0, -42, 40, '255,240,190', .5 + .15 * Math.sin(t * 3)); };
+A.kiFlask = (c, o, t) => { shadow(c, 14, 4); A.ell(c, 0, -11, 11, 12, '#9a5a30', INK, 1.4); A.rect(c, -4, -32, 8, 12, '#8a4e28', INK, 1.1); A.rect(c, -6, -34, 12, 3.6, '#a8683a', INK, 1); if (o.hi) { A.glow(c, 0, -30, 32, '255,220,120', .5 + .15 * Math.sin(t * 3 + 1)); A.circ(c, 0, -35, 2.6, '#f0c040'); } };
+A.kiLoaf = (c, o, t) => { shadow(c, 24, 6); for (const [x, y, k] of [[-12, 0, '#8a7f72'], [0, 3, '#9a9084'], [12, 0, '#7a7064']]) A.ell(c, x, y - 3, 9, 6, k, INK, 1); A.glow(c, 0, -6, 24, '255,150,70', .3 + .08 * Math.sin(t * 6)); A.ell(c, 0, -10, 16, 5.4, '#d8a050', INK, 1.2); A.ell(c, -3, -11.4, 8, 2, 'rgba(255,240,200,.5)'); };
+// 열두 돌의 단 (18:30–38). o.k 돌 수, wood, ox, water 0–1, fire 0–1, ash
+A.kiTwelve = (c, o, t) => {
+  const k = o.k == null ? 12 : o.k; if (k > 11 || o.ash || o.wood) A.ell(c, 0, 6, 128, 25, '#6f5c42', 'rgba(50,34,20,.6)', 1.6); if (o.water) { A.ell(c, 0, 6, 122, 22, `rgba(110,170,205,${.85 * o.water})`); A.ell(c, -26, 2, 50, 4, `rgba(240,250,255,${.4 * o.water})`); } { const m = c.mat; if (c.pen) c.mat = 'none'; A.ell(c, 0, 1, 94, 16, o.ash ? '#4a4038' : 'rgba(122,98,64,.55)'); if (c.pen) c.mat = m || null; } if (!o.ash && k < 12) for (let i = 0; i < 12 - k; i++) { const x = -78 + (i * 67) % 158, y = -3 + (i * 29) % 13; A.poly(c, [x - 10, y + 3, x - 8, y - 6, x + 1, y - 9, x + 10, y - 4, x + 9, y + 4], ['#a89c8a', '#8f8372', '#bbae98'][i % 3], INK, 1.1); }
+  if (o.ash) { for (let i = 0; i < 24; i++) A.circ(c, -70 + (i * 37) % 140, -4 + (i * 5) % 12, 3 + i % 3, i % 2 ? '#2e2824' : '#6f665e'); for (let i = 0; i < 5; i++) { const p = (t * .12 + i / 5) % 1; A.circ(c, -30 + i * 15 + Math.sin(t + i) * 4, -10 - p * 120, 8 + p * 16, `rgba(220,214,206,${.4 * (1 - p)})`); } }
+  for (let i = 0; i < k; i++) { const r = i < 5 ? 0 : i < 9 ? 1 : 2, q = i < 5 ? i : i < 9 ? i - 5 : i - 9, n = [5, 4, 3][r]; A.rrect(c, (q - n / 2) * 31, -18 - r * 18, 30, 19, 5, ['#a89c8a', '#988c7a', '#b8ac98'][(i * 2 + r) % 3], INK, 1.5); if (o.water) A.line(c, (q - n / 2) * 31 + 8, -14 - r * 18, (q - n / 2) * 31 + 9, -4 - r * 18, `rgba(150,205,235,${o.water})`, 3); }
+  if (o.wood) for (let i = 0; i < 7; i++) { A.line(c, -44 + i * 12, -56, -34 + i * 12, -64, INK, 7); A.line(c, -44 + i * 12, -56, -34 + i * 12, -64, i % 2 ? '#8a5a30' : '#a06c3c', 5); }
+  if (o.ox) { const m = c.mat; if (c.pen) c.mat = 'none'; A.blob(c, [[-22, -72, 11], [-6, -76, 13], [12, -75, 13], [27, -70, 9]], '#a8604a', INK, 1.3); if (c.pen) c.mat = m || null; }
+  if (o.fire) { const f = o.fire; A.glow(c, 0, -60, 190, '255,214,130', .6 * f); A.poly(c, [-34, -640, 34, -640, 66, -20, -66, -20], `rgba(255,214,120,${.5 * f})`); A.poly(c, [-14, -640, 14, -640, 34, -20, -34, -20], `rgba(255,248,220,${.75 * f})`); flames(c, 4, 96, 110, t, f); }
+};
+// 바알의 단: 나무 위에 송아지, 불은 없다 (18:23–26)
+A.kiBaal = (c) => { shadow(c, 70, 12); for (let r = 0; r < 3; r++) for (let i = 0; i < 4 - (r > 1 ? 1 : 0); i++) A.rrect(c, -58 + i * 29 + r * 3 + (r > 1 ? 13 : 0), -16 - r * 16, 28, 17, 4, ['#8a6a58', '#9a7864', '#7a5c4c'][(i + r) % 3], INK, 1.4); for (let i = 0; i < 6; i++) A.line(c, -32 + i * 12, -48, -22 + i * 12, -55, '#7a5030', 5); A.blob(c, [[-20, -62, 10], [-5, -65, 12], [12, -64, 12], [25, -60, 8]], '#a8604a', INK, 1.3); };
+// 물통 (18:33–34)
+A.kiPail = (c, o, t) => { shadow(c, 18, 5); A.poly(c, [-12, 0, -17, -16, -13, -34, 13, -34, 17, -16, 12, 0], '#a8683a', INK, 1.4); A.ell(c, 0, -34, 13, 4, '#7fb4cc', INK, 1); if (o.hi) A.glow(c, 0, -34, 26, '180,220,255', .4 + .15 * Math.sin(t * 4)); };
+// 로뎀나무 (19:4–5)
+A.kiBroom = (c, o, t) => { A.ell(c, 0, 4, 58, 10, 'rgba(20,12,5,.2)'); for (let i = 0; i < 26; i++) { const a = -Math.PI * (.1 + i / 25 * .8), r = 104 + (i * 13) % 30, w = Math.sin(t * 1.1 + i) * 2, x = Math.cos(a) * r + w, y = Math.sin(a) * r * 1.05; c.beginPath(); c.moveTo(Math.cos(a) * 6, 0); c.quadraticCurveTo(Math.cos(a) * r * .4, y * .75, x, y + 8); c.strokeStyle = INK; c.lineWidth = 3.4; c.stroke(); c.strokeStyle = i % 2 ? '#7a8a54' : '#66784a'; c.lineWidth = 2.2; c.stroke(); for (let j = 3; j < 9; j++) { const q = j / 9, px = Math.cos(a) * 6 * (1 - q) + x * q, py = y * (.4 + .6 * q) * q ** .5; A.ell(c, px + (j % 2 ? 4 : -4), py - 2, 5, 2.6, j % 3 ? '#8a9c5e' : '#f0ead6'); } } };
+// 숯불에 구운 떡과 한 병 물 (19:6)
+A.kiMeal = (c, o, t) => { A.kiLoaf(c, o, t); c.save(); c.translate(36, 1); A.kiFlask(c, {}, t); c.restore(); A.glow(c, 14, -10, 46, '255,238,190', .4 + .12 * Math.sin(t * 3)); };
+// 천사: 형상 없이 빛으로만 (19:5–7)
+A.kiLight = (c, o, t) => { const k = 1 + Math.sin(t * 2.2) * .05; A.ell(c, 0, 1, 34, 8, 'rgba(255,240,190,.4)'); A.glow(c, 0, -42, 100 * k, '255,240,195', .75); A.glow(c, 0, -40, 52 * k, '255,252,235', .95); A.glow(c, 0, -70, 34 * k, '255,252,235', .8); for (let i = 0; i < 9; i++) { const p = (t * .22 + i / 9) % 1; A.circ(c, Math.sin(i * 2.4 + t * .4) * 34, -4 - p * 96, 1.7, `rgba(255,246,206,${1 - p})`); } };
+// 겨릿소와 쟁기 (19:19)
+A.kiPlow = (c, o, t) => { const d = o.dir || 1, w = o.walk || 0; c.save(); c.scale(d, 1); A.ell(c, 6, 3, 84, 8, 'rgba(30,15,5,.2)'); for (const [x, y] of [[48, -7], [56, 5]]) { c.save(); c.translate(x, y); A.animal(c, 'ox', { dir: 1, walk: w, scale: 1.2 }, t); c.restore(); } A.line(c, 64, -38, 74, -12, INK, 6.4); A.line(c, 64, -38, 74, -12, '#8a5a30', 4.4); A.line(c, 66, -24, -38, -12, INK, 4.6); A.line(c, 66, -24, -38, -12, '#9a6b3e', 3); A.line(c, -38, -12, -54, -36, INK, 4.6); A.line(c, -38, -12, -54, -36, '#8a5a30', 3); A.poly(c, [-42, -13, -30, -13, -20, 5], '#8b929c', INK, 1.2); c.restore(); };
+// 바퀴 자국만 남은 병거는 A.jdChariot, 왕의 인장이 찍힌 편지는 A.sbLetter 를 쓴다.
+// 포도나무 줄 (21:1)
+A.kiVines = (c, o, t) => { for (let i = 0; i < (o.n || 3); i++) { c.save(); c.translate((i - ((o.n || 3) - 1) / 2) * 78, 0); A.jdVine(c, o, t); c.restore(); } };
+
+// 짐승과 질그릇에는 나무 무늬를 얹지 않는다
+for (const k of ['kiMule', 'kiCamel', 'kiPlow', 'kiBarrel', 'kiFlask', 'kiPail', 'kiMeal', 'kiLoaf', 'kiCalf', 'jdChariot', 'saJug', 'kiBaal', 'saRobe', 'kiQuilt']) { const f = A[k]; if (f) A[k] = (c, o, t) => { const m = c.mat; if (c.pen) c.mat = 'none'; f(c, o, t); if (c.pen) c.mat = m || null; }; }
+
+// ───────── 배경 도구 ─────────
+const { stoneWall, battlements } = G.JD;
+G.KI = {
+  flames,
+  // 여호와의 전: 앞에서 본 모습. 너비 20규빗, 높이 30규빗, 두 놋기둥, 세 층의 골방 (6:2–10; 7:15–21). u: 1규빗의 크기
+  temple: (c, x, y, u, o) => {
+    if (G.solomon && G.solomon(c, x, y, u, o)) return; // 그림이 있으면 그림으로
+    o = o || {}; const R = (a, b, w, h, col, s, l) => A.rect(c, x + a * u, y + b * u, w * u, h * u, col, s, l), P = (p, col, s, l) => A.poly(c, p.map((v, i) => i % 2 ? y + v * u : x + v * u), col, s, l), G1 = '#e8bc48', W1 = '#ebe0c4', W2 = '#ddcfad';
+    if (c.pen) c.mat = 'ashlar';
+    R(-27, -1.4, 54, 1.6, '#cfc0a0', INK, 1.4); R(-24, -2.8, 48, 1.5, '#dccfb0', INK, 1.3);
+    for (const s of [-1, 1]) R(s < 0 ? -20 : 12, -18, 8, 15.2, W2, INK, 1.5);
+    R(-12.5, -33, 25, 30.2, W1, INK, 1.8); if (c.pen) c.mat = 'none';
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { R(s < 0 ? -20 : 12, -8 - i * 5, 8, .5, 'rgba(90,64,30,.45)'); R(s < 0 ? -17 : 15, -7 - i * 5, 2, 2.6, '#4a3626', INK, 1); }
+    for (const s of [-1, 1]) R(s < 0 ? -20.6 : 11.8, -19, 8.8, 1.2, '#a8713e', INK, 1.2);
+    R(-13.4, -34.4, 26.8, 1.8, '#a8713e', INK, 1.4); R(-13.4, -33, 26.8, .5, G1); for (let i = 0; i < 9; i++) { const q = -11 + i * 2.75; P([q - .7, -29.4, q, -31.4, q + .7, -29.4, q, -28], G1, 'rgba(110,70,20,.6)', .8); }
+    R(-6.2, -24.5, 12.4, 21.7, '#8a5a30', INK, 1.6); R(-5, -23, 10, 20.2, o.open ? '#6a4418' : '#a87a44', INK, 1.3);
+    if (o.open) { R(-4.4, -22.4, 8.8, 19.6, '#e6b850'); R(-3, -18, 6, 15.2, '#f6d884'); R(-3, -18, 6, 9, '#5a4a9a', 'rgba(80,50,20,.6)', 1); for (let i = 0; i < 4; i++) R(-2.4 + i * 1.5, -18, .4, 9, 'rgba(20,14,50,.35)'); }
+    else { R(-.2, -23, .4, 20.2, '#5a3a1c'); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const q = s * 2.5, z = -19 + i * 6; P([q - 1.2, z + 2, q, z - 2, q + 1.2, z + 2, q, z + 3], G1, 'rgba(90,54,16,.6)', .8); } }
+    for (const s of [-1, 1]) { const q = s * 9.2; R(q - 1.9, -3.8, 3.8, 1.2, '#7a4a26', INK, 1.1); R(q - 1.5, -21, 3, 17.4, '#b8743a', INK, 1.5); R(q - .9, -21, .7, 17.4, 'rgba(255,220,160,.4)'); R(q - 1.9, -26, 3.8, 5, '#c8863f', INK, 1.4); for (let i = 0; i < 6; i++) for (const z of [-24.6, -22.3]) A.circ(c, x + (q - 1.5 + i * .6) * u, y + z * u, .34 * u, '#8a3a2a'); P([q - 2.4, -28.4, q - 1.2, -26, q + 1.2, -26, q + 2.4, -28.4, q + 1, -27.4, q, -29, q - 1, -27.4], '#d89a4c', INK, 1.1); }
+    if (c.pen) c.mat = null;
+  },
+  // 전에 가득한 구름 (8:10–11)
+  cloud: (c, x, y, r, k, t) => { if (!k) return; A.glow(c, x, y, r * 1.7, '255,240,196', .55 * k); for (let i = 0; i < 26; i++) { const a = i * 2.4, q = r * (.2 + (i * 7 % 10) / 11), px = x + Math.cos(a + t * .05) * q * 1.25, py = y + Math.sin(a + t * .05) * q * .72; A.glow(c, px, py, r * (.42 + (i % 4) * .07), i % 3 ? '255,255,250' : '255,244,214', .5 * k); } },
+  // 성전 뜰: 담과 바닥
+  court: (seed, x) => Object.assign({ w: 1500, h: 760, hz: 250, seed, pal: 'town', tufts: 6, pebbles: 30, ground: '#cdb98e',
+    paint(c) { if (c.pen) c.mat = 'floor'; A.poly(c, [-20, 330, 1520, 330, 1520, 780, -20, 780], '#d8c69c'); A.poly(c, [600, 330, 900, 330, 1010, 780, 490, 780], '#e6d8b4', 'rgba(110,84,44,.4)', 1.4); if (c.pen) c.mat = 'none';
+      // 바닥에 깐 넓은 돌: 멀수록 촘촘하고, 줄마다 이음새가 어긋난다
+      for (let i = 0, y = 330, q = 20; y < 780; i++, y += q, q *= 1.17) { A.line(c, -20, y, 1520, y, 'rgba(96,70,36,.3)', 1.1); const z = Math.min(780, y + q), w = 74 * (.62 + (y - 330) / 520); for (let k = -15; k < 16; k++) { const u = (k + (i % 2) / 2) * w, m = (.62 + (z - 330) / 520) / (.62 + (y - 330) / 520); if (750 + u > -90 && 750 + u < 1590) A.line(c, 750 + u, y, 750 + u * m, z, 'rgba(96,70,36,.26)', 1); } } if (c.pen) c.mat = null; },
+    paint2(c, S) { for (const [a, b] of [[-20, 520], [980, 1520]]) { stoneWall(c, a, 228, b, 334, '#d4c096', 0); A.rect(c, a, 218, b - a, 12, '#a8713e', INK, 1.3); } G.KI.temple(c, 750, 336, 6.6, { open: S.open }); } }, x || {}),
+  // 사마리아의 궁: 상아로 꾸민 벽 (22:39)
+  ivory: (seed, x) => Object.assign(G.SB.hall(seed), { paint2(c, S) {
+    if (G.room(c, 'r_ivory', 1240, 272, 640)) return;
+    if (c.pen) c.mat = 'none'; A.rect(c, -10, -60, 1260, 332, '#cbb489'); for (let i = 0; i < 13; i++) { A.rrect(c, 8 + i * 98, -10, 78, 210, 4, '#e8dcc0', 'rgba(110,80,40,.5)', 1.3); A.poly(c, [47 + i * 98, 40, 62 + i * 98, 90, 47 + i * 98, 140, 32 + i * 98, 90], '#d8c498', 'rgba(110,80,40,.45)', 1.2); } A.rect(c, -10, 236, 1260, 36, '#8a5a3a', INK, 1.4); if (c.pen) c.mat = null;
+    for (const q of [150, 1080]) A.rrect(c, q - 34, 60, 68, 110, [34, 34, 0, 0], S.night ? '#1a2444' : '#a8d0e6', INK, 1.8); A.rect(c, 630, 30, 300, 240, '#5a1f3a', INK, 1.5); A.rect(c, 630, 30, 300, 13, '#e0b040', INK, 1); for (let i = 0; i < 10; i++) A.line(c, 648 + i * 30, 43, 648 + i * 30, 268, 'rgba(20,4,14,.32)', 3);
+    for (const q of [290, 570, 990]) { A.rect(c, q - 15, 10, 30, 262, '#efe4cc', INK, 1.6); A.rect(c, q - 22, 4, 44, 14, '#c8963a', INK, 1.2); A.rect(c, q - 22, 258, 44, 14, '#a08a60', INK, 1.2); }
+    for (let y = 272, i = 0; y < 660; y += 26 + i * 5, i++) A.line(c, -10, y, 1260, y, 'rgba(90,56,24,.22)', 1.4); for (let i = -14; i < 15; i++) A.line(c, 620 + i * 60, 272, 620 + i * 96, 660, 'rgba(90,56,24,.18)', 1.4);
+    A.poly(c, [630, 300, 930, 300, 962, 400, 598, 400], '#3f3f72', INK, 1.4); A.poly(c, [644, 307, 916, 307, 942, 392, 618, 392], '#54548e', '#e0b850', 1.6); } }, x || {}),
+  walk: (id, x, y, sp) => G.move(id, x, y, sp || 90)
+};
+})();

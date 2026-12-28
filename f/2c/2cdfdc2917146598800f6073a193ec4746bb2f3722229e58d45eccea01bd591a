@@ -1,0 +1,34 @@
+// ───────── 말할 때 서로 마주 보기 ─────────
+// 말하는 이와 듣는 이가 서로를 본다. 듣는 이는 같은 대화에서 말을 주고받는 상대, 없으면 방금까지 말하던 상대, 그도 없으면 바로 곁의 이름 있는 인물이다.
+// 그대로 두는 것: 장면에서 바로 앞에 G.face/G.faceTo 로 정해 둔 방향(일부러 돌아선 모습), 걷는 중, 절하거나 누운 모습, 하나님께 아뢰는 말, 뒷모습 그림.
+(() => {
+const G = window.G, STILL = new Set(['V', 'N', 'NOTE', 'ME']);
+const PRAY = /여호와여|하나님이여|만군의 여호와|하늘에 계신|하나님 아버지/;
+const god = k => { const c = G.CAST[k]; return k === 'GOD' || !!(c && c.kind && c.kind !== 'person'); };
+const free = e => e && e.kind === 'p' && e.vis && e.alpha > .3 && !e.player;
+const loose = e => !e.mv && !e.follow && e.o && !e.o.lie && !(Math.abs(e.o.bow || 0) > .2) && !e.o.back && e.fcAt !== G.sayN; // 마음대로 돌려도 되는 이
+const dist = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.3);
+const isK = (e, k) => e.cast === k || G.sameWho(e.cast, k);
+const near = (k, at, r) => { let b = null, bd = r; for (const e of G.ents) if (isK(e, k) && e !== at && free(e)) { const d = dist(e, at); if (d < bd) { bd = d; b = e; } } return b; };
+// 옷이나 나이가 바뀌어 이름표가 달라진 같은 사람 (요셉과 총리 요셉, 모세와 늙은 모세)
+G.sameWho = (a, b) => { if (!a || !b || !G.nameOf) return false; const n = G.nameOf(a); return !!n && n === G.nameOf(b); };
+let last = null; // 방금까지 이야기하던 두 사람
+G.sayN = 0;
+for (const f of ['face', 'faceTo']) { const fn = G[f]; G[f] = (id, d) => { fn(id, d); const e = G.get(id); if (e) e.fcAt = G.sayN; }; }
+G.facing = (lines, i) => {
+  const [k, text] = lines[i]; if (i === 0) setTimeout(() => { G.sayN++; }, 0);
+  G.talkN = (G.talkN || 0) + 1; if (k === 'ME' && G.P && G.P.o) G.P.o.talk = G.talkN;
+  if (!G.map || !G.ents || STILL.has(k) || god(k) || PRAY.test(text)) return;
+  const v = G.view || { x: G.P.x - 300, y: G.P.y - 200, w: 600, h: 400 }, mid = { x: v.x + v.w / 2, y: v.y + v.h / 2 }; const a = near(k, mid, v.w * 1.2); if (!a) return;
+  a.o.talk = G.talkN; // 말하는 모습 (js/images.js poseOf)
+  let b = null, up = false;
+  for (let d = 1; d < lines.length && !b && !up; d++) for (const j of [i + d, i - d]) { const q = lines[j]; if (!q || STILL.has(q[0]) || q[0] === k) continue; if (god(q[0])) { up = true; break; } b = near(q[0], a, 340); if (b) break; }
+  if (up && !b) return; // 하나님과 나누는 말
+  if (!b && last && last.sid === G.sid && last.map === G.mapName) { const o = last.a === a ? last.b : last.b === a ? last.a : isK(last.a, k) ? last.b : null; if (o && G.ents.includes(o) && free(o) && dist(o, a) < 300) b = o; }
+  if (!b) { let bd = 120; for (const e of G.ents) if (e !== a && free(e) && !isK(e, k) && G.nameLabel && G.nameLabel(e)) { const d = dist(e, a); if (d < bd) { bd = d; b = e; } } }
+  if (!b) return; last = { a, b, sid: G.sid, map: G.mapName };
+  const turn = (e, to) => { if (Math.abs(to.x - e.x) > 5 && loose(e)) e.dir = to.x > e.x ? 1 : -1; };
+  turn(a, b); turn(b, a);
+  for (const e of G.ents) if (free(e) && e !== a && e !== b) { if (e.cast === b.cast && dist(e, b) < 130) turn(e, a); else if (e.cast === k && dist(e, a) < 130) turn(e, b); } // 형제들처럼 함께 선 무리
+};
+})();

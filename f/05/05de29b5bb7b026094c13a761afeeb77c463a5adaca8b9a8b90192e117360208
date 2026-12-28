@@ -1,0 +1,31 @@
+// ───────── 많이 듣는 세 목소리의 빠르기 ─────────
+// 설정창에 주인공·하나님·말씀과 해설의 빠르기 칸을 만든다. 목소리는 인물마다 하나로 정해져 있어 고르지 않는다.
+(() => {
+const G = window.G, V = G.voice;
+const NOTE = { me: '내가 움직이는 기록자의 말', god: '하나님께서 하신 말씀', n: '성경 구절과 이야기를 읽어 주는 소리' };
+const css = document.createElement('style'); css.textContent = `
+.vc{border:2px solid #d8c8a4;border-radius:14px;padding:10px 12px 6px;margin-top:10px;background:#fffdf6}
+.vc h3{margin:0;font-family:"Gowun Batang",serif;font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.vc h3 small{display:block;font:400 13px/1.4 "Gowun Dodum",sans-serif;color:var(--muted)}
+.vc .hear{flex:none;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid #3a2418;background:#fff;color:var(--ink);font-size:14px;font-weight:700}
+.vc .sp{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;margin-top:2px}
+.vc .sp output{font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right;font-weight:700}.vc .sp i{font-style:normal;color:var(--muted);font-size:13px}
+.vc input[type=range]{width:100%;height:44px;margin:0;accent-color:#1f7a72;touch-action:pan-x}`;
+document.head.appendChild(css);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; };
+
+// box 안에 세 칸을 만들고, 지금 빠르기를 다시 그리는 함수를 돌려준다
+G.voiceCards = box => {
+  const up = [];
+  for (const { id, name } of V.ROLES) {
+    const c = el('div', 'vc'), h = el('h3'), nm = el('span', '', name), hear = el('button', 'hear', '들어 보기'), sp = el('label', 'sp'), rg = el('input'), out = el('output');
+    nm.append(el('small', '', NOTE[id])); hear.type = 'button'; hear.setAttribute('aria-label', name + ' 목소리 들어 보기'); hear.onclick = () => V.sample(id); h.append(nm, hear);
+    rg.type = 'range'; rg.min = V.RMIN * 100; rg.max = V.RMAX * 100; rg.step = 5; rg.setAttribute('aria-label', name + ' 빠르기');
+    rg.oninput = () => { V.set({ rates: { [id]: rg.value / 100 } }); draw(); }; rg.onchange = () => V.sample(id);
+    sp.append(el('span', '', '빠르기'), el('i', '', '느리게'), rg, out); c.append(h, sp); box.append(c);
+    const draw = () => { const r = Math.round(V.rateOf(id) * 100); rg.value = r; out.textContent = r + '%'; rg.setAttribute('aria-valuetext', r + '퍼센트'); };
+    up.push(draw); draw();
+  }
+  return () => up.forEach(f => f());
+};
+})();

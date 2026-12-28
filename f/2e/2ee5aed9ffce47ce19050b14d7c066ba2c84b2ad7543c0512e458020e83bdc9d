@@ -1,0 +1,160 @@
+// 사무엘상: 책 등록, 등장인물·그림 (장 파일 sa1~sa4.js 보다 먼저 불러온다)
+(() => {
+const A = window.ART, G = window.G, INK = A.INK;
+const SK = '#c98e62', SK2 = '#d6a072', SKC = '#b8804e';
+
+G.addBook({ id: '1sa', name: '사무엘상', sub: '사사에서 왕으로 · 31장',
+  ending: { title: '사무엘상을 모두 기록했습니다', paras: [
+    '아들을 구하던 한나의 기도에서 이야기가 시작되었습니다. 그 아들 {{사무엘}}은 "말씀하옵소서 주의 종이 듣겠나이다"(3:10) 하고 여호와의 말씀을 들은 사람입니다.',
+    '백성은 다른 나라들 같이 왕을 구했고, 준수한 {{사울}}이 왕이 되었습니다. 그러나 사울은 여호와의 말씀을 버렸습니다. "사람은 외모를 보거니와 나 여호와는 {{중심을 보느니라}}"(16:7). 하나님은 들에서 양을 지키던 막내 {{다윗}}을 택하셨습니다.',
+    '다윗은 골리앗 앞에서는 여호와의 이름으로 나아갔고, 쫓길 때에는 원수를 갚지 않고 여호와께 맡겼습니다. 사울은 길보아 산에서 쓰러졌습니다. 다윗의 이야기는 {{사무엘하}}로 이어집니다.'] } });
+
+Object.assign(G.CAST, {
+  HANNAH: { name: '한나', look: { female: true, robe: '#5a7a8a', trim: '#d8c49a', head: '#efe4cc', skin: SK } },
+  PENIN: { name: '브닌나', look: { female: true, robe: '#a85a3a', trim: '#e0b850', head: '#e8c88a', skin: SK } },
+  ELKAN: { name: '엘가나', look: { robe: '#7a6a42', trim: '#c8a860', head: '#e4d6b4', beard: '#4a3424', skin: SK } },
+  ELI: { name: '엘리', look: { age: 'old', robe: '#e8e0d0', trim: '#3f5fa8', head: '#f4f0e4', skin: SK2, scale: 1.08 } },
+  HOPHNI: { name: '엘리의 아들 홉니', look: { robe: '#e0d8c4', trim: '#8a3a4a', head: '#f0e8d4', beard: '#2a1a10', skin: SK } },
+  PHINE: { name: '엘리의 아들 비느하스', look: { robe: '#d8d0bc', trim: '#6a3a7a', head: '#e8e0cc', beard: '#1a120c', skin: SKC } },
+  SAMB: { name: '아이 사무엘', look: { age: 'child', robe: '#f2ecdc', trim: '#3f5fa8', hair: '#3b2414', skin: SK2 } },
+  SAMUEL: { name: '사무엘', look: { age: 'old', robe: '#6a5a7a', trim: '#d8c49a', longhair: true, hair: '#e9e4da', skin: SK } },
+  MANGOD: { name: '하나님의 사람', look: { robe: '#7a6a5a', head: '#d8c8a8', beard: '#5a4a3a', skin: SK, staff: true } },
+  WORSM: { name: '제사 드리러 온 사람', look: { robe: '#7a7a52', head: '#d8c8a0', beard: '#3b2414', skin: SK } },
+  BENJM: { name: '진영에서 온 베냐민 사람', look: { robe: '#8a7a62', hair: '#6a5a4a', beard: '#2a1a10', skin: SK } },
+  DAGP: { name: '다곤의 제사장', look: { robe: '#4a5a7a', trim: '#e0c27a', head: '#c8b080', beard: '#1a120c', skin: SKC } },
+  ELD1: { name: '이스라엘 장로', look: { age: 'old', robe: '#5a5a6a', head: '#e8dcc0', skin: SK, staff: true } },
+  KISH: { name: '사울의 아버지 기스', look: { age: 'old', robe: '#7a5a3a', head: '#e0d0ac', skin: SK } },
+  SAUL: { name: '사울', look: { robe: '#8a5a32', trim: '#d8b870', hair: '#2a1a10', beard: '#2a1a10', skin: SK, scale: 1.2 } },
+  SAULK: { name: '사울 왕', look: { robe: '#7a2a3a', trim: '#e8b830', hair: '#2a1a10', beard: '#2a1a10', skin: SK, scale: 1.2, gear: 'crown' } },
+  SERVS: { name: '사울의 사환', look: { robe: '#6a7a5a', hair: '#2a1a10', skin: SK2 } },
+  WGIRL: { name: '물 길으러 나온 소녀', look: { female: true, robe: '#6a8a7a', head: '#f0e4c8', skin: SK2 } },
+  NAHASH: { name: '암몬 사람 나하스', look: { robe: '#5a2a3a', trim: '#c8a040', head: '#8a7a5a', beard: '#1a120c', skin: SKC, chain: true, scale: 1.06 } },
+  JABESH: { name: '야베스 장로', look: { age: 'old', robe: '#6a6a52', head: '#e4d8bc', skin: SK } },
+  JONA: { name: '요나단', look: { robe: '#3a6a5a', trim: '#e0c27a', hair: '#4a2f1c', beard: '#4a2f1c', skin: SK, scale: 1.06 } },
+  ARMOR: { name: '무기를 든 소년', look: { robe: '#8a7a4a', hair: '#2a1a10', skin: SK2, scale: .94 } },
+  AHIJ: { name: '제사장 아히야', look: { robe: '#ece4d0', trim: '#3f5fa8', head: '#f4f0e4', beard: '#3b2414', skin: SK } },
+  AGAG: { name: '아말렉 왕 아각', look: { robe: '#6a3a2a', trim: '#c8a040', head: '#a83a2a', beard: '#1a120c', skin: SKC, chain: true } },
+  JESSE: { name: '이새', look: { age: 'old', robe: '#7a6a4a', head: '#e8dcc0', skin: SK, staff: true } },
+  ELIAB: { name: '큰형 엘리압', look: { robe: '#5a6a8a', trim: '#c8a860', hair: '#2a1a10', beard: '#2a1a10', skin: SK, scale: 1.14 } },
+  ABINA: { name: '둘째 아비나답', look: { robe: '#8a6a3a', hair: '#3b2414', beard: '#3b2414', skin: SK, scale: 1.04 } },
+  SHAMM: { name: '셋째 삼마', look: { robe: '#5a7a5a', head: '#d8c8a0', beard: '#3b2414', skin: SK } },
+  DAVIDY: { name: '다윗', look: { robe: '#c8925a', trim: '#7a5030', hair: '#7a3a1c', skin: '#dca57a', scale: .92 } },
+  DAVID: { name: '다윗', look: { robe: '#4a6a8a', trim: '#c8a860', hair: '#7a3a1c', beard: '#7a3a1c', skin: '#d49a6c' } },
+  GOLI: { name: '골리앗', look: { robe: '#a87a34', trim: '#5a3a1a', head: '#c8963a', band: '#7a5020', beard: '#1a120c', skin: SKC, scale: 1.72, gear: 'giant' } },
+  SHIELD: { name: '방패 든 자', look: { robe: '#3a5a6a', head: '#a83a2a', band: '#e0c27a', beard: '#1a120c', skin: SKC, gear: 'shield' } },
+  ABNER: { name: '군사령관 아브넬', look: { robe: '#5a4a3a', trim: '#b8924f', head: '#9a8a72', beard: '#3b2414', skin: SK } },
+  ISOLD: { name: '이스라엘 사람', look: { robe: '#7a6a4a', head: '#c8b890', beard: '#3b2414', skin: SK } },
+  MICHAL: { name: '사울의 딸 미갈', look: { female: true, robe: '#8a4a7a', trim: '#e8c860', head: '#f0e0c4', skin: SK2 } },
+  AHIME: { name: '제사장 아히멜렉', look: { robe: '#ece4d0', trim: '#3f5fa8', head: '#f4f0e4', beard: '#8a7a6a', skin: SK } },
+  DOEG: { name: '에돔 사람 도엑', look: { robe: '#5a3a2a', head: '#8a5a3a', beard: '#1a120c', skin: SKC } },
+  ACHISH: { name: '가드 왕 아기스', look: { robe: '#2a4a6a', trim: '#e8b830', head: '#e8b830', beard: '#1a120c', skin: SKC, chain: true } },
+  DMAN: { name: '다윗의 사람', look: { robe: '#6a5a4a', head: '#b8a47c', beard: '#2a1a10', skin: SK } },
+  ABISH: { name: '아비새', look: { robe: '#6a3a2a', trim: '#b8924f', hair: '#1a120c', beard: '#1a120c', skin: SK } },
+  SERVF: { name: '사울의 신하', look: { robe: '#5a5a72', head: '#d0c0a0', beard: '#2a1a10', skin: SK } },
+  SINGW: { name: '성읍의 여인들', look: { female: true, robe: '#b86a5a', trim: '#e8c860', head: '#f4e8cc', skin: SK2 } },
+  NABAL: { name: '나발', look: { robe: '#8a4a2a', trim: '#e0b850', head: '#d0a860', beard: '#2a1a10', skin: SKC, scale: 1.06 } },
+  ABIG: { name: '아비가일', look: { female: true, robe: '#4a6a7a', trim: '#e8c860', head: '#f6ecd4', skin: SK } },
+  NSERV: { name: '나발의 하인', look: { robe: '#7a7a5a', hair: '#2a1a10', skin: SK } },
+  MEDIUM: { name: '신접한 여인', look: { female: true, robe: '#4a3a4a', head: '#7a6a72', skin: SK } },
+  JABM: { name: '길르앗 야베스 용사', look: { robe: '#6a6a52', head: '#b8a47c', beard: '#2a1a10', skin: SK } },
+  CAPTIV: { name: '애굽 소년', look: { robe: '#d8c8a8', hair: '#1a120c', skin: SKC, scale: .92 } }
+});
+
+// ───────── 인물이 지닌 것 (그림 파일이 없을 때만 코드로 덧그린다) ─────────
+A.person = (base => (c, o, t) => {
+  base(c, o, t); if (!o.gear || o.shade) return;
+  const s = o.scale || 1, d = o.dir || 1; c.save(); c.scale(s * d, s);
+  if (o.gear === 'crown') A.poly(c, [-7.6, -33, -8, -39, -4, -36, 0, -40.5, 4, -36, 8, -39, 7.6, -33], '#e8b830', INK, .9);
+  if (o.gear === 'giant') { // 놋 투구·비늘 갑옷·창 (17:5–7)
+    A.poly(c, [-8.6, -30, -7, -37, 0, -41, 7, -37, 8.6, -30], '#c8963a', INK, 1); A.line(c, 0, -41, 0, -46, '#a83a2a', 3);
+    for (let y = -19; y < -5; y += 3) for (let x = -5; x <= 5; x += 3.3) { c.beginPath(); c.arc(x, y, 1.7, 0, Math.PI); c.strokeStyle = 'rgba(70,40,10,.55)'; c.lineWidth = .7; c.stroke(); }
+    A.line(c, 11, -52, 11, 0, INK, 3.2); A.line(c, 11, -52, 11, 0, '#7a5030', 2); A.poly(c, [11, -62, 14.4, -50, 7.6, -50], '#9aa1ab', INK, .9);
+  }
+  if (o.gear === 'shield') { A.rrect(c, 5, -30, 15, 29, 5, '#a86a34', INK, 1.2); A.circ(c, 12.5, -16, 3, '#d8b050', INK, .8); }
+  c.restore();
+})(A.person);
+
+// ───────── 그림 (sa 접두어) ─────────
+// 실로의 여호와의 전: 돌담 위에 덮은 장막, 문설주와 휘장 (1:9; 3:3, 15). o.open 문 열림
+A.saShrine = (c, o, t) => {
+  A.ell(c, 0, 3, 190, 13, 'rgba(30,15,5,.24)');
+  G.JD.stoneWall(c, -180, -74, 180, 0, '#cbb48c', 0);
+  A.poly(c, [-192, -74, -160, -124, 160, -124, 192, -74], '#7a3a2c', INK, 1.6);
+  for (let x = -150; x <= 150; x += 30) A.line(c, x * .94, -122, x * 1.1, -76, 'rgba(30,10,6,.28)', 1.6);
+  A.rect(c, -192, -78, 384, 6, '#5a4a3a', INK, 1);
+  const k = o.open || 0; A.rect(c, -32, -84, 64, 84, '#33241c', INK, 1.4);
+  if (o.lamp) A.glow(c, 0, -34, 44, '255,200,110', .55);
+  const w = 32 * (1 - k * .75); for (const s of [-1, 1]) { const x = s < 0 ? -32 : 32 - w; A.rect(c, x, -80, w, 80, '#3f4f9a', INK, 1); A.rect(c, x, -58, w, 5, '#b8302a'); A.rect(c, x, -40, w, 5, '#6a3a8a'); A.rect(c, x, -22, w, 5, '#b8302a'); }
+  for (const x of [-41, 32]) A.rect(c, x, -92, 9, 92, '#9a6b3e', INK, 1.3); A.rect(c, -46, -99, 92, 9, '#8a5a30', INK, 1.3);
+};
+// 등받이 의자 (1:9; 4:13)
+A.saSeat = (c, o) => { A.ell(c, 0, 0, 18, 4, 'rgba(30,15,5,.22)'); A.rect(c, -13, -40, 5, 40, '#7a5030', INK, 1); A.rect(c, -13, -38, 5, 14, '#9a6b3e'); A.rect(c, -13, -18, 27, 5, '#9a6b3e', INK, 1); A.rect(c, 9, -14, 4, 14, '#7a5030', INK, 1); };
+// 금 궤와 속죄소 (블레셋 땅과 벧세메스에서는 덮개 없이 보인다)
+const ark = (c, t, s) => {
+  c.save(); c.scale(s || 1, s || 1); A.glow(c, 0, -20, 42, '255,226,150', .32 + Math.sin(t * 2) * .05);
+  A.line(c, -36, -5, 36, -5, INK, 4); A.line(c, -36, -5, 36, -5, '#d9a428', 2.4);
+  A.rrect(c, -20, -21, 40, 21, 2, '#e0ac30', INK, 1.3); A.rect(c, -20, -21, 40, 3, '#f4cf6a', INK, .7); A.rect(c, -20, -4, 40, 3, '#b88a20');
+  for (const d of [-1, 1]) { c.save(); c.scale(d, 1); A.ell(c, 13, -26, 3.2, 5, '#f0c84a', INK, .9); A.circ(c, 12, -32.5, 2.5, '#f0c84a', INK, .8); A.poly(c, [14, -29, 11, -40, 1.5, -34], '#f6d878', INK, .9); c.restore(); }
+  c.restore();
+};
+A.saArk = (c, o, t) => { A.ell(c, 0, 1, 34, 6, 'rgba(30,15,5,.22)'); if (o.stone) { A.poly(c, [-44, 6, -40, -20, -20, -27, 24, -26, 42, -18, 47, 6], '#9a9084', INK, 1.5); A.poly(c, [-40, -20, -20, -27, 24, -26, 42, -18, 30, -15, -28, -15], '#b8aea0'); c.translate(0, -19); } ark(c, t, o.s || 1); };
+// 새 수레와 젖 나는 소 두 마리. 모는 사람은 없다 (6:7–12)
+A.saCart = (c, o, t) => {
+  const d = o.dir || 1, w = o.walk || 0; c.save(); c.scale(d, 1);
+  A.ell(c, 10, 2, 92, 9, 'rgba(30,15,5,.2)');
+  for (const [x, y] of [[74, -9], [82, 3]]) { c.save(); c.translate(x, y); A.animal(c, 'cow', { dir: 1, walk: w, scale: 1.25 }, t); c.restore(); }
+  A.line(c, 10, -16, 90, -22, INK, 4); A.line(c, 10, -16, 90, -22, '#9a6b3e', 2.6); A.line(c, 84, -36, 92, -10, '#8a5a30', 4);
+  A.rect(c, -46, -20, 76, 7, '#c89a5a', INK, 1.3); c.save(); c.translate(-6, -20); ark(c, t, .92); c.restore();
+  A.rrect(c, -44, -31, 15, 11, 2, '#9a5a2a', INK, 1); A.circ(c, -36.5, -26, 2, '#e8b830');
+  for (const x of [-30, 14]) { A.circ(c, x, -8, 11, '#a87a44', INK, 1.6); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + w * .3; A.line(c, x, -8, x + Math.cos(a) * 9, -8 + Math.sin(a) * 9, '#5a3a20', 1.4); } A.circ(c, x, -8, 2.6, '#5a3a20'); }
+  c.restore();
+};
+// 다곤 우상 (5:2–4). o.fall 0 서 있음 → 1 엎드러짐, o.broke 머리와 두 손목이 끊어짐
+A.saDagon = (c, o) => {
+  const f = o.fall || 0, b = o.broke || 0; A.ell(c, 0, 2, 46, 9, 'rgba(20,10,5,.3)'); A.rect(c, -36, -18, 72, 18, '#8a7a68', INK, 1.4); A.rect(c, -30, -26, 60, 8, '#9a8a76', INK, 1.2);
+  c.save(); c.translate(-f * 26, -26 + f * 34); c.rotate(-f * 1.5); const S = '#a89a84';
+  A.poly(c, [-15, 0, -12, -52, 12, -52, 15, 0], S, INK, 1.5); for (let i = 0; i < 4; i++) A.line(c, -13, -10 - i * 10, 13, -10 - i * 10, 'rgba(50,40,30,.3)', 1.4);
+  for (const s of [-1, 1]) { A.line(c, s * 12, -48, s * 21, -30, INK, 8); A.line(c, s * 12, -48, s * 21, -30, S, 6); if (!b) A.circ(c, s * 22, -26, 5, S, INK, 1.2); }
+  if (!b) { A.circ(c, 0, -64, 12, S, INK, 1.5); A.poly(c, [-10, -70, 0, -86, 10, -70], '#8a7a68', INK, 1.2); A.rect(c, -6, -58, 12, 10, '#8a7a68', INK, .8); }
+  c.restore();
+  if (b) { c.translate(-560, -52); c.save(); c.translate(-74, 10); A.circ(c, 0, -10, 12, S, INK, 1.4); A.poly(c, [-9, -16, -22, -20, -11, -4], '#8a7a68', INK, 1); c.restore(); A.circ(c, -100, 12, 5, S, INK, 1.1); A.circ(c, -48, 20, 5, S, INK, 1.1); }
+};
+// 에벤에셀의 돌 (7:12)
+A.saEben = (c, o, t) => { A.ell(c, 0, 1, 32, 7, 'rgba(30,15,5,.24)'); A.poly(c, [-22, 0, -26, -34, -16, -70, 2, -82, 18, -68, 25, -30, 21, 0], '#a49a8c', INK, 1.7); A.poly(c, [4, -80, 18, -68, 25, -30, 21, 0, 8, 0], 'rgba(40,30,20,.16)'); A.line(c, -14, -58, -8, -40, 'rgba(60,50,40,.4)', 1.4); if (o.hi) A.glow(c, 0, -40, 60, '255,232,160', .3 + .1 * Math.sin(t * 3)); };
+// 짐보따리 더미 (10:22)
+A.saBags = (c) => { A.ell(c, 0, 1, 52, 9, 'rgba(30,15,5,.24)'); [[-32, 0, 17, 15, '#a8763a'], [-6, 2, 19, 17, '#8a6a4a'], [24, 0, 18, 16, '#b08a5a'], [-18, -20, 17, 14, '#7a5a3a'], [12, -21, 17, 14, '#9a7a4a'], [-2, -38, 15, 12, '#b89868']].forEach(([x, y, w, h, k]) => { A.ell(c, x, y - h * .6, w, h * .75, k, INK, 1.2); A.line(c, x - w * .8, y - h * .7, x + w * .8, y - h * .5, 'rgba(50,30,10,.5)', 1.6); }); };
+// 수금 (16:23)
+A.saHarp = (c, o, t) => { const g = o.play ? .35 + .2 * Math.sin(t * 5) : 0; if (g) A.glow(c, 0, -12, 34, '255,236,170', g); A.rrect(c, -9, -8, 18, 8, 3, '#8a5a30', INK, 1.1); A.line(c, -8, -7, -11, -27, INK, 4); A.line(c, -8, -7, -11, -27, '#a87040', 2.6); A.line(c, 8, -7, 11, -27, INK, 4); A.line(c, 8, -7, 11, -27, '#a87040', 2.6); A.line(c, -13, -27, 13, -27, '#8a5a30', 3.4); for (let i = -3; i <= 3; i++) A.line(c, i * 2.4, -8, i * 2.8, -26, '#f4e8c8', .8); if (o.play) for (let i = 0; i < 3; i++) { const p = (t * .5 + i / 3) % 1; A.circ(c, 12 + p * 24, -26 - p * 26 + Math.sin(t * 4 + i) * 3, 2, `rgba(255,236,170,${1 - p})`); } };
+// 시내의 매끄러운 돌 (17:40)
+A.saPebble = (c, o, t) => { A.glow(c, 0, -3, 17, '255,240,190', .35 + .18 * Math.sin(t * 4)); A.ell(c, 0, -3, 7, 5, '#c8c4bc', INK, 1.1); A.ell(c, -2, -5, 2.4, 1.3, 'rgba(255,255,255,.7)'); };
+// 던져진 창, 땅에 꽂힌 창 (18:11; 26:7). 물병 (26:11), 화살 (20:36)
+A.saSpear = (c, o) => { if (o.fly) { A.line(c, -34, 0, 26, 0, INK, 3.4); A.line(c, -34, 0, 26, 0, '#8a5a30', 2.2); A.poly(c, [38, 0, 24, -5, 24, 5], '#c8ccd2', INK, .9); } else { A.ell(c, 0, 0, 7, 2.4, 'rgba(30,15,5,.25)'); A.line(c, 0, 0, 4, -58, INK, 3.4); A.line(c, 0, 0, 4, -58, '#8a5a30', 2.2); A.poly(c, [5, -72, 9.5, -56, -.5, -57], '#c8ccd2', INK, .9); } };
+A.saJug = (c) => { A.ell(c, 0, 0, 9, 3, 'rgba(30,15,5,.22)'); A.ell(c, 0, -8, 8, 9, '#a8683a', INK, 1.1); A.rect(c, -3, -20, 6, 5, '#8a5028', INK, .9); };
+A.saQuiver = (c) => { A.ell(c, 0, 1, 16, 4, 'rgba(30,15,5,.22)'); A.poly(c, [-14, 0, -4, -26, 8, -21, -3, 4], '#a8643a', INK, 1.3); for (const x of [0, 4, 8]) A.line(c, x, -24, x + 6, -38, '#a8763a', 1.6); };
+A.saArrow = (c) => { A.ell(c, 0, 1, 5, 1.8, 'rgba(30,15,5,.22)'); A.line(c, 0, 0, -13, -25, INK, 2.6); A.line(c, 0, 0, -13, -25, '#a8763a', 1.5); A.poly(c, [-13, -25, -20, -29, -15, -34, -10, -27], '#f0e8d8', INK, .8); };
+// 겉옷 (18:4; 24:4)
+// 겉옷. 펼쳐 놓은 옷 한 벌, o.bit: 베어 낸 옷자락이나 작게 뭉친 옷
+A.saRobe = (c, o) => { const k = o.col || '#3a6a5a'; if (o.bit) { A.ell(c, 0, 1, 18, 4, 'rgba(30,15,5,.22)'); A.blob(c, [[-9, -5, 7], [2, -7, 9], [11, -4, 6]], k, INK, 1.1); A.line(c, -12, -4, 12, -7, '#e0c27a', 2); return; }
+  A.poly(c, [-10, -14, -27, -9, -24, -2, -13, -5, -19, 5, 19, 5, 13, -5, 24, -2, 27, -9, 10, -14, 4, -13, 0, -11, -4, -13], k, INK, 1.2); A.poly(c, [-18, 2.4, 18, 2.4, 19, 5, -19, 5], '#e0c27a', INK, .7); for (const s of [-1, 1]) A.poly(c, [s * 27, -9, s * 24, -2, s * 21.6, -3, s * 24.4, -9.8], '#e0c27a', INK, .7);
+  for (const [a, b] of [[-6, -10], [1, 1], [7, 11]]) A.line(c, a, -8, b, 1.6, 'rgba(20,10,4,.3)', 1.2); A.line(c, -4, -13, 0, -10.6, INK, 1.2); A.line(c, 4, -13, 0, -10.6, INK, 1.2); A.rrect(c, -13.4, -5.6, 26.8, 2.6, 1, 'rgba(30,15,5,.3)'); };
+// 벌집의 꿀 (14:25–27)
+A.saHoney = (c, o, t) => { A.glow(c, 0, -10, 26, '255,210,90', .3 + .12 * Math.sin(t * 3)); A.ell(c, 0, 0, 20, 5, '#e8a828', 'rgba(120,70,10,.6)', 1); A.ell(c, 0, -11, 13, 11, '#d8983a', INK, 1.2); for (let i = 0; i < 7; i++) A.circ(c, -6 + (i % 3) * 6, -16 + Math.floor(i / 3) * 6, 2.1, '#8a5a1a'); };
+// 바위 절벽 (14:4–5)
+G.SA = {
+  crag: (c, x0, x1, top, bot, col, lean) => {
+    const n = 7, w = (x1 - x0) / n, up = [], sh = lean || 0; for (let i = 0; i <= n; i++) up.push(x0 + i * w + sh, top + [18, 4, 12, 0, 8, 2, 14, 24][i]);
+    if (c.pen) c.mat = 'rock'; A.poly(c, [x0 - 26, bot].concat(up, [x1 + 26, bot]), col, INK, 1.8); if (c.pen) c.mat = null;
+    c.strokeStyle = 'rgba(50,34,20,.32)'; c.lineWidth = 1.6; c.beginPath(); for (let i = 1; i < n; i++) { const x = x0 + i * w + sh; c.moveTo(x, top + 18); c.lineTo(x - 8 - sh * .4, top + (bot - top) * .4); c.lineTo(x + 6 - sh * .7, top + (bot - top) * .7); c.lineTo(x - 4 - sh, bot - 4); } c.stroke();
+    c.fillStyle = 'rgba(255,246,220,.14)'; for (let i = 0; i < n; i += 2) c.fillRect(x0 + i * w + 4, top + 26 + i * 9, w * .6, 7);
+    // 벼랑 밑에 굴러 내린 돌: 크기도 사이도 제각각, 반쯤 흙에 묻힌다
+    const r = A.rng(Math.round(x0 * 7 + bot * 3 + 11)), g = c.createLinearGradient(0, bot - 4, 0, bot + 22); g.addColorStop(0, 'rgba(60,40,20,.34)'); g.addColorStop(1, 'rgba(60,40,20,0)');
+    if (c.pen) c.mat = 'none'; c.fillStyle = g; c.fillRect(x0 - 26, bot - 2, x1 - x0 + 52, 24); if (c.pen) c.mat = null;
+    for (let x = x0 - 10; x < x1 + 14; x += 26 + r() * r() * 190) { const k = 1 + Math.floor(r() * 3.4); for (let i = 0; i < k; i++) { const s = 5 + r() * r() * 17, X = x + i * (8 + r() * 12), Y = bot + 4 + r() * 12, q = []; for (let j = 0; j < 7; j++) { const a = Math.PI + j / 6 * Math.PI, d = .78 + r() * .34; q.push(X + Math.cos(a) * s * 1.35 * d, Y + Math.sin(a) * s * d); } if (c.pen) c.mat = 'rock'; A.poly(c, q, r() < .6 ? col : '#96836a', 'rgba(60,42,26,.6)', 1.1); if (c.pen) c.mat = null; } }
+  },
+  tents: (S, list) => list.forEach(([x, y, col], i) => G.OB('tn' + i, 'tent', x, y, { color: col || (i % 2 ? '#7a5a3a' : '#6a4c3a'), w: 1 }, { solid: 26, bh: 40 })),
+  houses: list => list.forEach(([x, y, col], i) => G.OB('hs' + i, 'house', x, y, { w: 116, h: 84, color: col || ['#c0a070', '#b89868', '#c8a878'][i % 3] }, { solid: 50, bh: 88 })),
+  MEN: ['isr_man', 'noah_son', 'isaac', 'sojourner', 'isr_soldier', 'cain'], WOM: ['isr_woman', 'rebekah', 'leah', 'noah_daughter'],
+  host: (id, x, y, n, cols, o, ex) => G.OB(id, 'jdCrowd', x, y, Object.assign({ n, cols, cast: ['ISOLD', 'ISR'], imgs: ['isr_man', 'isr_soldier', 'isaac', 'sojourner', 'noah_son'] }, o || {}), Object.assign({ bh: 60 }, ex || {})),
+  phil: (id, x, y, n, cols, o, ex) => G.OB(id, 'jdCrowd', x, y, Object.assign({ n, cols, cast: ['PHIL', 'PHIL', 'PHILL'], spear: 1, dir: -1 }, o || {}), Object.assign({ bh: 60 }, ex || {}))
+};
+})();

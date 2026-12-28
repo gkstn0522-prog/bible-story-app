@@ -1,0 +1,292 @@
+// 창세기: 말씀의 증인 — 새 게임, 여러 개 저장하고 이어하기, 기록 옮기기(진행 코드)와 지우기
+(() => {
+const $ = id => document.getElementById(id);
+
+// ───────── 진행 코드 ─────────
+// 장 단위 진행(완료한 장, 마지막 장, 말씀 조각, 마스터 기록)을 짧은 코드로 바꾼다.
+// 말씀 조각은 모든 장의 looks 순서대로 1비트씩 들어가므로, 새 조각은 각 장 looks 목록의 끝에 더하는 것이 안전하다.
+// (조각 수가 달라진 코드는 조각을 뺀 나머지만 불러온다.)
+const ABC = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // 헷갈리는 I L O U 없음
+const CUT = () => G.CUT || { books: [], ch: [] }; // 이 링크에 담지 않은 책 (js/part.js)
+const chsOf = bk => G.CH.concat(CUT().ch).filter(C => (C.book || 'gen') === bk.id), bookBy = id => G.BOOKS.concat(CUT().books).find(b => b.id === id);
+const looksOf = chs => chs.flatMap(C => (C.looks || []).map(l => l.id));
+const sum = s => { let h = 7; for (const ch of s) h = (h * 31 + ABC.indexOf(ch) + 1) % 1021; return h; };
+// 형식 2: 장 수(5) · 완료 비트 · 마지막 장(5) · 책 수(3) · 책마다 [마스터 최고(5) 통과(1) 조각 수 mod 64(6) 조각 비트]
+// 형식 3 (책이 늘거나 사이에 끼어도 안전): 책 수(7) · 책마다 [성경 순서 번호(7) 장 수(4) 완료 비트 마스터 최고(5) 통과(1) 조각 수 mod 64(6) 조각 비트] · 마지막 장 = 책 번호(7) + 책 안의 장(4)
+// 형식 4: 형식 3 과 같고 장 수와 마지막 장이 5비트 (15장이 넘는 책). '예수님의 생애'는 네 복음서를 엮은 것이라 목록 끝에 둔다
+const CANON = ['gen', 'exo', 'lev', 'num', 'deu', 'jos', 'jdg', 'rut', '1sa', '2sa', '1ki', '2ki', '1ch', '2ch', 'ezr', 'neh', 'est', 'job', 'psa', 'pro', 'ecc', 'sng', 'isa', 'jer', 'lam', 'ezk', 'dan', 'hos', 'jol', 'amo', 'oba', 'jon', 'mic', 'nam', 'hab', 'zep', 'hag', 'zec', 'mal',
+  'mat', 'mrk', 'luk', 'jhn', 'act', 'rom', '1co', '2co', 'gal', 'eph', 'php', 'col', '1th', '2th', '1ti', '2ti', 'tit', 'phm', 'heb', 'jas', '1pe', '2pe', '1jn', '2jn', '3jn', 'jud', 'rev', 'life'];
+function encode(sv) {
+  const bits = [], put = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >> i) & 1); };
+  put(4, 3);
+  // 다른 쪽 링크로 옮겨 간 책도 여기에 기록이 남아 있으면 담는다
+  const BK = G.BOOKS.concat(CUT().books.filter(b => chsOf(b).some(C => sv.done.includes(C.id) || (C.looks || []).some(l => sv.found.includes(l.id))) || ((sv.masters || {})[b.id] || {}).best > 0)).filter(b => CANON.includes(b.id));
+  put(BK.length, 7);
+  for (const bk of BK) {
+    const chs = chsOf(bk);
+    put(CANON.indexOf(bk.id), 7); put(Math.min(chs.length, 31), 5);
+    chs.slice(0, 31).forEach(C => bits.push(sv.done.includes(C.id) ? 1 : 0));
+    const m = bk.id === 'gen' ? (sv.master || {}) : ((sv.masters || {})[bk.id] || {});
+    put(Math.min(m.best | 0, 31), 5); bits.push(m.passed ? 1 : 0);
+    const ids = looksOf(chs);
+    put(ids.length & 63, 6);
+    ids.forEach(id => bits.push(sv.found.includes(id) ? 1 : 0));
+  }
+  const L = G.CH[sv.last | 0] || G.CH[0], lb = G.bookOf(L);
+  put(Math.max(0, CANON.indexOf(lb.id)), 7); put(Math.min(Math.max(0, G.bookChapters(lb).indexOf(L)), 31), 5);
+  // 번외편에서 읽은 두루마리: 끝에 덧붙인다 [개수(8) 읽음 비트]. 옛 코드에는 없고, 목록 개수가 달라졌으면 건너뛴다
+  const bn = G.BONUS || [], bs = sv.bonus || []; if (bs.length) { put(bn.length, 8); bn.forEach(o => bits.push(bs.includes(o.id) ? 1 : 0)); }
+  // 두 번 넘게 쓴 장: 앞에 적은 책 순서대로 장마다 [횟수(2)]. 0 은 한 번 이하, 3 은 네 번 이상
+  const AL = BK.flatMap(bk => chsOf(bk).slice(0, 31)), rn = sv.runs || {}; if (AL.some(C => rn[C.id] > 1)) { if (!bs.length) { put(bn.length, 8); bn.forEach(() => bits.push(0)); } AL.forEach(C => put(Math.max(0, Math.min(3, (rn[C.id] | 0) - 1)), 2)); }
+  while (bits.length % 5) bits.push(0);
+  let s = '';
+  for (let i = 0; i < bits.length; i += 5) s += ABC[bits.slice(i, i + 5).reduce((a, b) => a * 2 + b, 0)];
+  const ck = sum(s); s += ABC[ck >> 5] + ABC[ck & 31];
+  return s.match(/.{1,4}/g).join('-');
+}
+function decode(text) {
+  const s = String(text || '').toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1').replace(/U/g, 'V').replace(/[^0-9A-Z]/g, '');
+  if (s.length < 6 || [...s].some(ch => ABC.indexOf(ch) < 0)) return null;
+  const body = s.slice(0, -2), ck = ABC.indexOf(s[s.length - 2]) * 32 + ABC.indexOf(s[s.length - 1]);
+  if (ck !== sum(body)) return null;
+  const bits = []; for (const ch of body) { const v = ABC.indexOf(ch); for (let i = 4; i >= 0; i--) bits.push((v >> i) & 1); }
+  let at = 0, bad = false;
+  const get = n => { let v = 0; for (let i = 0; i < n; i++) { if (at >= bits.length) { bad = true; return 0; } v = v * 2 + bits[at++]; } return v; };
+  const ver = get(3);
+  const sv = { done: [], cards: [], found: [], last: 0, lay: 2, master: { best: 0, passed: false }, masters: {}, bonus: [], runs: {}, scenes: [], pt: null };
+  let lookOk = true;
+  if (ver === 1) { // 창세기만 있던 때의 코드
+    const nch = get(4), nl = get(6);
+    for (let i = 0; i < nch; i++) if (get(1) && G.CH[i]) sv.done.push(G.CH[i].id);
+    sv.last = get(3); sv.master = { best: Math.min(get(5), 20), passed: !!get(1) };
+    const ids = looksOf(G.CH.slice(0, nch));
+    if (nl === (ids.length & 63)) ids.forEach(id => { if (get(1)) sv.found.push(id); }); else lookOk = false;
+  } else if (ver === 2) {
+    const nch = get(5);
+    // 레위기가 들어가기 전의 코드(16장 또는 23장짜리)는 레위기를 뺀 순서로 읽는다
+    const old = nch <= 23, CHS = old ? G.CH.filter(C => C.book !== 'lev') : G.CH, BKS = old ? G.BOOKS.filter(b => b.id !== 'lev') : G.BOOKS;
+    for (let i = 0; i < nch; i++) if (get(1) && CHS[i]) sv.done.push(CHS[i].id);
+    sv.last = get(5); if (old && CHS[sv.last]) sv.last = G.CH.indexOf(CHS[sv.last]);
+    const nb = get(3);
+    for (let b = 0; b < nb; b++) {
+      const bk = BKS[b], m = { best: Math.min(get(5), 20), passed: !!get(1) }, nl = get(6);
+      if (bk) { if (bk.id === 'gen') sv.master = m; else sv.masters[bk.id] = m; }
+      const ids = bk ? looksOf(G.bookChapters(bk)) : [];
+      if (bk && nl === (ids.length & 63)) ids.forEach(id => { if (get(1)) sv.found.push(id); });
+      else { lookOk = false; for (let i = 0; i < nl; i++) get(1); }
+    }
+  } else if (ver === 3 || ver === 4) {
+    const cb = ver === 4 ? 5 : 4;
+    const nb = get(7), AL = [];
+    for (let b = 0; b < nb; b++) {
+      const bid = CANON[get(7)], bk = bookBy(bid), n = get(cb), chs = bk ? chsOf(bk) : [];
+      for (let i = 0; i < n; i++) { AL.push(chs[i] ? chs[i].id : ''); if (get(1) && chs[i]) sv.done.push(chs[i].id); }
+      const m = { best: Math.min(get(5), 20), passed: !!get(1) }, nl = get(6);
+      if (bk) { if (bk.id === 'gen') sv.master = m; else sv.masters[bk.id] = m; }
+      const ids = looksOf(chs);
+      if (bk && nl === (ids.length & 63)) ids.forEach(id => { if (get(1)) sv.found.push(id); });
+      else { lookOk = false; for (let i = 0; i < nl; i++) get(1); }
+    }
+    const lid = CANON[get(7)], lb = G.BOOKS.find(x => x.id === lid), lc = get(cb), L = lb && G.bookChapters(lb)[lc];
+    sv.last = L ? Math.max(0, G.CH.indexOf(L)) : 0;
+    const bn = G.BONUS || []; if (bits.length - at >= 8 && get(8) === bn.length && bits.length - at >= bn.length) bn.forEach(o => { if (get(1)) sv.bonus.push(o.id); });
+    if (bits.length - at >= AL.length * 2) AL.forEach(id => { const n = get(2); if (n && sv.done.includes(id)) sv.runs[id] = n + 1; });
+    const order = G.CH.map(C => C.id); sv.done.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  } else return null;
+  if (bad) return null;
+  sv.cards = sv.done.slice(); sv.last = Math.min(sv.last, G.CH.length - 1);
+  return { save: sv, lookOk };
+}
+// 코드의 기록을 지금 기록에 더한다. 두 링크의 기록을 한곳에 모을 수 있고, 지금 기록은 지워지지 않는다
+function merge(cur, add) {
+  const u = (a, b) => [...new Set((a || []).concat(b || []))], best = (a, b) => ({ best: Math.max((a && a.best) | 0, (b && b.best) | 0), passed: !!((a && a.passed) || (b && b.passed)) }), out = Object.assign(G.freshSave(), cur);
+  const had = cur.done.length > 0 || cur.last > 0 || !!cur.pt;
+  for (const k of ['done', 'cards', 'found', 'bonus']) out[k] = u(cur[k], add[k]);
+  out.runs = {}; for (const id of out.done) out.runs[id] = Math.max(1, (cur.runs || {})[id] | 0, (add.runs || {})[id] | 0); out.scenes = u(cur.scenes, add.scenes);
+  out.master = best(cur.master, add.master); out.masters = Object.assign({}, cur.masters); for (const k in add.masters || {}) out.masters[k] = best(out.masters[k], add.masters[k]);
+  if (!had) { out.last = add.last; delete out.lastId; } return out;
+}
+G.progressCode = { encode, decode, merge };
+
+// ───────── 화면 ─────────
+const css = document.createElement('style');
+css.textContent = `
+#gnew .panel,#gsave .panel{max-height:90vh;overflow:auto;width:min(560px,100%)}
+#gsave .panel{padding-bottom:0}
+#gnew p,#gsave p{margin:6px 0;font-size:15px;line-height:1.6;word-break:keep-all}
+.big.warn{background:#fbe1dc;border-color:#7a2a1a;color:#5a1a0e;box-shadow:0 5px 0 #c99a8e}
+.gsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 4px}
+.gsum div{background:#f6efdd;border:2px solid #e4d8c0;border-radius:12px;padding:8px 6px;text-align:center;word-break:keep-all}
+.gsum b{display:block;font-family:"Gowun Batang",serif;font-size:22px;color:#5a3416}
+.gsum span{font-size:13px;color:var(--muted)}
+#gsave h3{font-family:"Gowun Batang",serif;font-size:18px;margin:18px 0 2px;color:#3a2418}
+#gcode{font:700 clamp(20px,5.4vw,28px)/1.3 ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;letter-spacing:.06em;text-align:center;background:#fff;border:2px dashed #c8a868;border-radius:12px;padding:12px 8px;margin:8px 0 0;user-select:all;color:#22180f;overflow-wrap:anywhere}
+#gin{display:block;width:100%;min-height:48px;margin-top:8px;border-radius:12px;border:2px solid #3a2418;padding:8px 12px;font:600 18px ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;letter-spacing:.05em;text-transform:uppercase;background:#fff;color:#22180f}
+#gin:focus-visible,#gsave .big:focus-visible,#gnew .big:focus-visible{outline:3px solid #1f7a72;outline-offset:2px}
+.gmsg{min-height:1.4em;font-size:14px!important;margin:6px 0 0!important}
+.gmsg.ok{color:#1a5a36}.gmsg.ng{color:#7a2a1a}
+.mnote{margin:0 0 4px;color:var(--muted);font-size:14px;line-height:1.5;word-break:keep-all}
+.slot{display:grid;grid-template-columns:84px minmax(0,1fr);gap:4px 12px;align-items:center;margin-top:10px;padding:8px;border:2px solid #3a2418;border-radius:14px;background:#fff}
+.slot.now{background:#fff0c8}
+.slot .go{grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:center;min-height:64px;padding:0;border:0;background:none;color:var(--ink);text-align:left}
+.slot .th{width:84px;height:64px;border-radius:9px;object-fit:cover;background:linear-gradient(160deg,#2a7a6e,#0f3b3a);display:block}
+.slot .go b{display:block;font-family:"Gowun Batang",serif;font-size:17px;line-height:1.3;word-break:keep-all}
+.slot .go small{display:block;font-size:13px;line-height:1.45;color:var(--muted);word-break:keep-all}
+.slot .go .kd{color:#1f7a72;font-weight:700}
+.slot .dl{position:relative;margin:-38px 0 -4px;grid-column:2;justify-self:end;min-height:44px;padding:0 14px;border:0;background:none;color:#7a2a1a;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.slot:has(.dl) .go{padding-bottom:4px}
+.slot .dl.arm{background:#7a2a1a;color:#fff;border-radius:10px;text-decoration:none}
+#gslot .panel{max-height:90vh;overflow:auto;width:min(560px,100%);padding-bottom:0}#gslot .lead{margin:0;font-size:14px;color:var(--muted);line-height:1.5;word-break:keep-all}
+#menu .gmsg:empty,#gset .gmsg:empty,#gnew .gmsg:empty,#gslot .gmsg:empty{display:none}
+`;
+document.head.appendChild(css);
+
+const host = $('title').parentNode;
+const mk = (html, id) => { const d = document.createElement('div'); d.id = id; d.className = 'ov xov'; d.hidden = true; d.innerHTML = html; host.appendChild(d); return d; };
+const gnew = mk(`<div class="panel" role="dialog" aria-labelledby="gnewh">
+  <h2 id="gnewh">새 게임을 시작할까요?</h2>
+  <p id="gnewsum"></p>
+  <p>지금까지 하던 기록은 지워지지 않고 <b>이어하기</b>에 남습니다.</p>
+  <button class="big" id="gnewgo" type="button">처음부터 새로 시작</button>
+  <button class="big alt" id="gnewno" type="button">취소</button>
+  <p class="gmsg" id="gnewmsg" aria-live="polite"></p></div>`, 'gnew');
+const gslot = mk(`<div class="panel" role="dialog" aria-labelledby="gsloth"><h2 id="gsloth">이어하기</h2><p class="lead">이어서 할 기록을 고르세요.</p><div id="gslots"></div><p class="gmsg" id="gslotmsg" aria-live="polite"></p><button class="big alt xclose" id="gslotx" type="button">닫기</button></div>`, 'gslot');
+const gsave = mk(`<div class="panel" role="dialog" aria-labelledby="gsaveh">
+  <h2 id="gsaveh">기록 옮기기와 지우기</h2>
+  <p>진행은 이 기기의 이 브라우저에 자동으로 저장됩니다.</p>
+  <div class="gsum" id="gsum"></div>
+  <p id="gpt"></p>
+  <h3>진행 코드 — 다른 기기로 옮기기</h3>
+  <p>다른 기기의 <b>설정 → 기록 옮기기와 지우기 → 코드로 불러오기</b>에 이 코드를 넣으면 이어서 할 수 있어요. 장 중간 위치는 옮겨지지 않아서, 그 장의 처음부터 이어집니다.</p>
+  <div id="gcode" aria-live="polite"></div>
+  <button class="big" id="gcopy" type="button">코드 복사</button>
+  <p class="gmsg" id="gcopymsg" aria-live="polite"></p>
+  <h3>코드로 불러오기</h3>
+  <p>다른 기기나 다른 쪽 링크에서 받은 코드를 넣으세요. 코드의 기록이 지금 기록에 더해집니다. 지금 기록은 지워지지 않습니다.</p>
+  <input id="gin" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: AB12-CD34-EF56" aria-label="진행 코드">
+  <button class="big alt" id="gload" type="button">이 코드로 불러오기</button>
+  <p class="gmsg" id="gloadmsg" aria-live="polite"></p>
+  <h3>기록 지우기</h3>
+  <p>여러 사람이 한 기기를 돌려 쓸 때, 다음 사람을 위해 기록을 모두 지울 수 있어요. 하던 기록과 따로 저장한 기록이 모두 지워집니다.</p>
+  <button class="big warn" id="gwipe" type="button">이 기기의 기록 모두 지우기</button>
+  <p class="gmsg" id="gwipemsg" aria-live="polite"></p>
+  <button class="big alt xclose" id="gsclose" type="button">닫기</button></div>`, 'gsave');
+
+function stats() {
+  const sv = G.save, ids = G.CH.flatMap(C => (C.looks || []).map(l => l.id));
+  const ms = G.BOOKS.map(b => G.masterOf(b.id));
+  return { done: G.CH.filter(C => sv.done.includes(C.id)).length, found: ids.filter(id => sv.found.includes(id)).length, looks: ids.length, best: Math.max(0, ...ms.map(m => m.best | 0)), passed: ms.filter(m => m.passed).length };
+}
+function refreshTitle() { if (G.renderTitle) G.renderTitle(); if (G.onTitle) G.onTitle(); }
+
+// ───────── 저장 칸 ─────────
+// 하던 기록(G.save)은 저절로 저장되고, 저장 칸에는 그때의 기록을 통째로 베껴 둔다.
+//   hand: '지금 저장하기'로 남긴 것. 이어하면 베껴서 쓰고 칸은 그대로 남는다
+//   auto: 새 게임을 시작하거나 다른 기록을 열 때 비켜 놓은 '하던 기록'. 이어하면 칸에서 꺼내 다시 하던 기록이 된다
+const SKEY = G.SAVE_KEY + '-slots', MAX = 20, copy = o => JSON.parse(JSON.stringify(o));
+const all = () => { try { const a = JSON.parse(localStorage.getItem(SKEY) || '[]'); return Array.isArray(a) ? a.filter(s => s && s.id && G.cleanSave(s.save)) : []; } catch (e) { return []; } };
+const put = a => { try { localStorage.setItem(SKEY, JSON.stringify(a)); return true; } catch (e) { return false; } };
+// 같은 기록인지: 마친 장·조각·지금 장면이 같으면 같은 것으로 본다 (서 있는 자리는 보지 않는다)
+const sig = s => { const p = s.pt; return JSON.stringify([s.done, s.found, s.last, p ? [p.id, p.step] : 0, s.bonus || [], s.runs || {}, s.master, s.masters]); };
+const FULL = `저장 칸 ${MAX}개가 모두 찼어요. 이어하기에서 필요 없는 기록을 지워 주세요.`, NOROOM = '이 기기의 저장 공간이 부족해서 저장하지 못했어요.';
+// 되돌려 주는 글이 있으면 저장하지 못한 까닭
+function store(kind) {
+  const a = all(); if (kind === 'auto' && (!G.hasProgress() || a.some(s => sig(G.cleanSave(s.save)) === sig(G.save)))) return '';
+  if (a.length >= MAX) return FULL;
+  a.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind, at: Date.now(), save: copy(G.save) }); return put(a) ? '' : NOROOM;
+}
+const where = s => { const p = s.pt, C = p && G.CH.find(x => x.id === p.id) || G.CH[Math.min(s.last, G.CH.length - 1)]; return { C, text: p && C.id === p.id ? `장면 ${p.step + 1}/${C.steps.length}` : '장의 처음부터' }; };
+const when = t => new Date(t).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+function openRec(s) {
+  if (s) {
+    const er = store('auto'); if (er) return msg('gslotmsg', er, false);
+    G.save = G.cleanSave(copy(s.save)); G.writeSave(); if (s.kind === 'auto') put(all().filter(x => x.id !== s.id));
+  }
+  gslot.hidden = true; G.resume();
+}
+function row(s, sv, at) {
+  const mkEl = (t, cl, x) => { const e = document.createElement(t); if (cl) e.className = cl; if (x) e.textContent = x; return e; };
+  const { C, text } = where(sv), d = mkEl('div', 'slot' + (s ? '' : ' now')), go = mkEl('button', 'go'), tx = mkEl('span'), f = G.illFile && G.illFile(C.id); let th = mkEl('span', 'th');
+  if (f) { th = mkEl('img', 'th'); th.alt = ''; th.onerror = () => th.replaceWith(mkEl('span', 'th')); th.src = f; }
+  tx.append(mkEl('small', 'kd', !s ? '하던 기록 · 저절로 저장됨' : s.kind === 'hand' ? '직접 저장한 기록' : '전에 하던 기록'), mkEl('b', '', `${G.chName(C)} ${C.title}`), mkEl('small', '', `${text} · 마친 이야기 ${G.CH.filter(x => sv.done.includes(x.id)).length}개`), mkEl('small', '', at ? when(at) : ''));
+  go.type = 'button'; go.append(th, tx); go.onclick = () => openRec(s); d.append(go);
+  if (s) { const x = mkEl('button', 'dl', '지우기'); x.type = 'button'; x.setAttribute('aria-label', `${G.chName(C)} ${C.title} 기록 지우기`); x.onclick = () => { if (!x.classList.contains('arm')) { x.classList.add('arm'); x.textContent = '정말 지우기'; x.setAttribute('aria-label', '정말 지우기'); return; } put(all().filter(y => y.id !== s.id)); drawSlots(); msg('gslotmsg', '지웠습니다.', true); }; d.append(x); }
+  return d;
+}
+function drawSlots() { const b = $('gslots'); b.textContent = ''; msg('gslotmsg', '', true); if (G.hasProgress()) b.append(row(null, G.save, G.save.pt && G.save.pt.at)); for (const s of all()) b.append(row(s, G.cleanSave(s.save), s.at)); if (!b.children.length) b.append(Object.assign(document.createElement('p'), { className: 'lead', textContent: '저장된 기록이 없어요.' })); }
+const closeSlots = () => { gslot.hidden = true; refreshTitle(); $('tcont').focus({ preventScroll: true }); };
+$('gslotx').onclick = closeSlots;
+G.slots = { count: () => all().length, open() { drawSlots(); gslot.hidden = false; gslot.querySelector('.panel').scrollTop = 0; const f = gslot.querySelector('.go') || $('gslotx'); f.focus({ preventScroll: true }); }, save: () => { if (!G.hasProgress() && !G.ch) return '아직 저장할 기록이 없어요.'; return store('hand'); } };
+// 메뉴와 설정의 '지금 저장하기'
+G.saveNow = id => { G.checkpoint(); const er = G.slots.save(); msg(id, er || `저장했습니다. 처음 화면의 '이어하기'에서 고를 수 있어요. (저장한 기록 ${all().length}개)`, !er); if (!er && G.sfx.chime) G.sfx.chime(); };
+$('msave').onclick = () => G.saveNow('msavemsg');
+new MutationObserver(() => { if (!$('menu').hidden) msg('msavemsg', '', true); }).observe($('menu'), { attributes: true, attributeFilter: ['hidden'] });
+
+// ───────── 새 게임 ─────────
+const first = () => { $('title').hidden = true; G.startChapter(0); };
+G.newStart = () => {
+  if (!G.hasProgress()) return first();
+  const { C, text } = where(G.save); $('gnewsum').textContent = `하던 기록: ${G.chName(C)} ${C.title} · ${text}`; msg('gnewmsg', '', true);
+  gnew.hidden = false; $('gnewgo').focus({ preventScroll: true });
+};
+const closeNew = () => { gnew.hidden = true; $('tstart').focus({ preventScroll: true }); };
+$('gnewno').onclick = closeNew;
+$('gnewgo').onclick = () => {
+  const er = store('auto'); if (er) return msg('gnewmsg', er, false);
+  G.save = G.freshSave(); G.writeSave(); refreshTitle(); gnew.hidden = true; first();
+};
+
+// ───────── 기록 옮기기와 지우기 (설정에서 연다) ─────────
+let wipeArm = 0;
+function renderSave() {
+  const st = stats(), info = G.pointInfo();
+  const box = $('gsum'); box.textContent = '';
+  [[`${st.done}/${G.CH.length}`, '완료한 장'], [`${st.found}/${st.looks}`, '말씀 조각'], [st.passed ? `🏅 ${st.passed}개` : st.best ? `${st.best}/20` : '—', st.passed ? '마스터 배지' : '마스터 도전 최고']].forEach(([v, l]) => {
+    const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = v; const s = document.createElement('span'); s.textContent = l; d.append(b, s); box.appendChild(d);
+  });
+  const LC = G.CH[Math.min(G.save.last, G.CH.length - 1)];
+  $('gpt').textContent = info ? `이어하기: ${G.chName(info.C)} ${info.C.title}, 장면 ${info.step + 1}/${info.steps}부터 (이 기기에서만)` : G.hasProgress() ? `이어하기: ${G.chName(LC)} ${LC.title} 처음부터` : '아직 저장된 기록이 없어요.';
+  $('gcode').textContent = encode(G.save);
+  ['gcopymsg', 'gloadmsg', 'gwipemsg'].forEach(id => { $(id).textContent = ''; $(id).className = 'gmsg'; });
+  wipeArm = 0; $('gwipe').textContent = '이 기기의 기록 모두 지우기';
+}
+function msg(id, text, ok) { const el = $(id); el.textContent = text; el.className = 'gmsg ' + (ok ? 'ok' : 'ng'); }
+function openSave() { renderSave(); $('gin').value = ''; gsave.hidden = false; gsave.querySelector('.panel').scrollTop = 0; $('gcopy').focus({ preventScroll: true }); }
+function closeSave() { gsave.hidden = true; refreshTitle(); $('tset').focus({ preventScroll: true }); }
+G.openSave = openSave;
+$('gsclose').onclick = closeSave;
+$('gcopy').onclick = async () => {
+  const code = $('gcode').textContent;
+  try { await navigator.clipboard.writeText(code); msg('gcopymsg', '복사했습니다. 메모나 메시지에 붙여 넣어 두세요.', true); }
+  catch (e) {
+    const r = document.createRange(); r.selectNodeContents($('gcode')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    msg('gcopymsg', '자동 복사가 막혀 있어요. 위 코드를 길게 눌러(또는 Ctrl+C) 직접 복사하거나 적어 두세요.', false);
+  }
+};
+const load = () => {
+  const r = decode($('gin').value);
+  if (!r) { msg('gloadmsg', '코드를 읽을 수 없어요. 글자를 다시 확인해 주세요.', false); return; }
+  G.save = merge(G.save, r.save);
+  G.writeSave(); renderSave(); refreshTitle();
+  const st = stats();
+  msg('gloadmsg', `불러왔습니다: 완료한 장 ${st.done}개, 말씀 조각 ${st.found}개${r.lookOk ? '' : ' (게임이 바뀌어 말씀 조각 기록은 옮기지 못했어요)'}. 닫고 '이어하기'를 누르세요.`, true);
+  $('gin').value = '';
+};
+$('gload').onclick = load;
+$('gin').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); load(); } });
+$('gwipe').onclick = () => {
+  if (!wipeArm) { wipeArm = 1; $('gwipe').textContent = '정말 지울까요? 한 번 더 누르면 지워집니다'; msg('gwipemsg', '지운 기록은 진행 코드가 없으면 되살릴 수 없어요.', false); return; }
+  G.save = G.freshSave(); G.writeSave(); put([]); renderSave(); refreshTitle();
+  msg('gwipemsg', '기록을 모두 지웠습니다.', true);
+};
+
+// Esc로 닫기 (게임 메뉴보다 먼저)
+window.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!gslot.hidden) { e.stopImmediatePropagation(); e.preventDefault(); closeSlots(); }
+  else if (!gsave.hidden) { e.stopImmediatePropagation(); e.preventDefault(); closeSave(); }
+  else if (!gnew.hidden) { e.stopImmediatePropagation(); e.preventDefault(); closeNew(); }
+}, true);
+
+refreshTitle();
+})();

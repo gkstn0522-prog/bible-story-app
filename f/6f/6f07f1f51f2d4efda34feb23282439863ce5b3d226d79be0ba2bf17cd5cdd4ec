@@ -1,0 +1,76 @@
+// 성경 66권 책장: 책등을 누르면 짧은 소개와 개역한글 한 구절, 이어지는 게임 장면이 나온다.
+// 자료는 js/shelfdata.js (tools/mk_shelf.py 가 tools/shelf_src.txt 와 본문에서 만든다): G.SHELF = [{ g: 묶음, b: [[책, 이름, 장 수, 소개, 장절, 구절, [장면…]], …] }]
+(() => {
+const G = window.G, $ = id => document.getElementById(id), S = G.SHELF; if (!S) return;
+const HUE = { 율법서: '#8a3a2a', 역사서: '#2f5d7a', 시가서: '#7a5a1e', 선지서: '#3d6a45', 복음서: '#8a2f4a', '교회의 시작': '#b0562a', 편지: '#4a4a86', 예언서: '#6a3f7a' };
+const css = document.createElement('style');
+css.textContent = `
+#g66 .panel{max-height:90vh;overflow:auto;width:min(860px,100%);padding-bottom:0}
+#g66 .lead{margin:0 0 6px;color:var(--muted);font-size:14px;word-break:keep-all}
+#g66 h3{margin:14px 0 0;font-family:"Gowun Batang",serif;font-size:17px;color:#5a3416}
+#g66 h3 small{font-size:13px;font-weight:400;color:var(--muted);margin-left:6px}
+#g66 .row{display:grid;grid-template-columns:repeat(auto-fill,42px);grid-auto-rows:172px;align-items:end;gap:0 4px;padding:0 8px;margin-top:4px;background:repeating-linear-gradient(#4a2f1a 0,#5b3b22 12px,#7a5232 150px,#4a2f1a 162px,#b98656 162px,#a9784a 169px,#5b3b22 172px);border-radius:10px 10px 4px 4px;overflow:hidden}
+#g66 .bk{position:relative;width:42px;margin-bottom:10px;height:var(--h,136px);padding:16px 0 10px;border:0;border-radius:5px 5px 0 0;background:linear-gradient(90deg,rgba(0,0,0,.32),rgba(255,255,255,.2) 22%,rgba(255,255,255,0) 50%,rgba(0,0,0,.28)),var(--c);color:#fff6dc;font-family:"Gowun Batang",serif;font-weight:700;font-size:15px;line-height:1;writing-mode:vertical-rl;text-orientation:upright;letter-spacing:-1px;display:flex;align-items:center;justify-content:center;transition:transform .15s}
+#g66 .bk.play::before,#g66 .bk.play::after{content:"";position:absolute;left:0;right:0;height:4px;background:#f5c451}
+#g66 .bk.play::before{top:9px}#g66 .bk.play::after{bottom:7px}
+#g66 .bk.all::before{height:9px;top:5px}
+#g66 .bk:hover,#g66 .bk:focus-visible{transform:translateY(-6px)}
+#g66 .in{font-size:16px;line-height:1.6;word-break:keep-all;margin:4px 0 12px}
+#g66 .vs{border-left:5px solid #c8a868;background:#fff6dc;border-radius:0 12px 12px 0;padding:12px 14px;font-family:"Gowun Batang",serif;font-size:18px;line-height:1.7;word-break:keep-all}
+#g66 .vs span{display:block;font-family:"Gowun Dodum",sans-serif;font-size:13px;color:var(--muted);margin-top:4px}
+#g66 .go{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-top:6px}
+#g66 .go button{min-height:48px;padding:6px 12px;text-align:left;border-radius:12px;border:2px solid #3a2418;background:#fff;color:var(--ink);font-size:15px;line-height:1.3;word-break:keep-all}
+#g66 .go button small{display:block;font-size:12px;color:var(--muted)}#g66 .go button.done{background:#fff0c8}
+#g66 .nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}#g66 .nav .big{margin:0;min-height:44px;font-size:15px}
+#g66 .tbt{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#g66 .tbt .big{width:auto;flex:1 1 180px;margin:0;min-height:46px;font-size:15px}
+#g66 .bn{margin-top:8px}#g66 .bn .bs{color:#5b4420}#g66 .where{margin:14px 0 0;color:var(--muted);font-size:13px;line-height:1.5;word-break:keep-all}
+@media (prefers-reduced-motion:reduce){#g66 .bk{transition:none}}
+`;
+document.head.appendChild(css);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const but = (c, x, f) => { const b = el('button', c, x); b.type = 'button'; b.onclick = f; return b; };
+const ov = el('div', 'ov xov'); ov.id = 'g66'; ov.hidden = true;
+const pn = el('div', 'panel'); pn.setAttribute('role', 'dialog'); pn.setAttribute('aria-label', '성경 66권 책장'); ov.appendChild(pn); $('title').parentNode.appendChild(ov);
+
+const ALL = S.flatMap(g => g.b.map(b => ({ id: b[0], name: b[1], ch: b[2], about: b[3], ref: b[4], verse: b[5], go: b[6], g: g.g })));
+// 이 책의 장면: '*' 책 전체, '@' 네 복음서처럼 장 표시에 이 책 이름이 있는 장면, 나머지는 이어지는 장면의 이름
+const own = b => b.go[0] === '*' || b.go[0] === '@';
+const scenes = b => b.go[0] === '*' ? G.CH.filter(C => (C.book || 'gen') === b.id) : b.go[0] === '@' ? G.CH.filter(C => C.book === 'life' && C.range.includes(b.name)) : b.go.map(id => G.CH.find(C => C.id === id)).filter(Boolean);
+const done = C => G.save.done.includes(C.id);
+let last = null;
+function shelf() {
+  pn.textContent = ''; pn.append(el('h2', '', '성경 66권 책장'), el('p', 'lead', '책등을 누르면 그 책의 소개와 한 구절이 펼쳐집니다. 금띠를 두른 책에는 직접 걸어 볼 이야기가 있습니다.'));
+  if (G.bonusOpen) { const [n, a] = G.bonusCount(), k = but('big bn', '', () => G.bonusOpen(k)); k.append(el('span', 'bt', '번외편 · 시와 편지'), el('span', 'bs', `이야기와 이어지는 두루마리 · 열린 것 ${n}/${a}`)); k.dataset.id = 'bonus'; pn.append(k, but('big alt bn', '모은 말씀 보기 (기록자의 두루마리)', () => G.openScroll())); }
+  S.forEach(g => {
+    const h = el('h3', '', g.g); h.append(el('small', '', `${g.b.length}권`)); const row = el('div', 'row'); pn.append(h, row);
+    ALL.filter(b => b.g === g.g).forEach(b => {
+      const s = own(b) ? scenes(b) : [], all = s.length && s.every(done), k = but('bk' + (s.length ? ' play' : '') + (all ? ' all' : ''), b.name, () => book(b));
+      k.style.setProperty('--c', HUE[g.g]); k.style.setProperty('--h', 128 + Math.min(26, Math.round(b.ch / 3)) + 'px'); k.setAttribute('aria-label', b.name + (all ? ', 장면을 모두 기록함' : s.length ? ', 걸어 볼 장면 있음' : '')); k.dataset.id = b.id; row.append(k);
+    });
+  });
+  if (window.PARTNOTE) pn.append(el('p', 'where', window.PARTNOTE));
+  pn.append(but('big xclose', '닫기', close)); const f = last && pn.querySelector(`[data-id="${last}"]`);
+  if (f) { f.scrollIntoView({ block: 'center' }); f.focus({ preventScroll: true }); } else { pn.scrollTop = 0; pn.lastChild.focus({ preventScroll: true }); }
+}
+function book(b) {
+  last = b.id; const i = ALL.indexOf(b), s = scenes(b); pn.textContent = '';
+  const v = el('div', 'vs', b.verse); v.append(el('span', '', b.ref)); const gl = el('div', 'gl');
+  pn.append(el('h2', '', b.name), el('p', 'lead', `${i < 39 ? '구약' : '신약'} · ${b.g} · ${b.ch}장`), el('p', 'in', b.about), v, gl); G.showGloss(gl, G.gloss ? G.gloss('V', b.verse, 3, true) : []);
+  if (s.length) {
+    pn.append(el('h3', '', own(b) ? '직접 걸어 볼 장면' : '이 책과 이어지는 장면')); const go = el('div', 'go'); pn.append(go);
+    s.forEach(C => { const k = but(done(C) ? 'done' : '', C.title, () => play(C)); k.append(el('small', '',  `${done(C) ? (G.times(C) > 1 ? `${G.times(C)}번 기록 · ` : '완료 · ') : ''}${C.range}`)); go.append(k); });
+    // 책 한눈에·마스터 도전 (js/booktools.js). 네 복음서는 '예수님의 생애' 것을 함께 쓴다
+    const bk = own(b) && G.BOOKS.find(x => x.id === (b.go[0] === '@' ? 'life' : b.id)); if (bk && G.bookTools) { const t = el('div', 'tbt'); G.bookTools(bk, t, ov); pn.append(t); }
+  } else if (b.go.length && window.PART) pn.append(el('p', 'lead', own(b) ? '이 책의 장면은 다른 쪽 링크에 담겨 있습니다.' : '이 책과 이어지는 장면은 다른 쪽 링크에 담겨 있습니다.'));
+  if (G.bonusFor) G.bonusFor(b.id, pn);
+  const nav = el('div', 'nav'), a = ALL[i - 1], z = ALL[i + 1]; if (a) nav.append(but('big alt', `앞 책: ${a.name}`, () => book(a))); if (z) nav.append(but('big alt', `다음 책: ${z.name}`, () => book(z)));
+  const bk = but('big xclose', '책장으로 돌아가기', shelf); pn.append(nav, bk); pn.scrollTop = 0; bk.focus({ preventScroll: true });
+}
+const play = C => { ov.hidden = true; last = null; $('title').hidden = true; G.startChapter(G.CH.indexOf(C)); };
+const close = () => { ov.hidden = true; last = null; if (G.renderTitle) G.renderTitle(); $('tshelf').focus({ preventScroll: true }); };
+const again = () => { if (ov.hidden) return; const y = pn.scrollTop; if (last && last !== 'bonus') book(ALL.find(x => x.id === last)); else shelf(); pn.scrollTop = y; }; // 번외편이나 마스터 도전을 닫으면 읽은 표시를 새로 그린다
+G.onBonusClose = again; G.onToolClose = again;
+G.openShelf = id => { ov.hidden = false; G.paused = true; const b = ALL.find(x => x.id === id); if (b) book(b); else shelf(); };
+$('tshelf').onclick = () => G.openShelf();
+window.addEventListener('keydown', e => { if (e.key !== 'Escape' || ov.hidden || $('gbn') && !$('gbn').hidden) return; if (!$('scroll').hidden) { e.stopImmediatePropagation(); $('sclose').click(); return; } e.stopImmediatePropagation(); e.preventDefault(); if (pn.querySelector('.row')) close(); else shelf(); }, true);
+})();

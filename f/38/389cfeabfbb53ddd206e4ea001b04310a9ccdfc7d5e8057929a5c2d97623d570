@@ -1,0 +1,208 @@
+// 책마다: "○○ n장 한눈에"(장별 요약)와 "○○ 마스터 도전"(20문제, 16문제 이상 배지)
+// 자료는 G.BOOKDATA[책 id] = { n, list:[{c,t,s,k}], cover:[[장 id, 처음 장, 끝 장]], q:[{c,q,o,a,why}], nav:[[장, 이름]], parts:[[처음, 끝, 문제 수]] }
+(() => {
+const G = window.G;
+const $ = id => document.getElementById(id);
+const DATA = () => G.BOOKDATA || {};
+const N = 20, PASS = 16;
+
+const css = document.createElement('style');
+css.textContent = `
+#g50 .panel,#gm .panel{max-height:90vh;overflow:auto;width:min(720px,100%);padding-bottom:0}
+#g50 .lead,#gm .lead{margin:0 0 8px;color:var(--muted);font-size:14px}
+#g50 ol{list-style:none;margin:0;padding:0}
+#g50 li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 10px;padding:10px 0;border-top:1px solid #e4d8c0}
+#g50 .gc{grid-row:1/3;align-self:start;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#efe3c4;border:2px solid #c8a868;font-family:"Gowun Batang",serif;font-weight:700;color:#5a3416;font-size:15px}
+#g50 li.seen .gc{background:var(--gold);border-color:#a07a1e}
+#g50 h3{margin:0;font-family:"Gowun Batang",serif;font-size:17px;color:#3a2418;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+#g50 h3 small{font-family:inherit;font-size:12px;font-weight:400;color:#1f7a72;background:#dff3ee;border-radius:8px;padding:1px 7px}
+#g50 p{margin:2px 0 0;font-size:15px;line-height:1.55;word-break:keep-all}
+#g50 .gk{font-size:13px;color:#8a5a00}
+#g50 .gnav{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+#g50 .gnav button{min-height:36px;padding:4px 10px;border-radius:10px;border:2px solid #c8a868;background:#fff;color:#5a3416;font-size:14px}
+.xclose{position:sticky;bottom:12px;margin-top:22px!important;margin-bottom:14px!important}
+.xclose{box-shadow:0 4px 0 rgba(58,36,24,.45),0 12px 0 14px var(--paper)!important}
+#gm .gmtop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--muted);margin-bottom:6px}
+#gm .gmbar{height:8px;border-radius:6px;background:#efe3c4;overflow:hidden;margin-bottom:12px}
+#gm .gmbar i{display:block;height:100%;background:var(--gold);transition:width .3s}
+#gm .gmq{font-size:18px;line-height:1.5;margin:0 0 12px;word-break:keep-all;font-weight:700}
+#gm .gmo{display:grid;gap:8px}
+#gm .gmfb{margin:12px 0 0;font-size:15px;line-height:1.55;min-height:1.5em;word-break:keep-all}
+#gm .gmfb b{color:var(--good)}
+#gm .gmfb b.no{color:var(--red)}
+#gm .gmres{text-align:center}
+#gm .gmscore{font-family:"Gowun Batang",serif;font-size:44px;font-weight:700;color:#5a3416;margin:6px 0}
+#gm .badge{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:linear-gradient(#ffe9a8,#f5c451);border:2px solid #a07a1e;font-weight:700;color:#3a2418;margin:6px 0}
+#gm ul{text-align:left;font-size:14px;line-height:1.55;padding-left:20px}
+.tbadge{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--gold);color:#3a2418;font-size:12px;font-weight:700;vertical-align:middle}
+#sbooks{display:grid;gap:0}
+@media (prefers-reduced-motion: reduce){#gm .gmbar i{transition:none}}
+`;
+document.head.appendChild(css);
+
+const host = $('title').parentNode;
+const mk = (html, id) => { const d = document.createElement('div'); d.id = id; d.className = 'ov xov'; d.hidden = true; d.innerHTML = html; host.appendChild(d); return d; };
+const g50 = mk(`<div class="panel" role="dialog" aria-labelledby="g50h"><h2 id="g50h"></h2>
+  <p class="lead" id="g50lead"></p>
+  <div class="gnav" id="g50nav"></div><ol id="g50list"></ol>
+  <button class="big xclose" id="g50close" type="button">닫기</button></div>`, 'g50');
+const gm = mk(`<div class="panel" role="dialog" aria-labelledby="gmh"><h2 id="gmh"></h2><div id="gmbody"></div></div>`, 'gm');
+
+const bookById = id => G.BOOKS.find(b => b.id === id);
+const btn = (text, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'big ' + (cls || ''); b.textContent = text; b.onclick = fn; return b; };
+function badge(b, id) {
+  const m = G.masterOf(id);
+  if (m.passed) { const s = document.createElement('span'); s.className = 'tbadge'; s.textContent = '🏅 마스터'; b.appendChild(s); }
+  else if (m.best) { const s = document.createElement('span'); s.className = 'tbadge'; s.style.background = '#efe3c4'; s.textContent = `최고 ${m.best}/${N}`; b.appendChild(s); }
+  return b;
+}
+
+const glance = (bk, D) => `${bk.name} ${D.n}${bk.free ? '장면' : '장'} 한눈에`; // free: 네 복음서처럼 여러 책을 엮은 책
+let back = null; // 닫을 때 다시 보여 줄 화면
+const open = (el, from) => { back = from && !from.hidden ? from : null; if (back) back.hidden = true; el.hidden = false; G.paused = true; const f = el.querySelector('button'); if (f) f.focus({ preventScroll: true }); el.querySelector('.panel').scrollTop = 0; };
+const close = el => {
+  el.hidden = true;
+  if (back) { back.hidden = false; const f = back.querySelector('button.big'); if (f) f.focus({ preventScroll: true }); back = null; }
+  else if (G.ch && $('title').hidden && $('menu').hidden && $('scroll').hidden && $('ending').hidden) G.paused = false;
+  if (!$('title').hidden && G.renderTitle) G.renderTitle();
+  if (G.onToolClose) G.onToolClose();
+};
+
+// ───────── n장 한눈에 ─────────
+function seenSet(D) {
+  const s = new Set();
+  for (const [id, a, b] of D.cover) if (G.save.done.includes(id)) for (let c = a; c <= b; c++) s.add(c);
+  return s;
+}
+function render50(id) {
+  const D = DATA()[id], bk = bookById(id), seen = seenSet(D), ol = $('g50list'), nav = $('g50nav');
+  ol.textContent = ''; nav.textContent = '';
+  D.list.forEach(g => {
+    const li = document.createElement('li'); li.id = 'g50-' + g.c; if (seen.has(g.c)) li.className = 'seen';
+    const n = document.createElement('span'); n.className = 'gc'; n.textContent = g.c;
+    const h = document.createElement('h3'); h.textContent = g.t;
+    if (seen.has(g.c)) { const sm = document.createElement('small'); sm.textContent = '기록함'; h.appendChild(sm); }
+    const p = document.createElement('p'); p.textContent = g.s;
+    const k = document.createElement('p'); k.className = 'gk'; k.textContent = `기억할 구절 · ${bk.free ? '' : bk.name + ' '}${g.k}`;
+    const wrap = document.createElement('div'); wrap.append(h, p, k);
+    li.append(n, wrap); ol.appendChild(li);
+  });
+  D.nav.forEach(([c, label]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+    b.onclick = () => { const el = $('g50-' + c); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+    nav.appendChild(b);
+  });
+  $('g50h').textContent = `${glance(bk, D)} · 기록 ${seen.size}/${D.n}`;
+  $('g50lead').textContent = bk.free ? '장면마다의 줄거리와 기억할 구절입니다. 금색 번호는 게임에서 이미 기록한 장면입니다. 성경을 펴서 함께 읽어 보세요.' : '각 장의 줄거리와 기억할 구절입니다. 금색 번호는 게임에서 이미 기록한 장입니다. 성경을 펴서 함께 읽어 보세요.';
+}
+const open50 = (id, from) => { render50(id); open(g50, from); };
+$('g50close').onclick = () => close(g50);
+
+// ───────── 마스터 도전 ─────────
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function pick(D) {
+  // 책의 앞뒤가 고루 나오도록 여러 부분에서 나누어 뽑는다
+  const used = new Set(), out = [];
+  for (const [a, b, n] of D.parts) {
+    const pool = shuffle(D.q.filter(q => q.c >= a && q.c <= b && !used.has(q)));
+    for (const q of pool.slice(0, n)) { used.add(q); out.push(q); }
+  }
+  return out.sort((x, y) => x.c - y.c);
+}
+let run = null;
+function startMaster(id, from) {
+  run = { id, qs: pick(DATA()[id]), i: 0, ok: 0, miss: [] };
+  $('gmh').textContent = `${bookById(id).name} 마스터 도전`;
+  open(gm, from);
+  showQ();
+}
+function showQ() {
+  const r = run, q = r.qs[r.i], body = $('gmbody'), bk = bookById(r.id);
+  body.textContent = '';
+  const top = document.createElement('div'); top.className = 'gmtop';
+  const t1 = document.createElement('span'); t1.textContent = `${r.i + 1} / ${N} · ${bk.name}${bk.free ? '' : ` ${q.c}장`}`;
+  const t2 = document.createElement('span'); t2.textContent = `맞힌 문제 ${r.ok}`;
+  top.append(t1, t2);
+  const bar = document.createElement('div'); bar.className = 'gmbar'; const bi = document.createElement('i'); bi.style.width = (r.i / N * 100) + '%'; bar.appendChild(bi);
+  const qt = document.createElement('p'); qt.className = 'gmq'; qt.textContent = q.q;
+  const os = document.createElement('div'); os.className = 'gmo';
+  const fb = document.createElement('p'); fb.className = 'gmfb'; fb.setAttribute('aria-live', 'polite');
+  const nx = btn(r.i + 1 < N ? '다음 문제' : '결과 보기', '', () => { r.i++; if (r.i < N) showQ(); else showResult(); }); nx.hidden = true;
+  const order = shuffle(q.o.map((_, i) => i));
+  order.forEach(i => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.textContent = q.o[i];
+    b.onclick = () => {
+      os.querySelectorAll('button').forEach(x => { x.disabled = true; });
+      const right = i === q.a;
+      if (right) { r.ok++; b.classList.add('yes'); G.sfx && G.sfx.good && G.sfx.good(); }
+      else { b.classList.add('no'); r.miss.push(q); os.children[order.indexOf(q.a)].classList.add('yes'); G.sfx && G.sfx.bad && G.sfx.bad(); }
+      fb.textContent = '';
+      const tag = document.createElement('b'); if (!right) tag.className = 'no'; tag.textContent = right ? '맞았어요! ' : '아쉬워요. ';
+      fb.append(tag, document.createTextNode(q.why));
+      t2.textContent = `맞힌 문제 ${r.ok}`;
+      nx.hidden = false; nx.focus({ preventScroll: true });
+    };
+    os.appendChild(b);
+  });
+  const quit = btn('그만하기', 'alt xclose', () => { run = null; close(gm); });
+  body.append(top, bar, qt, os, fb, nx, quit);
+  const f = os.querySelector('button'); if (f) f.focus({ preventScroll: true });
+  gm.querySelector('.panel').scrollTop = 0;
+}
+function showResult() {
+  const r = run, pass = r.ok >= PASS, body = $('gmbody'), bk = bookById(r.id);
+  const m = G.masterOf(r.id);
+  const first = pass && !m.passed;
+  m.best = Math.max(m.best | 0, r.ok); if (pass) m.passed = true;
+  G.writeSave();
+  body.textContent = '';
+  const box = document.createElement('div'); box.className = 'gmres';
+  const sc = document.createElement('div'); sc.className = 'gmscore'; sc.textContent = `${r.ok} / ${N}`;
+  const msg = document.createElement('p');
+  msg.textContent = pass ? (first ? `축하합니다! "${bk.name} 마스터" 배지를 얻었습니다.` : `훌륭해요! 다시 한 번 ${bk.name} 마스터다운 실력을 보여 주었어요.`)
+    : `${PASS}문제 이상 맞히면 "${bk.name} 마스터" 배지를 얻습니다. "${glance(bk, DATA()[r.id])}"를 읽고 다시 도전해 보세요.`;
+  box.append(sc);
+  if (pass) { const bd = document.createElement('div'); bd.className = 'badge'; bd.textContent = `🏅 ${bk.name} 마스터`; box.appendChild(bd); }
+  box.appendChild(msg);
+  const best = document.createElement('p'); best.style.cssText = 'font-size:14px;color:var(--muted);margin:0'; best.textContent = `최고 기록 ${m.best} / ${N}`;
+  box.appendChild(best);
+  body.appendChild(box);
+  if (r.miss.length) {
+    const h = document.createElement('h3'); h.style.cssText = 'font-family:"Gowun Batang",serif;margin:14px 0 4px;font-size:17px'; h.textContent = '다시 읽어 볼 말씀';
+    const ul = document.createElement('ul');
+    r.miss.forEach(q => { const li = document.createElement('li'); li.textContent = `${q.q} → ${q.o[q.a]}. ${q.why}`; ul.appendChild(li); });
+    body.append(h, ul);
+  }
+  const again = btn('다시 도전하기', '', () => { run = { id: r.id, qs: pick(DATA()[r.id]), i: 0, ok: 0, miss: [] }; showQ(); });
+  const to50 = btn(glance(bk, DATA()[r.id]), 'alt', () => { gm.hidden = true; render50(r.id); g50.hidden = false; $('g50close').focus({ preventScroll: true }); });
+  const cl = btn('닫기', 'alt xclose', () => { run = null; close(gm); });
+  body.append(again, to50, cl);
+  again.focus({ preventScroll: true });
+  if (pass && G.sfx && G.sfx.holy) G.sfx.holy();
+}
+
+// ───────── 버튼 자리 ─────────
+// 66권 책장의 책 소개 아래 (js/shelf.js 가 부른다)
+G.bookTools = (bk, el, from) => {
+  const D = DATA()[bk.id]; if (!D) return;
+  el.append(btn(glance(bk, D), 'alt', () => open50(bk.id, from)), badge(btn(`${bk.name} 마스터 도전`, 'alt', () => startMaster(bk.id, from)), bk.id));
+};
+// 두루마리 아래
+const sb = document.createElement('div'); sb.id = 'sbooks';
+$('sclose').before(sb);
+const scrollBtns = () => { sb.textContent = ''; for (const bk of G.BOOKS) { const D = DATA()[bk.id]; if (D) sb.appendChild(btn(glance(bk, D), 'alt', () => open50(bk.id, $('scroll')))); } };
+new MutationObserver(() => { if (!$('scroll').hidden) scrollBtns(); }).observe($('scroll'), { attributes: true, attributeFilter: ['hidden'] });
+// 책 마무리 화면
+const eb = btn('', '', () => { if (G.endBook) startMaster(G.endBook.id, $('ending')); }); eb.id = 'emaster';
+$('ehome').before(eb); $('ehome').classList.add('alt');
+G.onEnding = bk => { const D = DATA()[bk.id]; eb.hidden = !D; eb.textContent = `${bk.name} 마스터 도전하기`; };
+
+// Esc로 닫기 (게임 메뉴보다 먼저)
+window.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!gm.hidden) { e.stopImmediatePropagation(); e.preventDefault(); run = null; close(gm); }
+  else if (!g50.hidden) { e.stopImmediatePropagation(); e.preventDefault(); close(g50); }
+}, true);
+// 테스트·다른 화면에서 쓰도록
+G.open50 = open50; G.startMaster = startMaster;
+})();

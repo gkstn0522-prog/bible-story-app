@@ -1,0 +1,821 @@
+// 여호수아: 말씀의 증인 — 3장 여리고 성이 무너지다 (6장), 4장 아간의 죄와 아이 성 (7–8장)
+(() => {
+const A = window.ART, G = window.G;
+const { P_: P, AN, OB, TR, wander, idle, setLook, vis } = G;
+const lines = (...l) => G.say(...l);
+const { SK, SK2, SKC } = G.JOS;
+
+Object.assign(G.CAST, {
+  J2_SPY: { name: '정탐한 젊은이', look: { robe: '#7a6a4a', hair: '#2a1a10', skin: SK } }, // 6:23
+  J2_RFA: { name: '라합의 아버지', look: { robe: '#7a4a3a', head: '#c8b080', beard: '#d8d0c0', skin: SKC } },
+  J2_RMO: { name: '라합의 어머니', look: { female: true, robe: '#8a5a4a', head: '#d8c8a8', skin: SKC } },
+  J2_RBR: { name: '라합의 형제', look: { robe: '#6a5a3a', hair: '#1a120c', beard: '#1a120c', skin: SKC } },
+  J2_KID: { name: '아이', look: { age: 'child', robe: '#c8a04a', hair: '#2a1a10', skin: SK2 } },
+  J2_SOJ: { name: '거류민', look: { robe: '#4a6a6a', head: '#b8a880', beard: '#1a120c', skin: SKC } }, // 8:35
+  J2_AIKING: { name: '아이 왕', look: { robe: '#5a2a3a', trim: '#e8b830', head: '#e8b830', beard: '#1a120c', skin: SKC, chain: true } },
+  J2_AIMAN: { name: '아이 사람', look: { robe: '#7a3a2a', head: '#4a3a2a', band: '#b03a2a', beard: '#1a120c', skin: SKC } },
+  J2_JOSHS: { name: '여호수아', look: Object.assign({}, G.CAST.JOSH.look, { staff: false, scroll: true }) } // 율법책을 든 여호수아 (8:34)
+});
+
+// ───────── 그림 (j2 접두어) ─────────
+const pers = (c, cast, x, y, d, ph, t) => { c.save(); c.translate(x, y); A.person(c, Object.assign({}, G.look(cast), { dir: d, walk: ph ? ph + x * .05 : 0 }), t); c.restore(); };
+// 양각 나팔 (6:4)
+const horn = (c, d, blow, t) => {
+  c.save(); c.scale(d, 1);
+  c.beginPath(); c.moveTo(6, -23); c.quadraticCurveTo(15, -20, 21, -34); c.lineCap = 'round';
+  c.strokeStyle = A.INK; c.lineWidth = 5.4; c.stroke(); c.strokeStyle = '#ead9b0'; c.lineWidth = 3.4; c.stroke();
+  if (blow) for (let i = 0; i < 2; i++) { const k = (t * 1.6 + i * .5) % 1; c.strokeStyle = `rgba(255,244,200,${.75 * (1 - k)})`; c.lineWidth = 1.3; c.beginPath(); c.arc(22, -36, 4 + k * 9, -2, -.3); c.stroke(); }
+  c.restore();
+};
+const spear = (c, d) => { A.line(c, d * 10, -42, d * 10, 0, A.INK, 2.4); A.line(c, d * 10, -42, d * 10, 0, '#8a5a30', 1.2); A.poly(c, [d * 10 - 2.4, -42, d * 10, -50, d * 10 + 2.4, -42], '#b8b8b0', A.INK, .8); };
+// 채에 꿰어 멘 언약궤. 길을 갈 때에는 덮개로 덮었다 (민 4:5–6)
+const arkBox = (c, t) => {
+  if (G.arkPic && G.arkPic(c, t)) return;
+  A.glow(c, 0, -36, 34, '255,226,150', .3 + .06 * Math.sin(t * 2));
+  A.line(c, -38, -22, 38, -22, A.INK, 3.8); A.line(c, -38, -22, 38, -22, '#d9a428', 2.2);
+  A.rrect(c, -16, -44, 32, 21, [5, 5, 1, 1], '#2f4f9a', A.INK, 1.2);
+  A.rect(c, -16, -27, 32, 3.2, '#e8b830', A.INK, .8); A.rect(c, 7, -43, 8, 16, 'rgba(0,0,30,.14)');
+};
+const arkParty = (c, d, ph, t) => { pers(c, 'PRIESTJ', -27, 0, d, ph, t); pers(c, 'PRIESTJ', 27, 0, d, ph, t); arkBox(c, t); };
+A.j2Ark = (c, o, t) => arkParty(c, o.dir || 1, o.walk || 0, t);
+// 여리고를 도는 행렬: 무장한 자들 → 양각 나팔 든 제사장 일곱 → 언약궤 → 후군 (6:9)
+const MARCH = (() => {
+  const m = [[178, -8, 'S'], [198, 10, 'S'], [158, 12, 'S'], [-58, 0, 'A'], [-132, -8, 'S'], [-154, 10, 'S'], [-176, -6, 'S']];
+  for (let i = 0; i < 7; i++) m.push([116 - i * 18, i % 2 ? 11 : -9, 'H']);
+  return m.sort((a, b) => a[1] - b[1]);
+})();
+A.j2March = (c, o, t) => {
+  const d = o.dir || 1, ph = o.walk || 0;
+  for (const [dx, dy, k] of MARCH) {
+    c.save(); c.translate(dx * d, dy);
+    if (k === 'A') arkParty(c, d, ph ? ph + dx * .05 : 0, t);
+    else { pers(c, k === 'H' ? 'PRIESTJ' : 'SOLDI', 0, 0, d, ph ? ph + dx * .05 : 0, t); if (k === 'H') horn(c, d, o.blow, t); else spear(c, d); }
+    c.restore();
+  }
+};
+// 양각 나팔 일곱 (말씀 조각)
+A.j2Horns = (c, o) => {
+  A.ell(c, 0, 0, 30, 6, 'rgba(30,15,5,.2)'); A.rrect(c, -28, -7, 56, 9, 3, '#8a3a4a', A.INK, 1);
+  for (let i = 0; i < 7; i++) { const x = -22 + i * 7.3; c.beginPath(); c.moveTo(x - 2, -6); c.quadraticCurveTo(x + 3, -8, x + 4, -19); c.lineCap = 'round'; c.strokeStyle = A.INK; c.lineWidth = 4.4; c.stroke(); c.strokeStyle = '#ead9b0'; c.lineWidth = 2.8; c.stroke(); }
+};
+// 여호와의 곳간에 들인 은금과 동철 기구 (6:19, 24)
+A.j2Chest = (c, o, t) => {
+  A.ell(c, 0, 0, 26, 6, 'rgba(30,15,5,.22)');
+  A.rrect(c, -20, -18, 40, 18, 3, '#8a5a30', A.INK, 1.2); A.rect(c, -20, -12, 40, 2.4, '#e8b830', A.INK, .6);
+  for (const [x, y, col] of [[-12, -21, '#e8c040'], [-4, -23, '#d0d4d8'], [5, -22, '#c8862a'], [12, -20, '#e8c040'], [0, -27, '#d0d4d8']]) A.ell(c, x, y, 4.6, 3.4, col, A.INK, .8);
+  A.glow(c, 0, -22, 18, '255,226,150', .25);
+};
+// 무너진 돌 (성벽 조각)
+const stones = (c, x, y, n, seed, w) => {
+  const r = A.rng(seed);
+  for (let i = 0; i < n; i++) { const sx = x + r() * w, sy = y - r() * 34 * (1 - Math.abs(i / n - .5) * 1.4) - r() * 6, s = 8 + r() * 11; A.rrect(c, sx - s / 2, sy - s * .7, s, s * .7, 2.2, ['#c8aa78', '#b89868', '#d4b888', '#a88a5c'][i % 4], 'rgba(60,40,20,.75)', .9); }
+};
+// 성벽. kOf(x): 그 칸이 무너진 정도(0–1)
+const drawWall = (c, v, x0, x1, WT, WB, kOf, seed) => {
+  for (let x = x0; x < x1; x += 60) {
+    if (x + 70 < v.x || x - 10 > v.x + v.w) continue;
+    const k = kOf(x), h = (WB - WT) * (1 - k), w = Math.min(60, x1 - x);
+    if (h > 3) {
+      const top = WB - h;
+      if (c.pen) c.mat = 'ashlar'; c.fillStyle = '#c9ab7c'; c.fillRect(x, top, w + .6, h); if (c.pen) c.mat = null;
+      c.fillStyle = 'rgba(90,60,30,.16)'; c.fillRect(x, WB - Math.min(h, 34), w + .6, Math.min(h, 34));
+      c.strokeStyle = 'rgba(80,55,30,.42)'; c.lineWidth = 1; c.beginPath();
+      for (let yy = WB - 17, r = 0; yy > top + 4; yy -= 17, r++) { c.moveTo(x, yy); c.lineTo(x + w, yy); c.moveTo(x + (r % 2 ? 18 : 42), yy); c.lineTo(x + (r % 2 ? 18 : 42), yy + 17); }
+      c.stroke();
+      if (k <= 0) { for (const bx of [4, 34]) { c.fillStyle = '#c9ab7c'; c.fillRect(x + bx, top - 12, 22, 12.5); c.strokeStyle = A.INK; c.lineWidth = 1.2; c.strokeRect(x + bx, top - 12, 22, 12); } c.strokeStyle = A.INK; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x, top); c.lineTo(x + w, top); c.stroke(); }
+      else { c.strokeStyle = A.INK; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x, top + 4); c.lineTo(x + 14, top); c.lineTo(x + 30, top + 6); c.lineTo(x + 46, top + 1); c.lineTo(x + w, top + 5); c.stroke(); }
+    }
+    if (k > .05) stones(c, x - 6, WB + 8, Math.round(4 + k * 14), seed + x, w + 12);
+  }
+  c.strokeStyle = 'rgba(40,25,10,.5)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(Math.max(x0, v.x - 4), WB); c.lineTo(Math.min(x1, v.x + v.w + 4), WB); c.stroke();
+};
+const gateDoor = (c, gx, WB, open, a) => {
+  c.save(); c.globalAlpha *= a;
+  A.rrect(c, gx - 40, WB - 96, 80, 96, [38, 38, 0, 0], '#5a4632', A.INK, 1.6);
+  if (open) A.rrect(c, gx - 33, WB - 89, 66, 89, [32, 32, 0, 0], '#1e140e', A.INK, 1);
+  else {
+    A.rrect(c, gx - 33, WB - 89, 66, 89, [32, 32, 0, 0], '#7a5230', A.INK, 1.2);
+    A.line(c, gx, WB - 89, gx, WB, A.INK, 1.4);
+    for (const yy of [WB - 62, WB - 26]) A.rect(c, gx - 33, yy, 66, 6, '#3a2a1c', A.INK, .8);
+    A.rect(c, gx - 22, WB - 46, 44, 7, '#2a1c12', A.INK, .9); // 빗장
+  }
+  c.restore();
+};
+const smokeCol = (c, x, y, a, t, ph) => { for (let i = 0; i < 5; i++) { const p = ((t * .16 + i / 5 + ph) % 1); A.circ(c, x + Math.sin(t * .7 + i * 2 + ph * 9) * 10 + p * 26, y - p * 120, 10 + p * 22, `rgba(120,116,112,${.34 * a * (1 - p)})`); } };
+const banner = (c, v, s) => {
+  c.save(); c.font = '700 13px sans-serif'; const w = c.measureText(s).width + 26, x = v.x + v.w / 2, y = v.y + (v.w < 450 ? 164 : Math.min(92, v.h * .22));
+  A.rrect(c, x - w / 2, y - 12, w, 24, 12, 'rgba(58,36,24,.86)', '#e8c878', 1.2);
+  c.fillStyle = '#fff2c8'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, x, y + .5); c.restore();
+};
+// 아간이 감춘 것: 시날 산 외투, 은 이백 세겔, 오십 세겔 금덩이 (7:21)
+A.j2Goods = (c, o, t) => {
+  A.ell(c, 0, 0, 24, 5, 'rgba(30,15,5,.22)');
+  c.beginPath(); c.moveTo(-22, -2); c.quadraticCurveTo(-20, -15, -8, -14); c.quadraticCurveTo(2, -17, 6, -8); c.quadraticCurveTo(8, -3, 4, -1); c.closePath(); c.fillStyle = '#8a2a5a'; c.fill(); c.strokeStyle = A.INK; c.lineWidth = 1.1; c.stroke();
+  A.line(c, -18, -7, 2, -8, '#e8b830', 1.4); A.line(c, -19, -3.5, 4, -4, '#3a6a9a', 1.2);
+  for (const [x, y] of [[9, -3], [15, -3], [12, -7], [19, -4]]) A.ell(c, x, y, 3.4, 2, '#d4d8dc', A.INK, .7);
+  A.rrect(c, 8, -14, 12, 5, 1.5, '#e8c040', A.INK, .9);
+  A.glow(c, 6, -8, 16, '255,226,150', .2 + .06 * Math.sin(t * 3));
+};
+// 돌무더기 (7:26; 8:28–29)
+A.j2Heap = (c, o) => {
+  const s = o.size || 1; c.save(); c.scale(s, s);
+  A.ell(c, 0, 0, 44, 8, 'rgba(30,15,5,.24)');
+  const r = A.rng(o.seed || 7);
+  for (let row = 0; row < 4; row++) for (let i = 0; i < 7 - row * 2; i++) { const w = 11 + r() * 5, x = -38 + row * 11 + i * 11.5 + r() * 3, y = -row * 8.5; A.rrect(c, x, y - 9, w, 9.6, 3.4, ['#a39886', '#8f8676', '#b3a994', '#9a8c74'][(i + row) % 4], A.INK, 1); }
+  c.restore();
+};
+// 쇠 연장으로 다듬지 않은 새 돌로 쌓은 제단 (8:31)
+A.j2Altar = (c, o, t) => {
+  A.ell(c, 0, 0, 40, 8, 'rgba(30,15,5,.24)');
+  const r = A.rng(831);
+  for (let row = 0; row < 3; row++) for (let i = 0; i < 5 - (row === 2 ? 1 : 0); i++) { const w = 13 + r() * 5, h = 10 + r() * 3, x = -34 + i * 14.5 + (row % 2 ? 6 : 0) + r() * 2, y = -row * 10; c.beginPath(); c.ellipse(x + w / 2, y - h / 2, w / 2 + 1, h / 2 + .6, (r() - .5) * .3, 0, A.TAU); c.fillStyle = ['#a39886', '#8f8676', '#b3a994', '#9c907c'][(i + row) % 4]; c.fill(); c.strokeStyle = A.INK; c.lineWidth = 1; c.stroke(); }
+  for (let i = 0; i < 3; i++) A.rrect(c, -20 + i * 3, -36 - i * 2.6, 40 - i * 6, 3, 1, '#8a5a30', A.INK, .7);
+  if (o.fire) {
+    A.glow(c, 0, -46, 46, '255,170,60', .45);
+    for (let i = 0; i < 6; i++) { const fx = -13 + i * 5.2, h = 13 + Math.sin(t * 9 + i * 1.7) * 4 + (i === 2 || i === 3 ? 7 : 0); c.beginPath(); c.moveTo(fx - 4, -40); c.quadraticCurveTo(fx - 3.4, -40 - h * .6, fx, -40 - h); c.quadraticCurveTo(fx + 3.4, -40 - h * .6, fx + 4, -40); c.closePath(); c.fillStyle = i % 2 ? '#f6b23a' : '#ef6a2a'; c.fill(); }
+    for (let i = 0; i < 3; i++) { const p = ((t * .35 + i / 3) % 1); A.circ(c, Math.sin(t + i * 2) * 5, -58 - p * 60, 5 + p * 10, `rgba(205,205,205,${.34 * (1 - p)})`); }
+  }
+};
+// 단창 (8:18)
+A.j2Spear = (c, o, t) => {
+  c.save(); c.rotate(.5); A.glow(c, 0, -62, 16, '255,236,170', .4 + .1 * Math.sin(t * 4));
+  A.line(c, 0, -14, 0, -60, A.INK, 2.8); A.line(c, 0, -14, 0, -60, '#8a5a30', 1.5); A.poly(c, [-3, -60, 0, -71, 3, -60], '#c8c8c0', A.INK, .9); c.restore();
+};
+// 말씀 그림: 지파 → 족속 → 가족 → 사람으로 뽑힘 (7:16–18). o.k: 드러난 단계(0–4)
+const LOTR = [['지파대로', 12, 3, '유다 지파'], ['족속대로', 5, 2, '세라 족속'], ['가족대로', 4, 1, '삽디'], ['남자들', 4, 2, '아간']];
+A.j2Lot = (c, o, t) => {
+  const k = o.k || 0;
+  A.ell(c, 0, 0, 120, 8, 'rgba(30,15,5,.22)');
+  for (const x of [-118, 114]) A.rect(c, x, -20, 5, 20, '#8a5a30', A.INK, .8);
+  A.rrect(c, -140, -158, 280, 142, 5, '#8a5a30', A.INK, 1.5); A.rect(c, -135, -153, 270, 132, '#f4ead2', A.INK, .8);
+  c.save(); c.textBaseline = 'middle';
+  LOTR.forEach(([name, n, pick, label], r) => {
+    const y = -137 + r * 32, on = k > r, cur = k > r - 1;
+    c.globalAlpha = cur ? 1 : .28;
+    c.font = '700 9.5px sans-serif'; c.textAlign = 'left'; c.fillStyle = '#5a3a20'; c.fillText(name, -128, y);
+    const x0 = -80, gap = n > 6 ? 11.5 : 15;
+    for (let i = 0; i < n; i++) { const hit = on && i === pick; A.circ(c, x0 + i * gap, y, hit ? 5 : 3.6, hit ? '#c8402a' : (on ? '#d8cdb4' : '#9a8a6a'), A.INK, .8); }
+    if (on) {
+      const lx = x0 + n * gap + 4; c.font = '700 10.5px sans-serif'; const w = c.measureText(label).width + 10;
+      const px = Math.min(lx, 128 - w); A.rrect(c, px, y - 8, w, 16, 5, '#fff2c8', '#c8402a', 1.1); c.fillStyle = '#8a2a1a'; c.fillText(label, px + 5, y + .5);
+      if (r < 3) A.line(c, x0 + pick * gap, y + 6, x0 + pick * gap, y + 14, '#c8402a', 1.2);
+    }
+  });
+  c.restore();
+};
+
+const walkAll = (list, sp) => Promise.all(list.map(([id, pts], i) => G.wait(i * 110).then(() => G.path(id, pts, sp || 80))));
+const bow = (id, on) => { const e = G.get(id); if (e) e.o.bow = !!on; };
+const place = (id, x, y, dir) => { const e = G.get(id); if (!e) return; e.x = x; e.y = y; e.mv = null; e.follow = null; e.wander = null; e.vis = true; e.alpha = 1; e.pop = 1; e.o.walk = 0; if (dir) { e.dir = dir; if (e.kind !== 'p') e.o.dir = dir; } };
+const gone = id => { const e = G.get(id); if (e) { e.mv = null; e.vis = false; e.alpha = 1; } };
+const LAND = { sky: ['#a8cce0', '#f2e2b8'], ground: '#cdb682', tuft: 'rgba(90,110,50,.42)', flowers: 0 };
+
+// ════════════════════════ 3장 여리고 성이 무너지다 ════════════════════════
+const JW = 2400, JH = 620, JHZ = 200;
+const WX = 520, WT = 236, WB = 372, GX = 1180, RX = 1840; // 성벽 서쪽 모퉁이, 성벽 위·아래, 성문, 라합의 집
+const LANE = 446, CAMPX = 330;
+const DAYN = ['', '첫째', '둘째', '셋째', '넷째', '다섯째', '여섯째', '일곱째'];
+const jerK = S => x => { const f = S.fall || 0; if (x >= RX - 100 && x < RX + 80) return 0; return Math.max(0, Math.min(1, f * 1.7 - ((x * 7) % 100) / 100 * .7)); };
+const RFAM = [['rahab', 'RAHAB'], ['rfa', 'J2_RFA'], ['rmo', 'J2_RMO'], ['rbr', 'J2_RBR']];
+
+const C3 = {
+  id: 'jericho', book: 'jos', num: '3장', title: '여리고 성이 무너지다', range: '여호수아 6장',
+  summary: '요단을 건넌 이스라엘 앞에 첫 성 여리고가 서 있다. 성벽은 높고 성문은 굳게 닫혔다. 성벽 위의 한 창문에는 붉은 줄이 매여 있다.',
+  state: { day: 0, lap: 0, fall: 0, fell: 0, smoke: 0, night: 0, cord: 0, store: 0, saved: 0 },
+  start: { map: 'jer', x: 150, y: 480 },
+  maps: {
+    jer: (() => {
+      const sc = G.scene(Object.assign({ w: JW, h: JH, hz: JHZ, seed: 6061, tufts: 120, pebbles: 200,
+        clouds: [[300, 70, .9], [1300, 60, 1], [2100, 80, .8]], sunX: 2100, moonX: 300,
+        hills: [[2, 40, '#c2b088', 6062, 100], [12, 24, '#b8a276', 6063, 70]],
+        paint(c, S, v, t) {
+          c.fillStyle = 'rgba(170,130,80,.2)'; c.beginPath(); c.ellipse(250, 500, 300, 150, 0, 0, A.TAU); c.fill();
+          c.fillStyle = 'rgba(150,115,70,.22)'; c.fillRect(380, LANE - 30, JW, 74); // 성 둘레의 길
+        },
+        paint2(c, S, v, t) {
+          const kOf = jerK(S), f = S.fall || 0;
+          // 불탄 성 (6:24) — 무너진 성벽 너머의 연기
+          if (S.smoke > 0) for (const [x, ph] of [[820, 0], [1120, .3], [1460, .6], [2140, .2]]) smokeCol(c, x, WB - 16, S.smoke, t, ph);
+          // 성벽 위에 있는 라합의 집 (2:15)
+          A.rect(c, RX - 70, WT - 30, 132, 32, '#d2b68a', A.INK, 1.3); A.rect(c, RX - 74, WT - 35, 140, 6, '#b89868', A.INK, 1.1);
+          A.rect(c, RX + 28, WT - 22, 14, 14, '#3a2418', A.INK, 1);
+          // 모퉁이 망대
+          const kc = kOf(WX);
+          if (kc < 1) { c.save(); c.globalAlpha = 1 - kc; A.rect(c, WX - 16, WT - 20, 80, WB - WT + 20, '#bfa172', A.INK, 1.3); for (const bx of [-16, 12, 40]) A.rect(c, WX + bx, WT - 31, 20, 11, '#bfa172', A.INK, 1.1); A.rect(c, WX + 16, WT + 20, 10, 22, '#3a2418', A.INK, 1); c.restore(); }
+          drawWall(c, v, WX + 60, JW, WT, WB, kOf, 600);
+          if (kc > 0) stones(c, WX - 20, WB + 8, Math.round(4 + kc * 9), 599, 84);
+          const kg = kOf(GX);
+          if (kg < 1) gateDoor(c, GX, WB, false, 1 - kg);
+          // 창문과 붉은 줄 (2:18, 21)
+          A.rect(c, RX - 10, WT + 22, 20, 26, '#2a1a12', A.INK, 1.3); A.rect(c, RX - 13, WT + 47, 26, 4, '#b89868', A.INK, 1);
+          if (S.cord > 0) A.glow(c, RX, WT + 78, 40, '255,90,70', .3 * S.cord + .06 * Math.sin(t * 4));
+          c.beginPath(); c.moveTo(RX - 3, WT + 46); c.quadraticCurveTo(RX - 5 + Math.sin(t * 1.4) * 2.4, WT + 82, RX - 2 + Math.sin(t * 1.4 + 1) * 4, WT + 112);
+          c.strokeStyle = '#5a0c10'; c.lineWidth = 4; c.lineCap = 'round'; c.stroke(); c.strokeStyle = '#d8222a'; c.lineWidth = 2.4; c.stroke();
+          // 무너질 때의 먼지
+          if (f > 0 && f < 1) { const a = Math.sin(f * Math.PI); for (let x = WX; x < JW; x += 90) { if (x + 80 < v.x || x - 80 > v.x + v.w) continue; A.circ(c, x + Math.sin(x) * 20, WB - 10 - f * 30, 46 + f * 30, `rgba(214,196,160,${.5 * a})`); } }
+        },
+        over2(c, S, v) {
+          if (S.day > 0 && !S.fell && !(S.fall > 0)) banner(c, v, S.day < 7 ? `${DAYN[S.day]} 날 · 성을 한 번 돌다` : `일곱째 날 · ${S.lap || 0}/7 바퀴`);
+        } }, LAND));
+      return {
+        w: JW, h: JH, hz: JHZ, top: JHZ + 60,
+        walk: (x, y) => y > (x > WX - 40 ? WB + 22 : JHZ + 70) && x > 20 && x < JW - 20 && y < JH - 8,
+        draw: sc.draw, over: sc.over,
+        setup(S) {
+          [[110, 330, '#6a4c3a', 1.1], [300, 310, '#7a5a3a', 1], [90, 590, '#5a4a3a', 1], [400, 600, '#7a5a3a', 1]].forEach(([x, y, col, w], i) => OB('tent' + i, 'tent', x, y, { color: col, w }, { solid: 28, bh: 40 }));
+          OB('fire', 'campfire', 210, 560, {}, { solid: 12, bh: 30 });
+          OB('horns', 'j2Horns', 400, 396, {}, { bh: 22 });
+          OB('chest', 'j2Chest', 312, 384, {}, { vis: !!S.store, solid: 14, bh: 30 });
+          TR('t1', 40, 430, 'palm', 1.1); TR('t2', 470, 320, 'palm', 1);
+          P('josh', CAMPX - 30, 440, 'JOSH');
+          P('pr1', CAMPX + 60, 430, 'PRIESTJ', { dir: -1 }); P('pr2', CAMPX + 100, 470, 'PRIESTJ', { dir: -1 });
+          P('sol1', CAMPX + 150, 500, 'SOLDI', { dir: -1 }); P('sol2', CAMPX + 190, 440, 'SOLDI', { dir: -1 });
+          P('isr1', CAMPX - 130, 510, 'ISR'); P('hebw', CAMPX - 170, 440, 'HEBW');
+          P('spy1', CAMPX - 90, 400, 'J2_SPY'); P('spy2', CAMPX - 126, 380, 'J2_SPY');
+          OB('march', 'j2March', CAMPX + 80, LANE, { dir: 1, blow: 1 }, { vis: false, bh: 56 });
+          RFAM.forEach(([id, cast], i) => P(id, RX - 40 + i * 28, WB + 34 + (i % 2) * 14, cast, { vis: false, dir: -1 }));
+        }
+      };
+    })()
+  },
+  intro: async () => {
+    await lines(['V', '이스라엘 자손들로 인하여 여리고는 굳게 닫혔고 출입하는 자 없더라', '6:1'],
+      ['ME', '이스라엘의 진영 너머로 높은 성벽이 보여. 성문에는 빗장이 걸렸고, 사람 그림자 하나 드나들지 않아.']);
+  },
+  steps: [
+    // ── 6:2–5 여호와의 말씀 ──
+    { at: 'josh', map: 'jer', label: '듣기', hint: '진영에 있는 여호수아에게 가 보세요', go: async () => {
+      await lines(['N', '여호와께서 여호수아에게 말씀하셨습니다.', '6:2'],
+        ['YHWH', '보라 내가 여리고와 그 왕과 용사들을 {{네 손에 붙였으니}}', '6:2'],
+        ['YHWH', '너희 모든 군사는 성을 둘러 성 주위를 {{매일 한 번씩 돌되 엿새 동안을}} 그리하라', '6:3'],
+        ['YHWH', '제사장 일곱은 {{일곱 양각나팔을}} 잡고 언약궤 앞에서 행할 것이요 {{제칠일에는 성을 일곱 번}} 돌며 제사장들은 나팔을 불 것이며', '6:4'],
+        ['YHWH', '제사장들이 양각나팔을 길게 울려 불어서 그 나팔 소리가 너희에게 들릴 때에는 백성은 다 {{큰 소리로 외쳐 부를 것이라 그리하면그 성벽이 무너져 내리리니}} 백성은 각기 앞으로 올라갈지니라', '6:5'],
+        ['ME', '성벽을 부술 도구도, 타고 오를 사다리도 말씀하지 않으셨어. 돌고, 나팔을 불고, 외치라고만 하셨어. 그리고 한 바퀴도 돌기 전에 벌써 "네 손에 붙였으니"라고 하셨어.']);
+    } },
+    // ── 6:6–10 행렬의 순서 ──
+    { at: 'pr1', map: 'jer', label: '듣기', hint: '제사장들에게 가 보세요', go: async () => {
+      G.face('josh', 1);
+      await lines(['V', '눈의 아들 여호수아가 제사장들을 불러서 그들에게 이르되', '6:6'],
+        ['JOSH', '너희는 {{언약궤를}} 메고 일곱 제사장은 일곱 양각나팔을 잡고 여호와의 궤 앞에서 행하라', '6:6'],
+        ['N', '또 백성에게 말했습니다.', '6:7'],
+        ['JOSH', '나아가서 성을 돌되 {{무장한 자들이}} 여호와의 궤 앞에 행할지니라', '6:7']);
+      await G.fadeOut(500);
+      ['pr1', 'pr2', 'sol1', 'sol2'].forEach(gone);
+      place('march', CAMPX + 250, LANE, 1); place('josh', CAMPX - 10, LANE + 30, 1);
+      G.P.x = CAMPX + 60; G.P.y = LANE + 62; G.snapCam();
+      await G.fadeIn(500);
+      await lines(['V', '무장한 자들은 나팔 부는 제사장들 앞에서 진행하며 {{후군은}} 궤 뒤에 행하고 제사장들은 나팔을 불며 행하더라', '6:9'],
+        ['ME', '맨 앞에 무장한 사람들, 그 뒤에 양각 나팔을 든 제사장 일곱, 그 뒤에 제사장들이 멘 언약궤, 맨 뒤에 후군. 행렬 한가운데에 여호와의 궤가 있어.'],
+        ['N', '여호수아가 백성에게 명령했습니다.', '6:10'],
+        ['JOSH', '너희는 {{외치지 말며}} 너희 음성을 들레지 말며 너희 입에서 아무 말도 내지 말라 그리하다가 내가 너희에게 명하여 외치라 하는 날에 외칠지니라', '6:10']);
+    } },
+    // ── 6:8–11 첫째 날 ──
+    { at: 'march', map: 'jer', label: '따라가기', hint: '행렬 곁으로 가서 함께 걸어 보세요', r: 120, go: async () => {
+      G.S.day = 1;
+      await lines(['V', '여호수아가 백성에게 이르기를 마치매 제사장 일곱이 일곱 양각 나팔을 잡고 여호와 앞에서 진행하며 나팔을 불고 여호와의 언약궤는 그 뒤를 따르며', '6:8']);
+      G.move('march', JW + 260, LANE, 92);
+      const spots = [
+        [GX, WB + 46, [['ME', '성문이야. 굳게 닫혀서 틈 하나 없어. 들리는 것은 양각 나팔 소리와 발소리뿐, 백성은 아무도 입을 열지 않아.', '6:10']]],
+        [RX, WB + 46, [['ME', '성벽 위에 있는 집 창문에 {{붉은 줄}}이 매여 있어. 정탐꾼들을 숨겨 준 라합의 집이야. "우리가 이 땅에 들어올 때에 우리를 달아내리운 창에 이 붉은 줄을 내고"라고 했었지.', '2:18']]],
+        [JW - 110, LANE + 20, [['N', '그들은 여호와의 궤와 함께 성을 한 바퀴 돌고, 진으로 돌아와 그 밤을 지냈습니다.', '6:11'], ['ME', '한 바퀴를 다 돌았는데 성벽은 그대로야. 그래도 아무도 묻지 않고, 말씀하신 대로 진영으로 돌아간다.']]]];
+      let k = 0;
+      await G.roam({
+        hint: () => ['행렬을 따라 성문 앞까지 걸어가 보세요 (1/3)', '성벽을 따라 붉은 줄이 매인 창문 아래까지 가 보세요 (2/3)', '성벽 끝까지 행렬을 따라가 보세요 (3/3)'][Math.min(k, 2)],
+        targets: () => k < 3 ? [{ x: spots[k][0], y: spots[k][1], r: 64, label: '지켜보기', act: async () => {
+          const i = k;
+          await G.run(async () => {
+            if (i === 1) { G.tween(G.S, 'cord', 1, 500); }
+            await lines(...spots[i][2]);
+            if (i === 1) G.tween(G.S, 'cord', 0, 800);
+          });
+          k++; G.hud();
+          if (k >= 3) G.mini.done();
+        } }] : []
+      });
+      await G.fadeOut(700);
+      place('march', CAMPX + 250, LANE, 1); G.byId.march.o.walk = 0;
+      G.P.x = CAMPX + 60; G.P.y = LANE + 62; G.P.goal = null; G.snapCam();
+      await G.fadeIn(700);
+    } },
+    // ── 6:12–14 둘째 날부터 여섯째 날 ──
+    { at: 'josh', map: 'jer', label: '지켜보기', hint: '이튿날 아침입니다. 여호수아에게 가 보세요', go: async () => {
+      await lines(['V', '여호수아가 아침에 일찍이 일어나니라 제사장들이 여호와의 궤를 메고', '6:12']);
+      const W = await G.open3d('jericho');
+      if (W) {
+        Object.assign(W.st, { march: 0, day: 2 / 7, shout: 0, fall: 0, cord: 0, labels: 1 });
+        if (W.top) W.top();
+        for (let d = 2; d <= 6; d++) { G.S.day = d; W.st.day = d / 7; W.st.march = 0; await W.to('march', 1, 1700); }
+        await G.close3d();
+      } else {
+        G.camTo(GX + 120, 400);
+        for (let d = 2; d <= 6; d++) {
+          G.S.day = d; G.hud();
+          place('march', GX - 480, LANE, 1);
+          await G.move('march', GX + 760, LANE, 560);
+          await G.tween(G.S, 'night', .55, 220); await G.tween(G.S, 'night', 0, 220);
+        }
+        G.camBack();
+      }
+      G.S.day = 6; place('march', CAMPX + 250, LANE, 1); G.byId.march.o.walk = 0;
+      await lines(['N', '이튿날도 성을 한 바퀴 돌고 돌아왔습니다. {{엿새 동안}} 날마다 그렇게 했습니다.', '6:14'],
+        ['ME', '둘째 날, 셋째 날… 여섯째 날. 날마다 한 바퀴, 말없이. 성벽에는 금 하나 가지 않았어. 그래도 백성은 엿새 동안 말씀하신 그대로 했어.']);
+    } },
+    // ── 6:15 일곱째 날 일곱 번 ──
+    { at: [GX + 150, WB + 110], map: 'jer', label: '지켜보기', hint: '일곱째 날 새벽입니다. 성문 앞쪽으로 가 보세요', r: 60, go: async () => {
+      G.S.day = 7; G.S.lap = 0; G.S.night = .5;
+      await lines(['N', '일곱째 날에는 새벽 일찍 일어나 같은 방법으로 성을 {{일곱 바퀴}} 돌았습니다. 일곱 바퀴를 돈 것은 이날뿐이었습니다.', '6:15']);
+      await G.roam({
+        hint: () => `행렬이 성을 돌 때마다 바퀴를 세어 보세요 (${G.S.lap}/7)`,
+        targets: () => G.S.lap < 7 ? [{ x: GX + 150, y: WB + 110, r: 90, label: '바퀴 세기', act: async () => {
+          await G.run(async () => {
+            const n = G.S.lap + 1;
+            G.camTo(GX + 150, 410);
+            place('march', GX - 520, LANE, 1);
+            await G.move('march', n < 7 ? GX + 820 : GX + 330, LANE, 620);
+            G.S.lap = n; G.S.night = Math.max(0, .5 - n * .08); G.sfx.pop(); G.hud();
+            if (n === 4) await lines(['ME', '네 바퀴째. 해가 떠오르는데도 행렬은 멈추지 않아. 오늘은 한 바퀴로 끝나지 않는 날이야.']);
+          });
+          if (G.S.lap >= 7) G.mini.done();
+        } }] : []
+      });
+      G.S.night = 0; G.byId.march.o.walk = 0;
+      place('march', GX + 330, LANE, 1);
+      place('josh', GX + 60, LANE + 40, 1); place('spy1', GX + 10, LANE + 66, 1); place('spy2', GX - 24, LANE + 46, 1);
+      await lines(['ME', '일곱 번째 바퀴야. 행렬이 성 앞에 멈춰 섰어. 여호수아가 백성 쪽으로 돌아선다.']);
+      G.camBack();
+    } },
+    // ── 6:16–20 외치라 ──
+    { at: 'josh', map: 'jer', label: '듣기', hint: '백성 앞에 선 여호수아에게 가 보세요', go: async () => {
+      G.camTo(GX + 200, 410);
+      await lines(['V', '일곱 번째에 제사장들이 나팔을 불 때에 여호수아가 백성에게 이르되', '6:16'],
+        ['JOSH', '{{외치라 여호와께서 너희에게 이 성을 주셨느니라}}', '6:16'],
+        ['JOSH', '이 성과 그 가운데 모든 물건은 여호와께 바치되 {{기생 라합과}} 무릇 그 집에 동거하는 자는 살리라 이는 그가 우리의 보낸 사자를 숨겼음이니라', '6:17'],
+        ['JOSH', '너희는 바칠 물건을 스스로 삼가라 너희가 그것을 바친 후에 그 바친 어느 것이든지 취하면 이스라엘 진으로 바침이 되어 화를 당케 {{할까}} 두려워하노라', '6:18'],
+        ['JOSH', '은금과 동철 기구들은 다 여호와께 구별될 것이니 그것을 {{여호와의 곳간에}} 들일지니라', '6:19']);
+      const l1 = ['V', '이에 백성은 외치고 제사장들은 나팔을 불매 백성이 나팔 소리를 듣는 동시에 {{크게 소리질러 외치니}}', '6:20'];
+      const l2 = ['V', '{{성벽이 무너져}} 내린지라 백성이 각기 앞으로 나아가 성에 들어가서 그 성을 취하고', '6:20'];
+      const l3 = ['ME', '붉은 줄이 매인 창문이 보여. 라합은 약속대로 그 줄을 매어 두었어. 정탐꾼들이 맹세한 것은 어떻게 될까?', '2:21'];
+      const W = await G.open3d('jericho');
+      if (W) {
+        Object.assign(W.st, { march: 7, day: 1, shout: 0, fall: 0, cord: 0, labels: 0 });
+        if (W.wide) W.wide();
+        await lines(l1);
+        await W.to('shout', 1, 900);
+        if (W.wall) W.wall();
+        await W.to('fall', 1, 3200);
+        await lines(l2);
+        if (W.rahab) W.rahab();
+        await W.to('cord', 1, 900);
+        await lines(l3);
+        G.S.fall = 1;
+        await G.close3d();
+      } else {
+        await lines(l1);
+        G.sfx.holy(); G.flashOnce();
+        for (let i = 0; i < 5; i++) G.spark(GX - 100 + i * 150, LANE - 40, 10, '255,240,190');
+        await G.wait(500);
+        G.shake = 1; G.tween(G, 'shake', 0, 3000);
+        await G.tween(G.S, 'fall', 1, 2800);
+        await lines(l2);
+        G.camTo(RX - 40, 410); G.tween(G.S, 'cord', 1, 700);
+        await G.wait(900);
+        await lines(l3);
+        G.tween(G.S, 'cord', 0, 800);
+      }
+      G.S.fall = 1; G.S.fell = 1;
+      G.camTo(GX + 200, 410);
+      await G.hide('march', 700);
+      await G.ask('ME', '기록자의 질문 — 여리고 성벽은 어떻게 무너졌나요?', ['성벽 밑을 깊이 파서', '여호와의 말씀대로 성을 돌고, 나팔을 불고, 외쳤을 때', '큰 돌을 던져 부수어서'], 1,
+        ['ME', '맞아. 백성이 한 일은 말씀하신 대로 돌고, 나팔 소리에 외친 것뿐이었어. 성을 주신 분은 여호와셨어. "여호와께서 너희에게 이 성을 주셨느니라"', '6:16']);
+      await lines(['NOTE', '신약은 이 일을 이렇게 말합니다: "{{믿음으로}} 칠 일 동안 여리고를 두루 다니매 성이 무너졌으며"', '히 11:30']);
+      G.camBack();
+    } },
+    // ── 6:21–25 라합과 그 가족 ──
+    { at: 'spy1', map: 'jer', label: '지켜보기', hint: '여호수아 곁에 선 두 정탐꾼에게 가 보세요', go: async () => {
+      G.face('josh', -1);
+      await lines(['V', '여호수아가 그 땅을 정탐한 두 사람에게 이르되', '6:22'],
+        ['JOSH', '그 기생의 집에 들어 가서 너희가 그 여인에게 {{맹세한 대로}} 그와 그에게 속한 모든 것을 이끌어내라', '6:22']);
+      G.move('spy1', RX - 80, WB + 40, 230); G.move('spy2', RX - 112, WB + 56, 230);
+      await G.fadeOut(600);
+      place('spy1', RX - 80, WB + 40, 1); place('spy2', RX - 112, WB + 56, 1);
+      G.P.x = RX - 150; G.P.y = WB + 100; G.P.goal = null; G.camTo(RX - 30, 420); G.snapCam();
+      await G.fadeIn(600);
+      for (const [id] of RFAM) { G.show(id, 400); await G.wait(260); }
+      G.emote('rahab', 'heart', 2200);
+      await lines(['V', '정탐한 소년들이 들어가서 {{라합과 그 부모와 그 형제와}} 그에게 속한 모든 것을 이끌어 내고 또 그 친족도 다 이끌어 내어 그들을 이스라엘 진 밖에 두고', '6:23'],
+        ['ME', '라합이 나온다. 아버지와 어머니, 형제들도 함께야. 붉은 줄이 매인 그 집에 모여 있던 사람들이 다 살아서 나왔어.']);
+      await G.fadeOut(700);
+      RFAM.forEach(([id], i) => place(id, 600 + i * 34, 500 + (i % 2) * 26, 1));
+      place('spy1', 560, 486, 1); place('spy2', 742, 520, -1); place('josh', 830, 470, -1);
+      G.S.saved = 1; G.S.store = 1; vis('chest'); G.S.smoke = 1;
+      G.P.x = 640; G.P.y = 570; G.camBack(); G.snapCam();
+      await G.fadeIn(700);
+      await lines(['N', '그들은 성안의 모든 것을 여호와께 바쳤습니다.', '6:21'],
+        ['V', '무리가 불로 성읍과 그 가운데 있는 모든 것을 사르고 은금과 동철 기구는 여호와의 집 곳간에 두었더라', '6:24'],
+        ['NOTE', '여리고의 심판은 이스라엘이 의로워서가 아니라, 그 땅 민족들의 죄악이 가득 찼기 때문이었습니다(창 15:16; 신 9:4–5). 전리품을 아무도 갖지 말라 하신 것은, 이 싸움이 여호와의 것이었기 때문입니다.'],
+        ['V', '여호수아가 기생 라합과 그 아비의 가족과 그에게 속한 모든 것을 살렸으므로 그가 {{오늘날까지 이스라엘 중에 거하였으니}} 이는 여호수아가 여리고를 탐지하려고 보낸 사자를 숨겼음이었더라', '6:25']);
+      await G.ask('ME', '기록자의 질문 — 라합과 그 가족은 왜 살았나요?', ['여리고에서 가장 부자였으므로', '성벽이 무너질 때 멀리 달아났으므로', '여호수아가 보낸 사자들을 숨겨 주었으므로'], 2,
+        ['ME', '맞아. 라합은 "너희 하나님 여호와는 상천 하지에 하나님이시니라"(2:11) 하고 고백하며 정탐꾼들을 숨겨 주었고, 약속대로 붉은 줄을 창문에 매어 두었어.', '6:25']);
+      await lines(['NOTE', '"{{믿음으로}} 기생 라합은 정탐꾼을 평안히 영접하였으므로 순종치 아니한 자와 함께 멸망치 아니하였도다"', '히 11:31'],
+        ['NOTE', '가나안 여인 라합의 이름은 훗날 예수 그리스도의 족보에 나옵니다: "살몬은 {{라합에게서}} 보아스를 낳고"', '마 1:5']);
+    } },
+    // ── 6:26–27 맹세 ──
+    { at: 'josh', map: 'jer', label: '듣기', hint: '여호수아에게 가 보세요', go: async () => {
+      await lines(['N', '그때 여호수아가 사람들에게 맹세를 시키며 말했습니다.', '6:26'],
+        ['JOSH', '이 여리고 성을 누구든지 일어나서 건축하는 자는 여호와 앞에서 저주를 받을 것이라 그 기초를 쌓을 때에 장자를 잃을 것이요 문을 세울 때에 계자를 잃으리라', '6:26'],
+        ['NOTE', '오랜 뒤 아합 왕 때에 벧엘 사람 히엘이 여리고를 건축했는데, 터를 쌓을 때에 맏아들 아비람을 잃고 성문을 세울 때에 막내아들 스굽을 잃었습니다. "여호와께서 눈의 아들 여호수아로 하신 말씀과 같이 되었더라"', '왕상 16:34'],
+        ['V', '여호와께서 여호수아와 함께 하시니 여호수아의 명성이 그 온 땅에 퍼지니라', '6:27'],
+        ['ME', '엿새 동안 말없이 한 바퀴씩, 일곱째 날 일곱 바퀴, 그리고 외침. 성은 말씀하신 그대로 무너졌고, 붉은 줄을 맨 집은 약속대로 살았어. 그런데… "바칠 물건을 스스로 삼가라"는 말씀은 모두 지켰을까?']);
+    } }
+  ],
+  looks: [
+    { id: 'j2-horns', name: '일곱 양각 나팔', at: 'horns', map: 'jer', lines: [['V', '제사장 일곱은 일곱 양각나팔을 잡고 언약궤 앞에서 행할 것이요 제칠일에는 성을 일곱 번 돌며 제사장들은 나팔을 불 것이며', '6:4'], ['NOTE', '양각 나팔은 숫양의 뿔로 만든 나팔입니다. 성벽을 부수는 무기가 아니라, 여호와 앞에서 부는 나팔이었습니다. 하나님은 전에 이렇게 약속하셨습니다: "대적을 치러 나갈 때에는 나팔을 울려 불지니 그리하면 너희 하나님 여호와가 너희를 기억하고 너희를 너희 대적에게서 구원하리라"', '민 10:9']] },
+    { id: 'j2-gate', name: '굳게 닫힌 성문', at: [GX, WB + 30], map: 'jer', lines: [['V', '이스라엘 자손들로 인하여 여리고는 굳게 닫혔고 출입하는 자 없더라', '6:1'], ['NOTE', '성문을 닫아건 것은 두려움 때문이었습니다. 라합은 정탐꾼들에게 이렇게 말했습니다: "우리가 듣자 곧 마음이 녹았고 너희의 연고로 사람이 정신을 잃었나니"', '2:11']] },
+    { id: 'j2-cord', name: '창문의 붉은 줄', at: [RX, WB + 30], map: 'jer', lines: [['N', '라합은 "너희의 말대로 할 것이라" 하며 정탐꾼들을 보냈습니다. 그리고 {{붉은 줄}}을 창문에 매어 두었습니다.', '2:21'], ['NOTE', '라합의 집은 성벽 위에 있었습니다(2:15). 정탐꾼들은 "누구든지 네 집 문을 나서 거리로 가면 그 피가 그의 머리로 돌아갈 것이요" … "너와 함께 집에 있는 자에게 누가 손을 대면 그 피는 우리의 머리로 돌아오려니와" 하고 맹세했습니다(2:19). 붉은 줄이 매인 집 안에 있는 사람은 살았습니다.']] },
+    { id: 'j2-rubble', name: '무너진 성벽', at: [GX + 420, WB + 34], map: 'jer', when: S => S.fell >= 1, lines: [['V', '백성이 나팔 소리를 듣는 동시에 크게 소리질러 외치니 성벽이 무너져 내린지라', '6:20'], ['NOTE', '훗날 바울은 이렇게 썼습니다: "우리의 싸우는 병기는 육체에 속한 것이 아니요 오직 하나님 앞에서 견고한 진을 파하는 강력이라"', '고후 10:4']] },
+    { id: 'j2-store', name: '여호와의 곳간', at: 'chest', map: 'jer', when: S => S.store >= 1, lines: [['V', '은금과 동철 기구들은 다 여호와께 구별될 것이니 그것을 여호와의 곳간에 들일지니라', '6:19'], ['NOTE', '여리고는 약속의 땅에서 얻은 첫 성이었습니다. 그 성의 것은 아무도 갖지 말고 모두 여호와께 드려야 했습니다. 첫 열매가 여호와의 것이듯(출 23:19), 첫 성도 여호와의 것이었습니다.']] },
+    { id: 'j2-rahab', name: '살아난 라합의 가족', at: 'rahab', map: 'jer', when: S => S.saved >= 1, lines: [['V', '여호수아가 기생 라합과 그 아비의 가족과 그에게 속한 모든 것을 살렸으므로 그가 오늘날까지 이스라엘 중에 거하였으니 이는 여호수아가 여리고를 탐지하려고 보낸 사자를 숨겼음이었더라', '6:25'], ['NOTE', '야고보는 라합을 아브라함과 나란히 들어 말했습니다: "기생 라합이 사자를 접대하여 다른 길로 나가게 할 때에 행함으로 의롭다 하심을 받은 것이 아니냐"', '약 2:25']] }
+  ],
+  quiz: [
+    { q: '이스라엘은 엿새 동안 여리고 성을 하루에 몇 번씩 돌았나요?', o: ['한 번', '세 번', '일곱 번'], a: 0, why: '"성 주위를 매일 한 번씩 돌되 엿새 동안을 그리하라"(6:3). 일곱째 날에만 일곱 번 돌았습니다(6:15).' },
+    { q: '행렬에서 언약궤 앞에 나아간 제사장 일곱은 무엇을 들었나요?', o: ['횃불 일곱', '양각 나팔 일곱', '칼 일곱'], a: 1, why: '"제사장 일곱은 일곱 양각나팔을 잡고 언약궤 앞에서 행할 것이요"(6:4).' },
+    { q: '여리고가 무너질 때 살아난 사람은 누구인가요?', o: ['여리고 왕과 용사들', '성문을 지키던 문지기', '기생 라합과 그 집에 함께 있던 가족'], a: 2, why: '라합이 여호수아가 보낸 사자들을 숨겨 주었으므로, 여호수아가 라합과 그의 아버지의 가족을 살렸습니다(6:17, 25; 히 11:31).' }
+  ],
+  verse: { text: '백성이 나팔 소리를 듣는 동시에 크게 소리질러 외치니 성벽이 무너져 내린지라', ref: '여호수아 6:20' }
+};
+
+// ════════════════════════ 4장 아간의 죄와 아이 성 ════════════════════════
+const TOM = { x: 1060, y: 330 }, AT = { x: 400, y: 340 }; // 회막(궤), 아간의 장막
+const JX = 1100, LOTX = 1330; // 뽑을 때 여호수아가 선 곳, 말씀 그림
+const ACH = { x: 2150, y: 470 }; // 아골 골짜기
+const CROWD = [['c0', 'ISR'], ['c1', 'HEB2'], ['c2', 'HEB1'], ['c3', 'ELDER'], ['c4', 'ISR'], ['c5', 'HEB2'], ['c6', 'HEB1'], ['c7', 'ISR']];
+const CROW = i => [LOTX - 150 + (i % 4) * 62 + (i > 3 ? 30 : 0), 470 + (i > 3 ? 52 : 0)];
+const SOL = [[1300, 450], [1350, 500], [1290, 548], [1360, 590]];
+// 아이 성
+const AW = 2200, AH2 = 620, AX0 = 1260, AX1 = 1680, AGX = 1470, AMB = { x: 1960, y: 470 };
+// 에발 산과 그리심 산
+const EW = 1900, EH = 600, EHZ = 240, ARKX = 950;
+const EALT = { x: 1330, y: 452 }, EST = { x: 1470, y: 470 };
+const GSIDE = [['g0', 'ISR', 740, 440], ['g1', 'HEBW', 700, 490], ['g2', 'J2_KID', 750, 520], ['g3', 'ELDER', 790, 470], ['g4', 'J2_SOJ', 690, 545]];
+const ESIDE = [['e0', 'HEB1', 1150, 450], ['e1', 'HEBW', 1190, 500], ['e2', 'J2_KID', 1146, 524], ['e3', 'CHIEF', 1110, 476], ['e4', 'HEB2', 1200, 548]];
+
+const C4 = {
+  id: 'ai', book: 'jos', num: '4장', title: '아간의 죄와 아이 성', range: '여호수아 7–8장',
+  summary: '여리고가 무너지고 여호수아의 소문이 온 땅에 퍼졌다. 다음 성은 작은 성 아이다. 그런데 진영의 한 장막 안에, 아무도 모르는 것이 묻혀 있다.',
+  state: { dusk: 0, night: 0, glory: 0, k: 0, lot: 0, found: 0, achor: 0, gate: 0, smoke: 0, ruin: 0, alt: 0, wrote: 0, read: 0 },
+  start: { map: 'camp', x: 560, y: 480 },
+  maps: {
+    camp: (() => {
+      const W = 2400, H = 720, HZ = 200;
+      const sc = G.scene(Object.assign({ w: W, h: H, hz: HZ, seed: 7071, tufts: 120, pebbles: 220,
+        clouds: [[400, 70, .9], [1500, 60, 1]], sunX: 1800, moonX: 500,
+        hills: [[2, 44, '#c2b088', 7072, 100], [12, 26, '#b8a276', 7073, 70]],
+        paint(c, S, v, t) {
+          c.fillStyle = 'rgba(170,130,80,.2)'; c.beginPath(); c.ellipse(700, 500, 620, 190, 0, 0, A.TAU); c.fill();
+          c.fillStyle = 'rgba(150,115,70,.2)'; c.fillRect(1500, 440, 420, 60); // 아이로 올라가는 길
+          // 아골 골짜기 (7:24)
+          const g = c.createLinearGradient(0, 300, 0, 640); g.addColorStop(0, '#b89a6c'); g.addColorStop(1, '#cdb682');
+          c.fillStyle = g; c.beginPath(); c.moveTo(1900, 640); c.quadraticCurveTo(1960, 300, 2040, 290); c.quadraticCurveTo(2100, 420, 2150, 430); c.quadraticCurveTo(2200, 420, 2260, 290); c.quadraticCurveTo(2340, 300, 2400, 640); c.closePath(); c.fill();
+          c.fillStyle = 'rgba(120,90,50,.22)'; c.beginPath(); c.ellipse(ACH.x, ACH.y + 30, 150, 60, 0, 0, A.TAU); c.fill();
+        } }, LAND));
+      return {
+        w: W, h: H, hz: HZ, top: HZ + 60,
+        walk: (x, y) => y > HZ + 60 && x > 20 && x < W - 20,
+        draw: sc.draw, over: sc.over,
+        setup(S) {
+          [[150, 330, '#6a4c3a', 1.1], [640, 320, '#7a5a3a', 1], [820, 330, '#5a4a3a', 1.1], [200, 680, '#7a5a3a', 1], [520, 690, '#6a4c3a', 1], [860, 690, '#5a4a3a', 1], [1500, 330, '#6a5a44', 1]].forEach(([x, y, col, w], i) => OB('tent' + i, 'tent', x, y, { color: col, w }, { solid: 28, bh: 40 }));
+          OB('atent', 'tent', AT.x, AT.y, { color: '#7a6a3a', w: 1.15 }, { solid: 30, bh: 42 });
+          OB('fire', 'campfire', 300, 520, {}, { solid: 12, bh: 30 });
+          OB('tom', 'tent', TOM.x, TOM.y, { color: '#c8ae78', w: 2.3 }, { solid: 46, bh: 44 });
+          OB('glory', 'godlight', TOM.x, TOM.y - 30, { r: 56 }, { vis: !!S.glory, z: 4, bh: 30 });
+          OB('lot', 'j2Lot', LOTX, 420, { k: S.k || 0 }, { vis: !!S.lot, bh: 150 });
+          OB('goods', 'j2Goods', AT.x + 30, AT.y + 46, {}, { vis: false, bh: 20 });
+          OB('heap', 'j2Heap', ACH.x, ACH.y, { size: 1.25, seed: 726 }, { vis: !!S.achor, solid: 30, bh: 44 });
+          OB('r1', 'rock', 2040, 560, { size: 1.4 }, { solid: 14, bh: 26 }); OB('r2', 'rock', 2280, 600, { size: 1.2 }, { solid: 12, bh: 24 });
+          TR('t1', 60, 430, 'palm', 1.1); TR('t2', 1700, 640, 'palm', 1);
+          P('josh', 900, 450, 'JOSH'); P('sc1', 960, 440, 'SPY', { dir: -1 }); P('sc2', 990, 480, 'SPY', { dir: -1 });
+          P('el1', 840, 500, 'ELDER'); P('el2', 800, 440, 'ELDER');
+          SOL.forEach(([x, y], i) => P('s' + i, x, y, 'SOLDI', { dir: -1 }));
+          P('achan', AT.x + 70, AT.y + 80, 'ACHAN');
+          [[700, 560], [1180, 600], [620, 440], [1130, 520], [460, 590], [1210, 460], [740, 620], [1040, 610]].forEach(([x, y], i) => P(CROWD[i][0], x, y, CROWD[i][1], { dir: i % 2 ? -1 : 1 }));
+          P('hebw', 380, 600, 'HEBW'); P('kid', 340, 560, 'J2_KID');
+        }
+      };
+    })(),
+    ai: (() => {
+      const HZ = 200, WT2 = 250, WB2 = 372;
+      const kOf = S => () => S.ruin || 0;
+      const sc = G.scene(Object.assign({ w: AW, h: AH2, hz: HZ, seed: 8081, tufts: 110, pebbles: 260,
+        clouds: [[300, 60, .9], [1400, 70, 1]], sunX: 400, moonX: 1700,
+        hills: [[0, 56, '#b8a078', 8082, 110], [10, 32, '#ac9468', 8083, 80]],
+        paint(c, S, v, t) {
+          c.fillStyle = 'rgba(150,115,70,.2)'; c.fillRect(0, 430, AX1, 64); // 광야 길 (8:15)
+        },
+        paint2(c, S, v, t) {
+          if (S.smoke > 0) for (const [x, ph] of [[1340, 0], [1470, .4], [1600, .7]]) smokeCol(c, x, WB2 - 20, S.smoke, t, ph);
+          drawWall(c, v, AX0, AX1, WT2, WB2, kOf(S), 800);
+          if ((S.ruin || 0) < 1) gateDoor(c, AGX, WB2, !!S.gate, 1 - (S.ruin || 0));
+        } }, LAND));
+      return {
+        w: AW, h: AH2, hz: HZ, top: HZ + 60,
+        walk: (x, y) => y > (x > AX0 - 30 && x < AX1 + 30 ? WB2 + 22 : HZ + 70) && x > 20 && x < AW - 20 && y < AH2 - 8,
+        draw: sc.draw, over: sc.over,
+        setup(S) {
+          OB('rk1', 'rock', AMB.x - 70, AMB.y + 30, { size: 2 }, { solid: 22, bh: 40 }); OB('rk2', 'rock', AMB.x - 30, AMB.y - 50, { size: 1.7 }, { solid: 18, bh: 34 }); OB('rk3', 'rock', AMB.x - 50, AMB.y + 100, { size: 1.6 }, { solid: 16, bh: 30 });
+          OB('rk4', 'rock', 240, 330, { size: 1.3 }, { solid: 12, bh: 24 }); TR('t1', 120, 560, 'palm', 1); TR('t2', 1130, 320, 'palm', 1);
+          P('josh', 820, 460, 'JOSH'); SOL.forEach(([x, y], i) => P('s' + i, x - 400, y - 10, 'SOLDI', { dir: 1 }));
+          [[AMB.x, AMB.y - 10], [AMB.x + 40, AMB.y + 40], [AMB.x + 10, AMB.y + 90]].forEach(([x, y], i) => P('am' + i, x, y, 'SOLDI', { dir: -1 }));
+          P('ak', AGX, WB2 + 30, 'J2_AIKING', { vis: false, dir: -1 }); P('a1', AGX - 30, WB2 + 50, 'J2_AIMAN', { vis: false, dir: -1 }); P('a2', AGX + 30, WB2 + 60, 'J2_AIMAN', { vis: false, dir: -1 });
+          OB('spear', 'j2Spear', 0, 0, {}, { vis: false, bh: 80 });
+        }
+      };
+    })(),
+    ebal: (() => {
+      const mount = (c, x0, x1, px, py, col, col2) => {
+        const base = 408;
+        c.beginPath(); c.moveTo(x0, base); c.quadraticCurveTo((x0 + px) / 2 - 20, py + 40, px - 60, py + 8); c.quadraticCurveTo(px, py - 10, px + 60, py + 8); c.quadraticCurveTo((x1 + px) / 2 + 20, py + 40, x1, base); c.closePath();
+        const g = c.createLinearGradient(0, py, 0, base); g.addColorStop(0, col); g.addColorStop(1, col2); c.fillStyle = g; c.fill();
+        c.strokeStyle = 'rgba(60,45,25,.45)'; c.lineWidth = 1.6; c.stroke();
+      };
+      const sc = G.scene(Object.assign({ w: EW, h: EH, hz: EHZ, seed: 8301, tufts: 120, pebbles: 200,
+        clouds: [[250, 60, .9], [950, 40, 1], [1650, 70, .9]], sunX: 950,
+        hills: [[0, 30, '#b9c49a', 8302, 120]],
+        paint(c, S, v, t) {
+          // 그리심 산(왼쪽, 푸른 산)과 에발 산(오른쪽, 돌이 많은 산) (8:33)
+          mount(c, -40, 860, 400, 196, '#86a868', '#b4bc84'); mount(c, 1040, EW + 40, 1500, 188, '#a89a80', '#c4b48c');
+          for (const [x, y] of [[250, 300], [330, 260], [430, 240], [520, 280], [600, 330], [180, 350], [470, 320], [380, 300]]) A.blob(c, [[x, y, 9], [x + 10, y - 4, 8], [x + 4, y - 9, 7]], '#5f8f44', 'rgba(30,50,20,.5)', .8);
+          for (const [x, y] of [[1380, 290], [1480, 250], [1580, 270], [1650, 330], [1300, 340], [1540, 320]]) A.ell(c, x, y, 10, 5, '#94866e', 'rgba(50,40,30,.5)', .8);
+          c.fillStyle = 'rgba(150,115,70,.2)'; c.beginPath(); c.ellipse(ARKX, 500, 330, 90, 0, 0, A.TAU); c.fill();
+          const tag = (x, y, s) => { c.save(); c.font = '700 12px sans-serif'; const w = c.measureText(s).width + 16; A.rrect(c, x - w / 2, y - 10, w, 20, 8, 'rgba(58,36,24,.8)', '#e8c878', 1); c.fillStyle = '#fff2c8'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, x, y + .5); c.restore(); };
+          tag(400, 384, '그리심 산'); tag(730, 392, '그리심 산'); tag(1190, 392, '에발 산'); tag(1500, 384, '에발 산');
+        } }, LAND, { sky: ['#a8cce0', '#e8ecd0'], ground: '#c4bc86', flowers: 16 }));
+      return {
+        w: EW, h: EH, hz: EHZ, top: EHZ + 60,
+        walk: (x, y) => y > 424 && x > 20 && x < EW - 20 && y < EH - 8,
+        draw: sc.draw, over: sc.over,
+        setup(S) {
+          OB('altar', 'j2Altar', EALT.x, EALT.y, { fire: !!S.alt }, { solid: 30, bh: 60 });
+          OB('stones', 'd2Stones', EST.x, EST.y, { pl: .7, tx: S.wrote ? 1 : 0 }, { solid: 26, bh: 70 });
+          OB('ark', 'j2Ark', ARKX, 452, { dir: 1 }, { solid: 26, bh: 50 });
+          P('josh', ARKX + 110, 474, 'JOSH'); P('pr1', ARKX - 70, 440, 'PRIESTJ'); P('pr2', ARKX + 62, 436, 'PRIESTJ', { dir: -1 });
+          GSIDE.forEach(([id, cast], i) => P(id, 800 + (i % 3) * 44, 520 + Math.floor(i / 3) * 34 + (i % 2) * 8, cast, { dir: 1 }));
+          ESIDE.forEach(([id, cast], i) => P(id, 1000 + (i % 3) * 44, 526 + Math.floor(i / 3) * 32 + (i % 2) * 8, cast, { dir: -1 }));
+          wander(AN('sh0', 'sheep', 300, 540), 30, 9); wander(AN('sh1', 'sheep', 1700, 550), 30, 9);
+        }
+      };
+    })()
+  },
+  intro: async () => {
+    await lines(['V', '이스라엘 자손들이 {{바친 물건을}} 인하여 범죄하였으니 이는 유다 지파 세라의 증손 삽디의 손자 갈미의 아들 {{아간이}} 바친 물건을 취하였음이라', '7:1'],
+      ['V', '여호와께서 이스라엘 자손들에게 진노하시니라', '7:1'],
+      ['ME', '여리고에서 여호수아는 "바칠 물건을 스스로 삼가라"고 했어(6:18). 그런데 한 사람이 가졌다고 말씀이 기록하고 있어. 진영 사람들은 아직 아무도 몰라.']);
+  },
+  steps: [
+    // ── 7:2–5 아이에서 패하다 ──
+    { at: 'sc1', map: 'camp', label: '듣기', hint: '여호수아에게 돌아온 정탐꾼들에게 가 보세요', go: async () => {
+      await lines(['V', '여호수아가 여리고에서 사람을 벧엘 동편 벧아웬 곁에 있는 {{아이로}} 보내며 그들에게 일러 가로되 올라가서 그 땅을 정탐하라 하매 그 사람들이 올라가서 아이를 정탐하고 여호수아에게로 돌아와서 그에게 이르되', '7:2–3'],
+        ['SPY', '백성을 다 올라가게 말고 {{이삼천 명만}} 올라가서 아이를 치게 하소서 그들은 소수니 모든 백성을 그리로 보내어 수고롭게 마소서', '7:3'],
+        ['ME', '여리고에 견주면 아이는 작은 성이야. 그런데 이번에는… 여호와께 묻는 말이 본문에 없어.']);
+      G.camTo(1420, 470);
+      SOL.forEach((_, i) => { G.move('s' + i, 2460, 450 + i * 16, 170).then(() => { const e = G.byId['s' + i]; if (e) e.vis = false; }); });
+      await lines(['V', '백성중 {{삼천 명쯤}} 그리로 올라갔다가', '7:4']);
+      await G.until(() => SOL.every((_, i) => !G.byId['s' + i].mv), 9000);
+      SOL.forEach(([x, y], i) => { const e = G.byId['s' + i]; e.mv = null; e.vis = true; e.alpha = 1; e.x = 2440; e.y = 450 + i * 16; G.wait(i * 160).then(() => G.move('s' + i, x, y, 210)); });
+      await lines(['V', '아이 사람 앞에서 {{도망하니}} 아이 사람이 그들의 {{삼십육 인쯤}} 죽이고 성문 앞에서부터 스바림까지 쫓아와서 내려가는 비탈에서 쳤으므로', '7:4–5']);
+      await G.until(() => SOL.every((_, i) => !G.byId['s' + i].mv), 9000);
+      SOL.forEach(([x, y], i) => { place('s' + i, x, y, -1); G.emote('s' + i, 'tear', 2400); });
+      CROWD.forEach(([id]) => G.emote(id, '!', 1800));
+      await lines(['V', '백성의 마음이 {{녹아 물 같이}} 된지라', '7:5'],
+        ['ME', '여리고의 높은 성벽이 무너지는 것을 본 백성이, 작은 성 아이 앞에서 달아났어. 여리고 사람들의 마음이 녹았다고 했는데(2:11), 이제는 이스라엘의 마음이 녹아 버렸어.']);
+      G.camBack();
+    } },
+    // ── 7:6–15 궤 앞에 엎드린 여호수아 ──
+    { at: [TOM.x, TOM.y + 100], map: 'camp', label: '지켜보기', hint: '회막 쪽으로 가 보세요', r: 64, go: async () => {
+      G.camTo(TOM.x, 420);
+      G.move('el1', TOM.x - 70, TOM.y + 66, 110); G.move('el2', TOM.x + 64, TOM.y + 70, 110);
+      await G.move('josh', TOM.x - 6, TOM.y + 54, 110);
+      await G.until(() => !G.byId.el1.mv && !G.byId.el2.mv, 8000);
+      ['josh', 'el1', 'el2'].forEach(id => { G.face(id, 1); bow(id, 1); });
+      G.tween(G.S, 'dusk', 1, 2600);
+      await lines(['V', '여호수아가 옷을 찢고 이스라엘 장로들과 함께 {{여호와의 궤 앞에서}} 땅에 엎드려 머리에 티끌을 무릅쓰고 저물도록 있다가', '7:6'],
+        ['JOSH', '슬프도소이다 주 여호와여 어찌하여 이 백성을 인도하여 요단을 건너게 하시고 우리를 아모리 사람의 손에 붙여 멸망시키려 하셨나이까', '7:7'],
+        ['JOSH', '주여 이스라엘이 그 대적 앞에서 돌아섰으니 내가 무슨 말을 하오리이까 가나안 사람과 이 땅 모든 거민이 이를 듣고 우리를 둘러싸고 우리 이름을 세상에서 끊으리니 {{주의 크신 이름을}} 위하여 어떻게 하시려나이까', '7:8–9']);
+      G.S.glory = 1; await G.show('glory', 700);
+      await lines(['N', '여호와께서 여호수아에게 말씀하셨습니다.', '7:10'],
+        ['YHWH', '{{일어나라}} 어찌하여 이렇게 엎드렸느냐', '7:10'],
+        ['YHWH', '{{이스라엘이 범죄하여}} 내가 그들에게 명한 나의 언약을 어기었나니 곧 그들이 바친 물건을 취하고 도적하고 사기하여 자기 기구 가운데 두었느니라', '7:11'],
+        ['YHWH', '그러므로 이스라엘 자손들이 자기 대적을 능히 당치 못하고 그 앞에서 돌아섰나니 이는 자기도 바친 것이 됨이라 그 바친 것을 너희 중에서 멸하지 아니하면 내가 다시는 너희와 함께 있지 아니하리라', '7:12']);
+      bow('josh', 0);
+      await lines(['YHWH', '너는 일어나서 백성을 성결케 하여 이르기를 너희는 스스로 성결케 하여 내일을 기다리라 이스라엘의 하나님 여호와의 말씀에 이스라엘아 너의 중에 바친 물건이 있나니 네가 그 바친 물건을 너의 중에서 제하기 전에는 너의 대적을 당치 못하리라', '7:13'],
+        ['YHWH', '너희는 너희 {{지파대로}} 가까이 나아오라 여호와께 뽑히는 지파는 그 {{족속대로}} 가까이 나아올 것이요 여호와께 뽑히는 족속은 그 {{가족대로}} 가까이 나아올 것이요 여호와께 뽑히는 가족은 각 {{남자대로}} 가까이 나아올 것이며', '7:14'],
+        ['YHWH', '바친 물건을 가진 자로 뽑힌 자를 불사르되 그와 그 모든 소유를 그리하라 이는 여호와의 언약을 어기고 이스라엘 가운데서 망령된 일을 행하였음이라', '7:15']);
+      await G.ask('ME', '기록자의 질문 — 이스라엘이 작은 성 아이 앞에서 진 까닭은 무엇이었나요?', ['군사가 삼천 명뿐이어서', '이스라엘 가운데 온전히 바친 물건을 가진 죄가 있어서', '아이 성의 성벽이 여리고보다 높아서'], 1,
+        ['ME', '맞아. 여호수아는 "어찌하여"라고 물었지만, 하나님은 "이스라엘이 범죄하여"라고 대답하셨어. 한 사람이 감춘 죄인데, 하나님은 "이스라엘이" 범죄했다고 하셨어.', '7:11']);
+      await G.hide('glory', 600); G.S.glory = 0;
+      await G.fadeOut(800);
+      G.S.dusk = 0; ['el1', 'el2'].forEach(id => bow(id, 0));
+      place('josh', JX, 480, 1); place('el1', JX - 50, 440, 1); place('el2', JX - 60, 520, 1);
+      CROWD.forEach(([id], i) => { const [x, y] = CROW(i); place(id, x, y, -1); });
+      place('achan', LOTX + 110, 496, -1);
+      G.S.lot = 1; G.S.k = 0; const lt = G.byId.lot; lt.o.k = 0; vis('lot');
+      G.P.x = JX + 10; G.P.y = 600; G.P.goal = null; G.camBack(); G.snapCam();
+      await G.fadeIn(800);
+      await lines(['V', '이에 여호수아가 {{아침 일찍이}} 일어나서', '7:16']);
+    } },
+    // ── 7:16–21 뽑힘과 자백 ──
+    { at: 'josh', map: 'camp', label: '지켜보기', hint: '백성 앞에 선 여호수아 곁으로 가 보세요', go: async () => {
+      const leave = (ids) => ids.forEach((id, j) => { const e = G.byId[id]; G.move(id, 1560 + (CROWD.findIndex(c => c[0] === id) % 4) * 40, 580 + (CROWD.findIndex(c => c[0] === id) > 3 ? 44 : 0) + j * 4, 130).then(() => { e.dir = -1; }); });
+      const stage = [
+        { out: ['c0', 'c4'], l: [['V', '이스라엘을 그 지파대로 가까이 나아오게 하였더니 {{유다 지파가}} 뽑혔고', '7:16'], ['ME', '열두 지파 가운데 유다 지파. 다른 지파 사람들이 물러선다.']] },
+        { out: ['c1', 'c5'], l: [['V', '유다 족속을 가까이 나아오게 하였더니 {{세라 족속이}} 뽑혔고', '7:17'], ['ME', '범위가 점점 좁혀지고 있어. 숨긴 사람은 지금 어떤 마음일까.']] },
+        { out: ['c2', 'c6'], l: [['V', '세라 족속의 각 남자를 가까이 나아오게 하였더니 {{삽디가}} 뽑혔고', '7:17']] },
+        { out: ['c3', 'c7'], l: [['V', '삽디의 가족 각 남자를 가까이 나아오게 하였더니 유다 지파 세라의 증손이요 삽디의 손자요 갈미의 아들인 {{아간이}} 뽑혔더라', '7:18'], ['ME', '한 사람만 남았어. 사람들은 아무도 몰랐지만, 하나님은 처음부터 알고 계셨어.']] }];
+      G.camTo(LOTX - 60, 420);
+      await G.roam({
+        hint: () => ['지파', '족속', '가족', '사람'][Math.min(3, G.S.k)] + `을 뽑는 것을 지켜보세요 (${G.S.k}/4)`,
+        targets: () => G.S.k < 4 ? [{ x: JX + 10, y: 560, r: 110, label: '지켜보기', act: async () => {
+          const i = G.S.k, st = stage[i];
+          await G.run(async () => {
+            G.sfx.pop(); await G.tween(G.byId.lot.o, 'k', i + 1, 500);
+            leave(st.out);
+            if (i === 3) { G.move('achan', JX + 80, 486, 60); G.emote('achan', '!', 1800); }
+            await lines(...st.l);
+          });
+          G.S.k = i + 1; G.hud();
+          if (G.S.k >= 4) G.mini.done();
+        } }] : []
+      });
+      G.byId.lot.o.k = 4;
+      await G.until(idle('achan'), 6000); G.face('achan', -1);
+      await lines(['N', '여호수아가 아간에게 말했습니다.', '7:19'],
+        ['JOSH', '{{내 아들아}} 청하노라 이스라엘의 하나님 여호와께 영광을 돌려 그 앞에 자복하고 네 행한 일을 내게 고하라 그 일을 내게 숨기지 말라', '7:19']);
+      G.emote('achan', 'tear', 2600);
+      await lines(['ACHAN', '참으로 나는 이스라엘 하나님 여호와께 범죄하여 여차 여차히 행하였나이다', '7:20'],
+        ['ACHAN', '내가 노략한 물건 중에 {{시날 산의 아름다운 외투 한 벌과 은 이백 세겔과 오십 세겔중의 금덩이 하나를 보고 탐내어 취하였나이다}}', '7:21'],
+        ['ACHAN', '보소서 이제 그 물건들을 내 장막 가운데 땅 {{속에 감추었는데}} 은은 그 밑에 있나이다', '7:21'],
+        ['NOTE', '보고 → 탐내어 → 가졌다 → 감추었다. 에덴에서도 같은 순서였습니다: "여자가 그 나무를 {{본즉}} 먹음직도 하고 보암직도 하고 지혜롭게 할 만큼 {{탐스럽기도}} 한 나무인지라 여자가 그 실과를 {{따먹고}}"(창 3:6). 그리고 아담과 그의 아내도 하나님의 낯을 피하여 숨었습니다(창 3:8).', '창 3:6'],
+        ['NOTE', '"{{욕심이 잉태한즉 죄를 낳고}} 죄가 장성한즉 사망을 낳느니라"', '약 1:15']);
+      G.camBack();
+    } },
+    // ── 7:22–23 장막 땅속에서 찾아내다 ──
+    { at: [AT.x + 74, AT.y + 84], map: 'camp', label: '지켜보기', hint: '서쪽에 있는 아간의 장막으로 가 보세요', r: 60, go: async () => {
+      G.camTo(AT.x + 60, 420);
+      place('s0', AT.x + 260, AT.y + 110, -1); place('s1', AT.x + 300, AT.y + 140, -1);
+      G.move('s0', AT.x + 56, AT.y + 56, 210); await G.move('s1', AT.x + 4, AT.y + 60, 210);
+      await G.until(idle('s0'), 5000);
+      await lines(['V', '이에 여호수아가 사자를 보내매 그의 장막에 {{달려가}} 본즉', '7:22']);
+      bow('s0', 1); G.spark(AT.x + 30, AT.y + 40, 12, '200,170,120'); G.sfx.pop(); await G.wait(600);
+      G.spark(AT.x + 30, AT.y + 40, 12, '200,170,120'); await G.wait(500);
+      bow('s0', 0); G.S.found = 1; await G.show('goods', 600); G.sfx.chime();
+      await lines(['V', '물건이 그의 장막 안에 감취었는데 은은 그 밑에 있는지라', '7:22'],
+        ['ME', '고운 외투 한 벌, 은, 금덩이 하나. 땅속에 묻어 두면 아무도 모를 줄 알았겠지. 하지만 쓰지도 입지도 못할 것을 위해 말씀을 어긴 거야.']);
+      G.camTo(TOM.x - 100, 420);
+      G.byId.goods.x = TOM.x - 220; G.byId.goods.y = TOM.y + 90;
+      place('s0', TOM.x - 300, TOM.y + 80, 1); place('s1', TOM.x - 320, TOM.y + 110, 1);
+      G.move('s0', TOM.x - 60, TOM.y + 80, 150); G.move('s1', TOM.x - 110, TOM.y + 112, 150);
+      await G.move('goods', TOM.x + 6, TOM.y + 86, 150);
+      await G.until(() => !G.byId.s0.mv && !G.byId.s1.mv, 5000);
+      await lines(['V', '그들이 그것을 장막 가운데서 취하여 여호수아와 이스라엘 모든 자손에게로 가져오매 그들이 그것을 {{여호와 앞에 놓으니라}}', '7:23']);
+      G.camBack();
+    } },
+    // ── 7:24–26 아골 골짜기, 8:1–2 ──
+    { at: [ACH.x - 190, ACH.y + 20], map: 'camp', label: '지켜보기', hint: '진영 동쪽의 골짜기로 가 보세요', r: 70, go: async () => {
+      await G.fadeOut(700);
+      gone('goods');
+      place('josh', ACH.x - 110, ACH.y + 6, 1); place('achan', ACH.x, ACH.y + 6, -1);
+      place('el1', ACH.x - 160, ACH.y + 50, 1); place('el2', ACH.x - 170, ACH.y - 30, 1);
+      ['c0', 'c1', 'c4'].forEach((id, i) => place(id, ACH.x - 230 - i * 36, ACH.y + 20 + (i % 2) * 44, 1));
+      G.camTo(ACH.x - 60, 440); G.snapCam();
+      await G.fadeIn(700);
+      await lines(['V', '여호수아가 이스라엘 모든 사람으로 더불어 세라의 아들 아간을 잡고 그 은과 외투와 금덩이와 그 아들들과 딸들과 소들과 나귀들과 양들과 장막과 무릇 그에게 속한 모든 것을 이끌고 {{아골 골짜기로}} 가서', '7:24'],
+        ['JOSH', '네가 어찌하여 우리를 {{괴롭게}} 하였느뇨 여호와께서 오늘날 너를 괴롭게 하시리라', '7:25']);
+      await G.fadeOut(900);
+      gone('achan'); G.S.achor = 1; vis('heap');
+      await G.fadeIn(900);
+      await lines(['N', '아간은 그곳에서 죗값을 치렀습니다. 사람들은 그 위에 큰 돌무더기를 쌓았습니다. 그제야 여호와께서 노여움을 거두셨습니다.', '7:25–26'],
+        ['V', '여호와께서 그 극렬한 분노를 그치시니 그러므로 그곳 이름을 오늘날까지 {{아골}} 골짜기라 부르더라', '7:26']);
+      await G.ask('ME', '기록자의 질문 — 아간은 자기 죄를 어떤 순서로 고백했나요?', ['보고 → 탐내어 → 가졌다', '듣고 → 잊어버리고 → 잃어버렸다', '받고 → 나누고 → 돌려주었다'], 0,
+        ['ME', '맞아. "보고 탐내어 취하였나이다"(7:21). 죄는 손보다 먼저 눈과 마음에서 시작됐어. 그리고 한 사람이 감춘 죄 때문에 온 이스라엘이 괴로움을 당했어.', '7:21']);
+      await lines(['NOTE', '훗날 하나님은 이 괴로움의 골짜기를 두고 놀라운 약속을 하셨습니다: "{{아골 골짜기로 소망의 문을 삼아 주리니}}"', '호 2:15'],
+        ['N', '여호와께서 여호수아에게 말씀하셨습니다.', '8:1'],
+        ['YHWH', '{{두려워 말라 놀라지 말라}} 군사를 다 거느리고 일어나 아이로 올라가라 보라 내가 아이 왕과 그 백성과 그 성읍과 그 땅을 다 네 손에 주었노니', '8:1'],
+        ['YHWH', '너는 여리고와 그 왕에게 행한 것 같이 아이와 그 왕에게 행하되 오직 거기서 탈취할 물건과 가축은 스스로 취하라 너는 성 뒤에 복병할지니라', '8:2'],
+        ['ME', '죄를 제하자 하나님이 다시 "네 손에 주었노니"라고 말씀하셔. 그리고 이번에는 전리품을 가져도 된다고 하셨어. 아간이 조금만 기다렸더라면…']);
+      await G.fadeOut(800);
+      G.camBack();
+      G.loadMap('ai', 560, 540);
+      await G.fadeIn(800);
+      await lines(['V', '이에 여호수아가 일어나서 군사와 함께 아이로 올라가려 하여 용사 삼만 명을 뽑아 밤에 보내며', '8:3']);
+    } },
+    // ── 8:3–27 아이 성 ──
+    { at: 'josh', map: 'ai', label: '지켜보기', hint: '군사들 앞에 선 여호수아에게 가 보세요', go: async () => {
+      await lines(['N', '여호수아는 떠나는 용사들에게 이렇게 일렀습니다.', '8:3–4'],
+        ['JOSH', '너희는 성읍 뒤로 가서 성읍을 향하고 {{매복하되}} 그 성읍에 너무 멀리 하지 말고 다 스스로 예비하라', '8:4'],
+        ['JOSH', '나와 나를 좇는 모든 백성은 다 성읍으로 가까이 가리니 그들이 처음과 같이 우리에게로 쳐 올라올 것이라 그리할 때에 우리가 그들 앞에서 도망하면', '8:5'], ['JOSH', '우리의 유인을 받아 그 성읍에서 멀리 떠날 것이라 우리가 그 앞에서 도망하거든 너희는 매복한 곳에서 일어나서 그 성읍을 점령하라 너희 하나님 여호와께서 너희 손에 붙이시리라', '8:6–7']);
+      G.camTo(AMB.x - 60, 430);
+      await lines(['V', '그들이 복병할 곳으로 가서 아이 서편 벧엘과 아이 사이에 매복하였고', '8:9'],
+        ['ME', '성읍 뒤쪽 바위 사이에 군사들이 숨어 있어. 아이 사람들은 이쪽을 보지 못해.']);
+      G.camTo(1180, 430);
+      G.S.gate = 1; G.sfx.pop();
+      ['ak', 'a1', 'a2'].forEach(id => vis(id));
+      G.move('ak', 1120, 470, 130); G.move('a1', 1070, 440, 140); G.move('a2', 1090, 510, 140);
+      await lines(['V', '아이 왕이 이를 보고 그 성읍 백성과 함께 일찍이 일어나서 급히 나가 아라바 앞에 이르러 정한 때에 이스라엘과 싸우려 하고 {{성읍 뒤에 복병이 있는 줄은 알지 못하였더라}}', '8:14']);
+      G.move('josh', 380, 470, 150); SOL.forEach(([x, y], i) => G.move('s' + i, 250 + (i % 2) * 60, 420 + i * 36, 150));
+      await lines(['V', '여호수아와 온 이스라엘이 그들 앞에서 거짓 패하여 광야 길로 도망하매', '8:15']);
+      G.camTo(500, 430);
+      G.move('ak', 660, 470, 150); G.move('a1', 600, 440, 160); await G.move('a2', 620, 510, 160);
+      await G.until(() => !G.byId.josh.mv && !G.byId.ak.mv, 9000);
+      await lines(['N', '성안의 백성은 모두 여호수아를 뒤쫓아 나와 성에서 멀어졌습니다. 성문은 활짝 열린 채였습니다.', '8:16–17'],
+        ['N', '여호와께서 여호수아에게 말씀하셨습니다.', '8:18'],
+        ['YHWH', '네 손에 잡은 {{단창을}} 들어 아이를 가리키라 내가 이 성읍을 네 손에 주리라', '8:18']);
+      G.face('josh', 1); const sp = G.byId.spear, jo = G.byId.josh; sp.x = jo.x + 8; sp.y = jo.y + 1; await G.show('spear', 400);
+      await lines(['V', '여호수아가 그 손에 잡은 단창을 들어 성읍을 가리키니', '8:18']);
+      G.camTo(AGX + 120, 430);
+      ['am0', 'am1', 'am2'].forEach((id, i) => G.path(id, [[AX1 + 60, 440 + i * 20], [AGX, 400]], 230).then(() => gone(id)));
+      await lines(['V', '그 손을 드는 순간에 복병이 그 처소에서 급히 일어나 성읍에 달려 들어가서 점령하고 곧 성읍에 불을 놓았더라', '8:19']);
+      await G.until(() => ['am0', 'am1', 'am2'].every(id => !G.byId[id].mv), 9000);
+      ['am0', 'am1', 'am2'].forEach(gone);
+      await G.tween(G.S, 'smoke', 1, 1400);
+      G.camTo(500, 430);
+      ['ak', 'a1', 'a2'].forEach(id => { G.face(id, 1); G.emote(id, '!', 1800); });
+      SOL.forEach((_, i) => G.face('s' + i, 1));
+      await lines(['V', '아이 사람이 뒤를 돌아본즉 그 성읍에 연기가 하늘에 닿은 것이 보이니 이 길로도 저 길로도 도망할 수 없이 되었고 광야로 도망하던 이스라엘 백성은 그 따르던 자에게로 돌이켰더라', '8:20']);
+      ['ak', 'a1', 'a2'].forEach(id => G.hide(id, 1200));
+      await lines(['N', '아이 성을 다 칠 때까지, 여호수아는 단창을 든 손을 내리지 않았습니다.', '8:26'],
+        ['V', '오직 그 성읍의 가축과 노략한 것은 여호와께서 여호수아에게 {{명하신 대로}} 이스라엘이 탈취하였더라', '8:27']);
+      ['ak', 'a1', 'a2'].forEach(gone);
+      await G.hide('spear', 400);
+      G.camTo(AGX - 60, 430);
+      G.tween(G.S, 'smoke', .35, 1500); await G.tween(G.S, 'ruin', 1, 1600);
+      await lines(['ME', '처음에는 "이삼천 명만 올라가서 아이를 치게 하소서" 하고 올라갔다가 달아났어(7:3–4). 이번에는 "두려워 말라 놀라지 말라" 하신 말씀을 듣고, 말씀하신 대로 했어. 달라진 것은 군사의 수가 아니야.']);
+      G.camBack();
+    } },
+    { at: [AGX, 420], map: 'ai', label: '살펴보기', hint: '무더기가 된 아이 성 앞으로 가 보세요', r: 70, go: async () => {
+      await lines(['V', '이에 여호수아가 아이를 불살라 그것으로 {{영원한 무더기를}} 만들었더니 오늘까지 황폐하였으며', '8:28'],
+        ['V', '때에 여호수아가 이스라엘의 하나님 여호와를 위하여 {{에발 산에}} 한 단을 쌓았으니', '8:30'],
+        ['ME', '싸움이 끝나자마자 여호수아는 백성을 데리고 산으로 간다. 모세가 요단 건너편에서 당부했던 그 두 산이야(신 27장).']);
+      await G.fadeOut(800);
+      G.loadMap('ebal', 780, 572);
+      await G.fadeIn(800);
+    } },
+    // ── 8:30–35 에발 산과 그리심 산 ──
+    { at: 'altar', map: 'ebal', label: '살펴보기', hint: '에발 산 쪽에 쌓은 제단으로 가 보세요', r: 60, go: async () => {
+      G.camTo(EALT.x - 40, 400);
+      await lines(['V', '이는 여호와의 종 모세가 이스라엘 자손에게 명한것과 모세의 율법책에 기록된 대로 철 {{연장으로 다듬지 아니한 새 돌로}} 만든 단이라', '8:31']);
+      G.byId.altar.o.fire = true; G.S.alt = 1; G.sfx.holy(); G.spark(EALT.x, EALT.y - 50, 16, '255,200,120');
+      await lines(['V', '무리가 여호와께 {{번제와 화목제를}} 그 위에 드렸으며', '8:31'],
+        ['NOTE', '모세는 이렇게 명령했습니다: "거기서 네 하나님 여호와를 위하여 단 곧 돌단을 쌓되 그것에 철기를 {{대지 말지니라}} 너는 다듬지 않은 돌로 네 하나님 여호와의 단을 쌓고"', '신 27:4–6'],
+        ['ME', '사람의 솜씨로 깎고 다듬은 돌이 아니야. 있는 그대로의 돌 위에서 제물이 드려져. 저주의 말씀을 선포하는 에발 산에 제단이 있다는 것이 마음에 남아.']);
+      G.camBack();
+    } },
+    { at: 'stones', map: 'ebal', label: '지켜보기', hint: '제단 곁에 세운 돌로 가 보세요', r: 56, go: async () => {
+      G.camTo(EST.x - 60, 400);
+      await G.move('josh', EST.x - 56, EST.y + 12, 130); G.face('josh', 1);
+      G.tween(G.byId.stones.o, 'tx', 1, 2600); G.S.wrote = 1;
+      for (let i = 0; i < 3; i++) { G.spark(EST.x - 20 + i * 20, EST.y - 40, 6, '255,236,170'); await G.wait(500); }
+      G.byId.stones.o.tx = 1;
+      await lines(['V', '여호수아가 거기서 모세의 기록한 {{율법을}} 이스라엘 자손의 목전에서 {{그 돌에 기록하매}}', '8:32'],
+        ['NOTE', '이것도 모세가 명령한 대로였습니다: "큰 돌들을 세우고 석회를 바르라 이미 건넌 후에 이 율법의 모든 말씀을 그 위에 기록하라" … "너는 이 율법의 모든 말씀을 그 돌들 위에 명백히 기록할지니라"', '신 27:2–3, 8'],
+        ['ME', '약속의 땅에 들어와 먼저 세운 것은 궁전도 성벽도 아니야. 제단과, 말씀을 기록한 돌이야.']);
+      await G.move('josh', ARKX + 110, 474, 150); G.face('josh', -1);
+      G.camBack();
+    } },
+    { at: 'josh', map: 'ebal', label: '듣기', hint: '언약궤 곁에 선 여호수아에게 가 보세요', go: async () => {
+      G.camTo(ARKX, 420);
+      const mv = [];
+      GSIDE.forEach(([id, , x, y]) => mv.push([id, [[x, y]]])); ESIDE.forEach(([id, , x, y]) => mv.push([id, [[x, y]]]));
+      const go = walkAll(mv, 120);
+      await lines(['V', '온 이스라엘과 그 장로들과 유사들과 재판장들과 본토인뿐 아니라 이방인까지 여호와의 언약궤를 멘 레위 사람 제사장들 앞에서 궤의 좌우에 서되', '8:33'],
+        ['V', '{{절반은 그리심 산 앞에, 절반은 에발 산 앞에}} 섰으니 이는 이왕에 여호와의 종 모세가 이스라엘 백성에게 축복하라고 명한 대로 함이라', '8:33']);
+      await go;
+      GSIDE.forEach(([id]) => G.face(id, 1)); ESIDE.forEach(([id]) => G.face(id, -1));
+      setLook('josh', 'J2_JOSHS'); G.face('josh', -1); G.S.read = 1;
+      await lines(['NOTE', '모세의 명령은 이러했습니다: 백성을 {{축복}}하기 위하여 그리심 산에, {{저주}}하기 위하여 에발 산에 지파들이 서라.', '신 27:12–13'],
+        ['V', '그 후에 여호수아가 무릇 율법책에 기록된 대로 {{축복과 저주하는 율법의 모든 말씀을 낭독하였으니}}', '8:34']);
+      GSIDE.concat(ESIDE).forEach(([id], i) => { if (i % 2 === 0) G.emote(id, '!', 1600); });
+      await lines(['V', '모세의 명한 것은 여호수아가 이스라엘 온 회중과 {{여인과 아이와 그들 중에 동거하는 객들}} 앞에 낭독하지 아니한 말이 {{하나도 없었더라}}', '8:35'],
+        ['ME', '듣기 좋은 축복의 말씀만 읽은 것이 아니야. 저주의 말씀까지 한 마디도 빼지 않았어. 그리고 어른 남자들만이 아니라 여자들도, 아이들도, 함께 사는 거류민들도 다 들었어.']);
+      await G.ask('ME', '기록자의 질문 — 여호수아는 율법의 말씀을 어떻게 낭독했나요?', ['축복의 말씀만 골라서 읽었다', '장로들만 모아 놓고 읽었다', '여자와 아이와 거류민 앞에서도 한 마디도 빼지 않고 다 읽었다'], 2,
+        ['ME', '맞아. "낭독하지 아니한 말이 하나도 없었더라"(8:35). 모세도 이렇게 당부했었어: "백성의 남녀와 유치와 네 성안에 우거하는 타국인을 모으고 그들로 듣고 배우고 네 하나님 여호와를 경외하며 이 율법의 모든 말씀을 지켜 행하게 하고"(신 31:12).', '8:35']);
+      await lines(['ME', '아간은 말씀을 어기고 감추었고, 온 이스라엘이 괴로움을 당했어. 이제 백성은 두 산 사이에 서서 말씀을 처음부터 끝까지 다시 들어. 약속의 땅에서 사는 길은 이 말씀을 듣고 따르는 것이야.']);
+      G.camBack();
+    } }
+  ],
+  looks: [
+    { id: 'j2-tom', name: '여호와의 궤 앞', at: [TOM.x + 96, TOM.y + 70], map: 'camp', lines: [['V', '여호수아가 옷을 찢고 이스라엘 장로들과 함께 여호와의 궤 앞에서 땅에 엎드려 머리에 티끌을 무릅쓰고 저물도록 있다가', '7:6'], ['NOTE', '아이로 올라갈 때에는 여호와께 물었다는 말이 없습니다. 패한 뒤에야 여호수아는 궤 앞에 엎드렸습니다. 하나님은 엎드린 그에게 "일어나라" 하시고, 먼저 해야 할 일 곧 죄를 제하는 일을 가르쳐 주셨습니다(7:10–13).']] },
+    { id: 'j2-atent', name: '아간의 장막', at: [AT.x - 60, AT.y + 70], map: 'camp', when: S => S.found >= 1, lines: [['ACHAN', '그 물건들을 내 장막 가운데 땅 속에 감추었는데 은은 그 밑에 있나이다', '7:21'], ['NOTE', '사람의 눈에는 감출 수 있어도 하나님 앞에서는 감출 수 없습니다. 모세는 이렇게 말했습니다: "너희 죄가 정녕 너희를 {{찾아낼줄 알라}}"', '민 32:23']] },
+    { id: 'j2-achor', name: '뒤에 남은 아골 골짜기', at: [260, 600], map: 'ai', lines: [['V', '그 위에 돌 무더기를 크게 쌓았더니 오늘날까지 있더라 여호와께서 그 극렬한 분노를 그치시니 그러므로 그곳 이름을 오늘날까지 아골 골짜기라 부르더라', '7:26'], ['NOTE', '아간은 "참으로 나는 이스라엘 하나님 여호와께 범죄하여" 하고 고백했지만, 뽑혀서 드러난 뒤였습니다. 성경은 이렇게 말합니다: "자기의 죄를 숨기는 자는 형통치 못하나 {{죄를 자복하고 버리는 자는 불쌍히 여김을 받으리라}}"', '잠 28:13']] },
+    { id: 'j2-ai', name: '무더기가 된 아이', at: [AGX + 110, 404], map: 'ai', when: S => S.ruin >= 1, lines: [['V', '이에 여호수아가 아이를 불살라 그것으로 영원한 무더기를 만들었더니 오늘까지 황폐하였으며', '8:28'], ['NOTE', '"아이"라는 이름은 "무더기, 폐허"라는 뜻입니다. 이스라엘은 이 작은 성 앞에서 한 번 졌고, 죄를 제한 뒤에 여호와의 말씀을 따라 이겼습니다.']] },
+    { id: 'j2-altar', name: '다듬지 않은 돌 제단', at: [EALT.x - 70, EALT.y + 30], map: 'ebal', when: S => S.alt >= 1, lines: [['V', '연장으로 다듬지 아니한 새 돌로 만든 단이라 무리가 여호와께 번제와 화목제를 그 위에 드렸으며', '8:31'], ['NOTE', '시내산에서 하나님은 이미 이렇게 말씀하셨습니다: "네가 내게 돌로 단을 쌓거든 다듬은 돌로 쌓지 말라 네가 정으로 그것을 쪼면 부정하게 함이니라"', '출 20:25']] },
+    { id: 'j2-stones', name: '율법을 기록한 돌', at: [EST.x + 60, EST.y + 26], map: 'ebal', when: S => S.wrote >= 1, lines: [['V', '여호수아가 거기서 모세의 기록한 율법을 이스라엘 자손의 목전에서 그 돌에 기록하매', '8:32'], ['NOTE', '하나님은 여호수아에게 처음부터 이렇게 당부하셨습니다: "이 율법책을 네 입에서 떠나지 말게 하며 {{주야로 그것을 묵상하여}} 그 가운데 기록한대로 다 지켜 행하라 그리하면 네 길이 평탄하게 될 것이라 네가 형통하리라"', '1:8']] }
+  ],
+  quiz: [
+    { q: '이스라엘이 처음에 아이 성 앞에서 패한 까닭은 무엇인가요?', o: ['아간이 온전히 바친 물건을 가졌기 때문에', '군사들이 길을 잃었기 때문에', '여호수아가 병들었기 때문에'], a: 0, why: '"이스라엘이 범죄하여 내가 그들에게 명한 나의 언약을 어기었나니 곧 그들이 바친 물건을 취하고 도적하고 사기하여"(7:11). 유다 지파 아간이 바친 물건을 가졌습니다(7:1).' },
+    { q: '아간이 장막 땅속에 감춘 것은 무엇인가요?', o: ['양과 소와 나귀', '시날 산의 외투 한 벌과 은 이백 세겔과 금덩이 하나', '양각 나팔 일곱'], a: 1, why: '"시날 산의 아름다운 외투 한 벌과 은 이백 세겔과 오십 세겔중의 금덩이 하나를 보고 탐내어 취하였나이다"(7:21).' },
+    { q: '에발 산에서 여호수아는 무엇으로 제단을 쌓았나요?', o: ['금을 입힌 조각목', '벽돌과 역청', '쇠 연장으로 다듬지 않은 새 돌'], a: 2, why: '모세의 율법책에 기록된 대로 쇠 연장으로 다듬지 아니한 새 돌로 제단을 만들었습니다(8:31; 신 27:5–6).' }
+  ],
+  verse: { text: '모세의 명한 것은 여호수아가 이스라엘 온 회중과 여인과 아이와 그들 중에 동거하는 객들 앞에 낭독하지 아니한 말이 하나도 없었더라', ref: '여호수아 8:35' }
+};
+
+G.CH.push(C3, C4);
+})();
