@@ -1,0 +1,26 @@
+(() => {
+  'use strict';
+  if (typeof G === 'undefined') return;
+  const el = id => document.getElementById(id);
+  const title = el('title'), nav = el('tbtns'), shelf = el('tshelf'), cover = el('tcover');
+  if (!title || !nav || !shelf || !cover) return;
+  title.classList.add('room');
+  nav.prepend(shelf);
+  const label = document.createElement('p');
+  label.className = 'room-label';
+  label.textContent = '기록자의 방';
+  cover.prepend(label);
+
+  const toTitle = G.toTitle;
+  G.toTitle = function (...args) {
+    const result = toTitle.apply(this, args);
+    title.scrollTop = 0;
+    requestAnimationFrame(() => {
+      if (!title.hidden) shelf.focus({ preventScroll: true });
+    });
+    return result;
+  };
+
+  const back = el('croom');
+  if (back) back.onclick = () => G.toTitle();
+})();

@@ -1,0 +1,181 @@
+/* Exodus-02 자원하여 드린 예물. 실행 검증 전 */
+(() => {
+  'use strict';
+  const KIND = 'offerings', GOAL = 20;
+  const TYPES = [['금그릇', 'img/p_goldcup.webp'], ['베옷감', 'img/p_linen.webp'], ['기름병', 'img/p_oilflask.webp']];
+  const HELP = '예물을 하나씩 눌러 세어 보세요. 키보드는 Tab으로 이동하고 Enter나 Space로 셉니다. 시간 제한은 없어요.';
+  let active = null;
+
+  const make = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    return n;
+  };
+
+  G.countOfferings = (opts = {}) => new Promise(resolve => {
+    if (active) active();
+    const byId = id => document.getElementById(id);
+    const el = byId('stars'), cv = byId('scv'), title = byId('stitle'), help = byId('shelp');
+    const num = byId('scount'), left = byId('sleft'), next = byId('sdone');
+    const panel = el.querySelector('.panel');
+    const s = G.sid, prevKind = el.dataset.kind;
+    const heading = opts.title || title.textContent;
+    let count = 0, on = false, ended = false, saved = null, timer = 0, observer = null;
+
+    const box = make('div', 'of-box');
+    const grid = make('div', 'of-grid');
+    grid.setAttribute('role', 'group');
+    grid.setAttribute('aria-label', '자원하여 드린 예물 20개');
+    const reset = make('button', 'of-reset', '다시 세기');
+    reset.type = 'button';
+    const live = make('div', 'of-live');
+    live.setAttribute('role', 'status');
+    live.setAttribute('aria-live', 'polite');
+    live.setAttribute('aria-atomic', 'true');
+    box.append(grid, reset, live);
+
+    const items = Array.from({ length: GOAL }, (_, i) => {
+      const [name, src] = TYPES[i % TYPES.length];
+      const button = make('button', 'of-item');
+      button.type = 'button';
+      const img = make('img');
+      img.src = src;
+      img.alt = '';
+      img.draggable = false;
+      const mark = make('span', 'of-mark');
+      mark.setAttribute('aria-hidden', 'true');
+      button.append(img, make('span', 'of-name', name), mark);
+      grid.append(button);
+      return { button, mark, label: name + ' ' + (Math.floor(i / TYPES.length) + 1), order: 0 };
+    });
+
+    const paint = () => {
+      const score = count + ' / ' + GOAL, rest = '남은 예물 ' + (GOAL - count) + '개';
+      for (const it of items) {
+        it.button.classList.toggle('of-counted', it.order > 0);
+        it.button.setAttribute('aria-disabled', String(it.order > 0));
+        it.button.setAttribute('aria-label', it.label + (it.order ? ', ' + it.order + '번째로 셌음' : ', 아직 세지 않음'));
+        it.mark.textContent = it.order ? '✓ ' + it.order : '';
+      }
+      if (!on) return;
+      num.textContent = saved.myNum = score;
+      left.textContent = saved.myLeft = rest;
+      next.hidden = count !== GOAL;
+      live.textContent = score + ', ' + rest;
+    };
+
+    const usable = () => on && !ended && !el.hidden && s === G.sid && el.dataset.kind === KIND;
+
+    const focusNext = (from, scroll) => {
+      let target = next;
+      if (count < GOAL) {
+        for (let k = 0; k < GOAL; k++) {
+          const it = items[(from + k) % GOAL];
+          if (!it.order) { target = it.button; break; }
+        }
+      }
+      target.focus({ preventScroll: !scroll });
+    };
+
+    const pick = (i, scroll) => {
+      const it = items[i];
+      if (!usable() || it.order || count >= GOAL) return;
+      it.order = ++count;
+      paint();
+      if (G.sfx && G.sfx.pop) G.sfx.pop();
+      focusNext(i + 1, scroll || count === GOAL);
+    };
+
+    const countOne = () => {
+      const i = items.findIndex(it => !it.order);
+      if (i >= 0) pick(i, true);
+    };
+
+    const proceed = () => {
+      if (!usable() || count !== GOAL) return;
+      el.hidden = true;
+      dispose();
+      resolve(GOAL);
+    };
+
+    const attach = () => {
+      if (on) return;
+      on = true;
+      saved = {
+        title: title.textContent, help: help.textContent, num: num.textContent, left: left.textContent,
+        label: next.textContent, hidden: next.hidden, click: next.onclick, one: G.countOne
+      };
+      title.textContent = saved.myTitle = heading;
+      help.textContent = saved.myHelp = HELP;
+      next.textContent = '계속';
+      next.onclick = proceed;
+      G.countOne = countOne;
+      cv.before(box);
+      paint();
+      focusNext(0, false);
+    };
+
+    const detach = () => {
+      if (!on) return;
+      on = false;
+      box.remove();
+      const taken = el.dataset.kind !== KIND;
+      if (title.textContent === saved.myTitle) title.textContent = saved.title;
+      if (help.textContent === saved.myHelp) help.textContent = saved.help;
+      if (num.textContent === saved.myNum) num.textContent = saved.num;
+      if (left.textContent === saved.myLeft) left.textContent = saved.left;
+      if (next.textContent === '계속') next.textContent = saved.label;
+      if (next.onclick === proceed) {
+        next.onclick = saved.click;
+        if (!taken) next.hidden = saved.hidden;
+      }
+      if (G.countOne === countOne) G.countOne = saved.one;
+    };
+
+    function dispose() {
+      if (ended) return;
+      ended = true;
+      clearInterval(timer);
+      if (observer) observer.disconnect();
+      detach();
+      if (el.dataset.kind === KIND) {
+        if (prevKind === undefined) delete el.dataset.kind;
+        else el.dataset.kind = prevKind;
+      }
+      if (active === dispose) active = null;
+    }
+
+    const sync = () => {
+      if (ended) return;
+      if (s !== G.sid || el.dataset.kind !== KIND) dispose();
+      else if (el.hidden) detach();
+      else attach();
+    };
+
+    items.forEach((it, i) => { it.button.onclick = ev => pick(i, ev.detail === 0); });
+    reset.onclick = () => {
+      if (!usable()) return;
+      count = 0;
+      for (const it of items) it.order = 0;
+      paint();
+      focusNext(0, true);
+    };
+    box.onkeydown = ev => {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.stopPropagation();
+        if (ev.repeat) ev.preventDefault();
+      }
+    };
+
+    active = dispose;
+    el.dataset.kind = KIND;
+    el.hidden = false;
+    attach();
+    panel.scrollTop = 0;
+    observer = new MutationObserver(sync);
+    observer.observe(el, { attributes: true, attributeFilter: ['hidden', 'data-kind'] });
+    timer = setInterval(sync, 100);
+  });
+})();
+

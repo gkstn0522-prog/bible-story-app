@@ -1,0 +1,466 @@
+// ───────── 배경 화가 ─────────
+// 지도를 세로 조각으로 나눠 한 번만 정성껏 칠해 두고, 매 순간에는 붙이기만 한다.
+// 칠할 때 단색 면을 그림에서 뽑은 질감(img/t_*.webp)으로 바꾼다: 길·돌담·바위·물·풀·나무·천.
+// 물결·불꽃처럼 시간에 따라 바뀌는 붓질만 매번 다시 그린다. 지도 코드(paint, paint2 …)는 고칠 필요가 없다.
+// 색으로 알아맞히기 어려운 곳은 지도 코드에서 c.mat = 'wheat' 처럼 재료를 알려 준다(끝나면 c.mat = null). 'none' 은 아무 무늬도 얹지 않는다.
+(() => {
+const G = window.G, A = window.ART, TAU = Math.PI * 2;
+const SPAN = 384, REC = 1, BAKE = 2, LIVE = 3;
+let K = 1; // 게임 1단위가 화면의 몇 점인지
+
+// ── 색·난수·해시 ──
+const cols = new Map();
+const parse = s => {
+  let r, g, b, a = 1, m;
+  if (s[0] === '#') { if (s.length < 7) s = '#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3]; const n = parseInt(s.slice(1, 7), 16); r = n >> 16; g = n >> 8 & 255; b = n & 255; }
+  else if ((m = /rgba?\(([^)]+)\)/.exec(s))) { [r, g, b, a = 1] = m[1].split(/[ ,/]+/).map(Number); } else return null;
+  const R = r / 255, Q = g / 255, B = b / 255, hi = Math.max(R, Q, B), lo = Math.min(R, Q, B), l = (hi + lo) / 2, d = hi - lo;
+  const h = !d ? 0 : hi === R ? ((Q - B) / d + 6) % 6 * 60 : hi === Q ? ((B - R) / d + 2) * 60 : ((R - Q) / d + 4) * 60;
+  return { r, g, b, a, h, l, s: !d ? 0 : d / (1 - Math.abs(2 * l - 1)) };
+};
+const col = s => { if (typeof s !== 'string') return s && s._k ? s._k() : null; let c = cols.get(s); if (c === undefined) { if (cols.size > 3000) cols.clear(); cols.set(s, c = parse(s)); } return c; };
+const strs = new Map();
+const sh = s => { let h = strs.get(s); if (h === undefined) { h = 7; for (let i = 0; i < s.length; i++) h = Math.imul(h, 31) + s.charCodeAt(i) | 0; if (strs.size > 6000) strs.clear(); strs.set(s, h); } return h; };
+const mixh = (h, n) => Math.imul(h ^ (n | 0), 16777619) + 0x9e37 | 0;
+const nh = (h, x) => mixh(h, Math.round(x * 16));
+const rnd = (a, b, c) => { let h = Math.imul(Math.round(a) + 1013, 374761393) + Math.imul(Math.round(b) + 71, 668265263) + Math.imul((c | 0) + 3, 2147483629) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+const newCv = (w, h) => { const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(w)); cv.height = Math.max(1, Math.ceil(h)); return cv; };
+
+// ── 질감 ──
+const TEX = { road: .5, wall: .5, ashlar: .5, water: .55, rock: .5, wheat: .42, grass: .5, wood: .42, paper: .6 }; // 이름: 점 하나가 게임 몇 단위인지
+const pats = {};
+const pattern = (c, name, m, z) => {
+  let p = pats[name];
+  if (!p) {
+    let im = null;
+    if (name === 'cloth') { // 천의 주름
+      im = newCv(256, 64); const q = im.getContext('2d');
+      for (let x = 0; x < 256; x++) { const v = 128 + 34 * Math.sin(x / 256 * TAU * 6) + 18 * Math.sin(x / 256 * TAU * 11 + 1) + 10 * Math.sin(x / 256 * TAU * 3 + 2); q.fillStyle = `rgb(${v},${v},${v})`; q.fillRect(x, 0, 1, 64); }
+    } else im = G.img('t_' + name);
+    if (!im) return null;
+    p = pats[name] = c.createPattern(im, 'repeat');
+  }
+  const s = (TEX[name] || .5) * (z || 1), d = m[0] * m[3] - m[1] * m[2] || 1, ia = m[3] / d, ib = -m[1] / d, ic = -m[2] / d, id = m[0] / d;
+  p.setTransform(new DOMMatrix([ia * s, ib * s, ic * s, id * s, -(ia * m[4] + ic * m[5]), -(ib * m[4] + id * m[5])]));
+  return p;
+};
+let texAt = 0; for (const n in TEX) G.img('t_' + n); // 시작 화면에서 미리 받는다
+const ready = () => { // 질감 그림이 다 올 때까지는 예전 방식으로 그린다
+  if (texAt < 0) return true;
+  const F = G.IMGFILES || {}; let ok = true;
+  for (const n in TEX) if (F['t_' + n] && !G.img('t_' + n)) ok = false;
+  if (ok) { texAt = -1; return true; }
+  if (!texAt) texAt = performance.now();
+  if (performance.now() - texAt > 9000) texAt = -1; // 못 받은 질감은 빼고 칠한다
+  return false;
+};
+
+// ── 풀·돌·꽃·덤불 도장 ──
+const LAND = { // 땅 그림마다: 풀 색들, 돌 색, 빽빽함 [풀, 돌, 꽃, 덤불, 모래결]
+  bg_field: { g: ['#5f7a34', '#7c9a44', '#9db85c'], s: '#a39a88', d: [.34, .05, .13, .05, 0] },
+  bg_garden: { g: ['#4f7f3a', '#6fa04a', '#94c062'], s: '#a39a88', d: [.36, .04, .2, .06, 0] },
+  bg_vineyard: { g: ['#6a7a34', '#8a9a44', '#a9b45c'], s: '#a39a88', d: [.32, .07, .06, .05, 0] },
+  bg_plain: { g: ['#8a7434', '#ab9244', '#c9b060'], s: '#a8987c', d: [.3, .09, .03, .045, 0] },
+  bg_hills: { g: ['#7d7434', '#9c9244', '#bcb060'], s: '#a8987c', d: [.32, .1, .04, .055, 0] },
+  bg_jordan: { g: ['#75803a', '#98a04a', '#bdbb68'], s: '#a8987c', d: [.3, .08, .04, .05, 0] },
+  bg_horeb: { g: ['#8a7440', '#a58d50', '#bfa868'], s: '#b0906a', d: [.07, .13, 0, .03, .1] },
+  bg_desert: { g: ['#8a7440', '#a58d50', '#bfa868'], s: '#b0906a', d: [.07, .13, 0, .03, .1] },
+  bg_midian: { g: ['#8a7440', '#a58d50', '#bfa868'], s: '#a87858', d: [.08, .14, 0, .03, .08] },
+  bg_egypt: { g: ['#8a7a40', '#a5934c', '#bfae64'], s: '#b89468', d: [.07, .06, 0, .02, .12] },
+  bg_mountain: { g: ['#6f7048', '#8a8a58', '#a5a470'], s: '#8f8a82', d: [.12, .2, 0, .02, 0] },
+  town: { g: ['#8a7a44', '#a59454', '#bfae70'], s: '#a8987c', d: [.05, .06, 0, 0, 0] }
+};
+const INK = '#3a2a1a';
+const stamps = {};
+const mk = (kind, land, v) => { // 도장 하나를 그려 둔다: 밑동이 (0,0)
+  const key = kind + land + v + '@' + K.toFixed(3); if (stamps[key]) return stamps[key];
+  const L = LAND[land], R = n => rnd(v * 17 + n, kind.length * 91 + n * 3, sh(land)), W = kind === 'shrub' ? 46 : kind === 'ripple' ? 80 : 30, H = kind === 'shrub' ? 34 : 24, cv = newCv(W * K, H * K), c = cv.getContext('2d');
+  c.scale(K, K); c.translate(W / 2, H - 5);
+  if (kind === 'grass' || kind === 'flower') {
+    c.fillStyle = 'rgba(50,35,10,.16)'; c.beginPath(); c.ellipse(0, 0, 10, 2.4, 0, 0, TAU); c.fill();
+    const n = 9 + Math.floor(R(1) * 6), h = 8 + R(2) * 7;
+    for (let i = 0; i < n; i++) {
+      const u = (i + .5) / n - .5, x = u * 15 + (R(i + 5) - .5) * 3, tx = x + u * 11 + (R(i + 25) - .5) * 5, ty = -h * (1 - Math.abs(u) * .9) * (.7 + R(i + 45) * .45), w = .9 + R(i + 65) * .7;
+      c.fillStyle = L.g[Math.floor(R(i + 85) * 3)]; c.beginPath(); c.moveTo(x - w, .4); c.quadraticCurveTo(x - w * .4 + (tx - x) * .2, ty * .6, tx, ty); c.quadraticCurveTo(x + w * .8 + (tx - x) * .3, ty * .5, x + w, .4); c.closePath(); c.fill();
+      if (i % 3 === 0) { c.strokeStyle = 'rgba(58,48,16,.42)'; c.lineWidth = .5; c.stroke(); }
+    }
+    if (kind === 'flower') for (let i = 0; i < 4; i++) { const x = (R(i + 105) - .5) * 17, y = -6 - R(i + 125) * 7, q = ['#f3d25a', '#f3efe2', '#e9a08a', '#c9a0c8'][Math.floor(R(i + 145) * 4)]; for (let k = 0; k < 5; k++) { c.fillStyle = q; c.beginPath(); c.ellipse(x + Math.cos(k * 1.257) * 1.3, y + Math.sin(k * 1.257) * 1.3, 1.1, .9, k * 1.257, 0, TAU); c.fill(); } c.fillStyle = '#b8802a'; c.beginPath(); c.arc(x, y, .75, 0, TAU); c.fill(); }
+  } else if (kind === 'stone') {
+    const n = 1 + Math.floor(R(1) * 3), q = col(L.s);
+    for (let i = 0; i < n; i++) {
+      const s = (i ? .5 : 1) * (3.2 + R(i + 3) * 4), x = i ? (i % 2 ? -1 : 1) * (6 + R(i + 9) * 4) : 0, y = i ? 1.6 : 0, p = [];
+      c.fillStyle = 'rgba(50,30,10,.24)'; c.beginPath(); c.ellipse(x + 1.4, y + .4, s * 1.35, s * .42, 0, 0, TAU); c.fill();
+      for (let k = 0; k < 8; k++) { const a = Math.PI + k / 7 * Math.PI, r = .86 + R(i * 11 + k + 30) * .26; p.push([x + Math.cos(a) * s * 1.2 * r, y + Math.sin(a) * s * .95 * r]); }
+      const g = c.createLinearGradient(x - s, y - s, x + s, y); g.addColorStop(0, `rgb(${q.r + 34},${q.g + 32},${q.b + 28})`); g.addColorStop(.6, L.s); g.addColorStop(1, `rgb(${q.r - 44},${q.g - 44},${q.b - 40})`);
+      c.beginPath(); p.forEach((a, k) => k ? c.lineTo(a[0], a[1]) : c.moveTo(a[0], a[1])); c.quadraticCurveTo(x, y + s * .3, p[0][0], p[0][1]); c.closePath(); c.fillStyle = g; c.fill(); c.strokeStyle = 'rgba(58,42,26,.6)'; c.lineWidth = .7; c.lineJoin = 'round'; c.stroke();
+      c.strokeStyle = 'rgba(58,42,26,.28)'; c.lineWidth = .5; c.beginPath(); c.moveTo(x + s * .1, y - s * .8); c.lineTo(x + s * .35, y - s * .3); c.stroke();
+    }
+  } else if (kind === 'shrub') {
+    c.fillStyle = 'rgba(50,35,10,.2)'; c.beginPath(); c.ellipse(1, 0, 17, 4, 0, 0, TAU); c.fill();
+    const q = col(L.g[0]);
+    for (let i = 0; i < 70; i++) { const a = R(i + 2) * Math.PI, r = Math.sqrt(R(i + 102)), x = Math.cos(a) * 16 * r, y = -Math.sin(a) * 19 * r - 1, k = (-y / 20) * 46 + (R(i + 202) - .5) * 34 - 26; c.fillStyle = `rgb(${q.r + k},${q.g + k},${q.b + k * .6})`; c.beginPath(); c.ellipse(x, y, 2.6, 1.5, R(i + 302) * 3, 0, TAU); c.fill(); if (i % 5 === 0) { c.strokeStyle = 'rgba(48,40,16,.45)'; c.lineWidth = .5; c.stroke(); } }
+  } else { // ripple: 모래 결
+    c.lineCap = 'round'; for (let i = 0; i < 3; i++) { const x = -32 + R(i + 1) * 16, w = 26 + R(i + 5) * 26, y = -10 + i * 4; c.strokeStyle = i % 2 ? 'rgba(255,240,200,.35)' : 'rgba(130,85,40,.2)'; c.lineWidth = 1 + R(i + 9); c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x + w * .3, y - 3, x + w * .6, y + 2, x + w, y - 1); c.stroke(); }
+  }
+  return stamps[key] = { cv, w: W, h: H };
+};
+const stamp = (c, kind, land, v, x, y, s) => { const q = mk(kind, land, v); c.drawImage(q.cv, x - q.w / 2 * s, y - (q.h - 5) * s, q.w * s, q.h * s); };
+let soft = null; // 가장자리를 흐트러뜨리는 부드러운 점
+const dab = () => { if (soft) return soft; soft = newCv(32, 32); const c = soft.getContext('2d'), g = c.createRadialGradient(16, 16, 2, 16, 16, 16); g.addColorStop(0, '#fff'); g.addColorStop(.55, 'rgba(255,255,255,.85)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 32, 32); return soft; };
+
+// ── 붓 ── 지도 코드가 쓰는 캔버스 흉내. 붓질마다 번호를 매긴다.
+class Pen {
+  constructor() { this.pen = true; this.c = null; this.mode = 0; this.mat = null; this.rc = newCv(1, 1).getContext('2d'); }
+  begin(c, mode, ch) { this.c = c; this.mode = mode; this.ch = ch; this.n = 0; this.lo = 0; this.hi = 1e9; this.m = [1, 0, 0, 1, 0, 0]; this.st = []; this.clipH = 0; this.mat = null; this.phase = 'paint'; this.land = null; this.wall = null; this.hz = G.map && G.map.hz || 0; this.ent = false; this.raw = []; this.ph = 0; this.on = true; this.g0 = 0; this.dash = 0; if (mode === REC) this.ops = []; else this.ops = ch.ops; }
+  save() { this.st.push([this.m, this.clipH, this.dash]); this.c.save(); }
+  restore() { const s = this.st.pop(); if (s) [this.m, this.clipH, this.dash] = s; this.c.restore(); }
+  mul(a, b, c, d, e, f) { const m = this.m; this.m = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]]; }
+  translate(x, y) { this.mul(1, 0, 0, 1, x, y); this.c.translate(x, y); }
+  scale(x, y) { this.mul(x, 0, 0, y == null ? x : y, 0, 0); this.c.scale(x, y == null ? x : y); }
+  rotate(a) { const s = Math.sin(a), k = Math.cos(a); this.mul(k, s, -s, k, 0, 0); this.c.rotate(a); }
+  transform(a, b, c, d, e, f) { this.mul(a, b, c, d, e, f); this.c.transform(a, b, c, d, e, f); }
+  beginPath() { this.ph = 17; this.g0 = this.n; if (this.mode === LIVE) { this.on = this.all || this.ch.need[this.n]; if (this.on) this.c.beginPath(); return; } this.raw = []; this.pm = this.m; this.rect1 = 0; if (this.mode === BAKE) this.c.beginPath(); }
+  pt(k, a) { if (this.mode === LIVE) return; const r = this.raw; r.push(k); let h = mixh(this.ph, k); for (let i = 0; i < a.length; i++) { r.push(a[i]); h = nh(h, a[i]); } this.ph = h; }
+  moveTo(x, y) { this.pt(0, [x, y]); if (this.fw()) this.c.moveTo(x, y); }
+  lineTo(x, y) { this.pt(1, [x, y]); if (this.fw()) this.c.lineTo(x, y); }
+  quadraticCurveTo(a, b, x, y) { this.pt(2, [a, b, x, y]); if (this.fw()) this.c.quadraticCurveTo(a, b, x, y); }
+  bezierCurveTo(a, b, p, q, x, y) { this.pt(3, [a, b, p, q, x, y]); if (this.fw()) this.c.bezierCurveTo(a, b, p, q, x, y); }
+  arc(x, y, r, a, b, cc) { this.pt(4, [x, y, r, r, 0, a, b, cc ? 1 : 0]); if (this.fw()) this.c.arc(x, y, r, a, b, !!cc); }
+  ellipse(x, y, r, q, o, a, b, cc) { this.pt(4, [x, y, r, q, o, a, b, cc ? 1 : 0]); if (this.fw()) this.c.ellipse(x, y, r, q, o, a, b, !!cc); }
+  rect(x, y, w, h) { this.pt(5, [x, y, w, h]); this.rect1++; if (this.fw()) this.c.rect(x, y, w, h); }
+  roundRect(x, y, w, h, r) { this.pt(5, [x, y, w, h]); if (this.fw()) this.c.roundRect(x, y, w, h, r); }
+  closePath() { this.pt(6, []); if (this.fw()) this.c.closePath(); }
+  fw() { return this.mode === BAKE || (this.mode === LIVE && this.on); }
+  clip(r) { this.clipH = mixh(this.clipH, this.ph) + 1; if (this.mode === REC) { this.ops.clip = this.ops.clip || []; this.ops.clip.push(this.g0); return; } this.c.clip(r); }
+  setLineDash(a) { this.dash = a.length ? nh(3, a[0]) : 0; this.c.setLineDash(a); }
+  measureText(s) { return this.c.measureText(s); }
+  getTransform() { return this.c.getTransform(); }
+  grad(g, h) { g._h = h; const f = g.addColorStop, st = []; let k; g.addColorStop = (o, s) => { g._h = nh(mixh(g._h, sh(s)), o); st.push(s); k = 0; f.call(g, o, s); };
+    g._k = () => { if (k) return k; const q = st.map(col).filter(Boolean), n = q.length; if (!n) return null; const v = x => Math.round(q.reduce((a, b) => a + b[x], 0) / n), a = Math.min(...q.map(b => b.a)); k = Object.assign({}, parse(`rgb(${v('r')},${v('g')},${v('b')})`), { a }); if (k.h >= 62 && k.h < 150 && Math.max(...q.map(b => b.a)) > .9) k.a = 1; return k; }; return g; }
+  createLinearGradient(...a) { return this.grad(this.c.createLinearGradient(...a), a.reduce(nh, 5)); }
+  createRadialGradient(...a) { return this.grad(this.c.createRadialGradient(...a), a.reduce(nh, 9)); }
+  createPattern(...a) { return this.c.createPattern(...a); }
+  // 지금 길의 자리(세계 좌표)
+  box(raw, m) {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const p = (x, y) => { const X = m[0] * x + m[2] * y + m[4], Y = m[1] * x + m[3] * y + m[5]; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; };
+    for (let i = 0; i < raw.length;) { const k = raw[i++];
+      if (k < 2) { p(raw[i], raw[i + 1]); i += 2; } else if (k === 2) { p(raw[i], raw[i + 1]); p(raw[i + 2], raw[i + 3]); i += 4; } else if (k === 3) { p(raw[i], raw[i + 1]); p(raw[i + 2], raw[i + 3]); p(raw[i + 4], raw[i + 5]); i += 6; }
+      else if (k === 4) { const r = Math.max(raw[i + 2], 0), q = Math.max(raw[i + 3], 0), R = raw[i + 4] ? Math.max(r, q) : r, Q = raw[i + 4] ? R : q; p(raw[i] - R, raw[i + 1] - Q); p(raw[i] + R, raw[i + 1] + Q); p(raw[i] + R, raw[i + 1] - Q); p(raw[i] - R, raw[i + 1] + Q); i += 8; }
+      else if (k === 5) { p(raw[i], raw[i + 1]); p(raw[i] + raw[i + 2], raw[i + 1] + raw[i + 3]); p(raw[i] + raw[i + 2], raw[i + 1]); p(raw[i], raw[i + 1] + raw[i + 3]); i += 4; } }
+    return [x0, y0, x1, y1];
+  }
+  flat(raw, m, open) { // 길을 점들로
+    const out = []; let cur = null, lx = 0, ly = 0; const p = (x, y) => { cur.push([m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]); lx = x; ly = y; };
+    for (let i = 0; i < raw.length;) { const k = raw[i++];
+      if (k === 0) { out.push(cur = []); p(raw[i], raw[i + 1]); i += 2; } else if (k === 1) { if (!cur) out.push(cur = []); p(raw[i], raw[i + 1]); i += 2; }
+      else if (k === 2) { if (!cur) out.push(cur = []); const X = lx, Y = ly; for (let q = 1; q <= 14; q++) { const t = q / 14, u = 1 - t; p(u * u * X + 2 * u * t * raw[i] + t * t * raw[i + 2], u * u * Y + 2 * u * t * raw[i + 1] + t * t * raw[i + 3]); } i += 4; }
+      else if (k === 3) { if (!cur) out.push(cur = []); const X = lx, Y = ly; for (let q = 1; q <= 20; q++) { const t = q / 20, u = 1 - t; p(u * u * u * X + 3 * u * u * t * raw[i] + 3 * u * t * t * raw[i + 2] + t * t * t * raw[i + 4], u * u * u * Y + 3 * u * u * t * raw[i + 1] + 3 * u * t * t * raw[i + 3] + t * t * t * raw[i + 5]); } i += 6; }
+      else if (k === 4) { if (!cur || !cur.length) out.push(cur = []); const a = raw[i + 5]; let b = raw[i + 6]; if (raw[i + 7] && b > a) b -= TAU; for (let q = 0; q <= 40; q++) { const t = a + (b - a) * q / 40; p(raw[i] + Math.cos(t) * raw[i + 2], raw[i + 1] + Math.sin(t) * raw[i + 3]); } i += 8; }
+      else if (k === 5) { const [x, y, w, h] = [raw[i], raw[i + 1], raw[i + 2], raw[i + 3]]; out.push(cur = []); p(x, y); p(x + w, y); p(x + w, y + h); p(x, y + h); cur = null; i += 4; }
+      else cur = null; }
+    return out.filter(s => s.length > (open ? 1 : 2));
+  }
+  rec(type, h, box, style, isRect) {
+    const c = this.c, gco = c.globalCompositeOperation; h = mixh(h, sh(type)); h = mixh(h, typeof style === 'string' ? sh(style) : style && style._h || 0); h = nh(h, c.globalAlpha * 60); h = mixh(h, this.clipH);
+    for (const v of this.m) h = nh(h, v); if (gco !== 'source-over') h = mixh(h, sh(gco)); if (type[0] === 's') { h = nh(h, c.lineWidth); h = mixh(h, this.dash); }
+    const o = { h, b: box, g: this.g0, t: type, mat: 0 };
+    if (type[0] === 'f' && type !== 'ftext' && gco === 'source-over') o.mat = this.guess(style, box, isRect, c.globalAlpha);
+    else if (type === 'stroke' && this.wall) { const k = col(style), w = this.wall; if (k && k.a < .6 && c.lineWidth <= 2 && box[0] >= w[0] - 6 && box[2] <= w[2] + 6 && box[1] >= w[1] - 6 && box[3] <= w[3] + 6) o.mat = 'joint'; }
+    this.ops.push(o); this.n++;
+  }
+  guess(style, b, isRect, ga) { // 색과 자리로 재료를 알아맞힌다
+    const k = col(style), w = b[2] - b[0], h = b[3] - b[1], area = w * h, hz = this.hz; if (!k) return 0;
+    if (this.mat === 'none') return 0; if (this.mat) { if (area < 300) return 0; if (this.mat === 'ashlar') this.wall = b; return this.mat; }
+    const a = k.a * ga; if (a < .1) return 0; if (this.ent) return this.guessE(k, w, h, area, isRect);
+    if (this.phase === 'ground') return FLOOR[sceneId()] || (HALL.has(sceneId()) ? 'hall' : 'floor');
+    if (this.phase === 'back') return area > 3000 && a > .9 ? 'paper' : 0;
+    if (k.a < .97) {
+      if (b[3] < hz + 24 || area < 5000 || h < 14) return 0;
+      if (k.h >= 43 && k.h <= 62 && k.s > .5 && k.l < .68) return 'meadow'; // 누런 밭
+      if (k.h >= 16 && k.h <= 62 && k.s > .12 && k.l > .28) return 'road';
+      if (k.h > 180 && k.h < 225 && k.s > .25 && a > .4 && b[1] > hz - 30) return 'water';
+      if (k.h > 62 && k.h < 150 && k.s > .14 && k.a > .08) return 'meadow';
+      return 0;
+    }
+    if (area < 420 || Math.min(w, h) < 9) return 0;
+    if (area < 2600) return 'paper';
+    if (k.h > 172 && k.h < 232 && k.s > .2 && k.l < .86 && k.l > .1) return b[1] > hz - 30 && b[3] > hz + 40 ? 'water' : 'cloth';
+    if (k.l < .2) return 0;
+    if (k.h >= 62 && k.h < 168 && k.s > .1) return !isRect && h > 90 ? 'hillg' : b[3] > hz + 60 ? 'grass' : 'paper';
+    if ((k.h > 232 && k.h < 345 && k.s > .18) || ((k.h >= 345 || k.h < 10) && k.s > .4)) return h > 60 && b[1] < hz ? 'cloth' : 'paper';
+    if (k.l > .84) return 'paper';
+    if (k.h >= 14 && k.h < 33 && k.s > .36 && k.l < .52) return isRect ? 'wood' : 'rock';
+    if (isRect && k.h >= 37 && k.h < 54 && k.s > .46 && k.l < .7) return 'wood'; // 금 입힌 널판
+    if (isRect && b[1] < hz + 30 && h > 22 && (b[3] < hz + 300 || b[1] < hz - 40)) { this.wall = b; return 'ashlar'; }
+    if (isRect) return b[1] > hz + 30 && w > h * 5 && h > 30 ? 'road' : 'paper';
+    if (h > 60 && area > 9000) return 'hill';
+    if (b[1] < hz + 30 && area > 5000) return 'rock';
+    return b[3] > hz + 30 ? 'earth' : 'paper';
+  }
+  guessE(k, w, h, area, isRect) { // 물건(집·나무·바위·상자 …)의 재료
+    if (k.a < .97 || k.l < .14 || area < 200 || Math.min(w, h) < 7) return 0;
+    if (k.l > .84) return isRect ? 'sheet' : 0;
+    if ((k.h > 175 && k.s > .22) || (k.h < 12 && k.s > .35)) return h > 34 && h > w * .5 ? 'cloth' : 'paper';
+    if (k.h >= 62 && k.h < 170 && k.s > .14) return area > 900 ? 'leaf' : 'paper';
+    if (k.h >= 12 && k.h < 37 && k.s > .26 && k.l < .56) return 'wood';
+    if (k.s < .17 && k.l < .78 || k.s < .25 && k.l < .56) return 'rock';
+    if (k.h >= 37 && k.h < 54 && k.s > .42) return isRect && area > 5000 ? 'wood' : 'paper';
+    if (isRect && area > 5000 && k.l > .5 && k.l < .82) return 'ashlar';
+    return w > h * 1.9 && k.l > .6 ? 'sheet' : 'paper';
+  }
+  skip(i) { return this.mode === LIVE ? !(this.all || this.ch.dyn[i]) : this.ch.dyn[i] || i < this.lo || i >= this.hi; }
+  fill(rule) {
+    if (this.mode === REC) return this.rec('fill', this.ph, this.box(this.raw, this.pm || this.m), this.c.fillStyle, this.rect1 === 1 && this.raw.length === 5);
+    const i = this.n++; if (this.skip(i)) return; const o = this.ops[i], c = this.c, f = () => typeof rule === 'string' ? c.fill(rule) : c.fill();
+    if (o && o.mat) this.apply(o, f); else f();
+  }
+  fillRect(x, y, w, h) {
+    if (this.mode === REC) { const m = this.m, r = [5, x, y, w, h]; const g = this.g0; this.g0 = -1; this.rec('frect', [x, y, w, h].reduce(nh, 11), this.box(r, m), this.c.fillStyle, true); this.g0 = g; return; }
+    const i = this.n++; if (this.skip(i)) return; const o = this.ops[i], f = () => this.c.fillRect(x, y, w, h);
+    if (o && o.mat) this.apply(o, f, [5, x, y, w, h]); else f();
+  }
+  stroke() {
+    if (this.mode === REC && this.c.lineWidth * Math.abs(this.m[0]) >= 22 && this.phase === 'paint') { // 굵은 붓으로 그은 길
+      const k = col(this.c.strokeStyle), l = this.c.lineWidth / 2, b = this.box(this.raw, this.pm || this.m), B = [b[0] - l, b[1] - l, b[2] + l, b[3] + l]; this.rec('stroke', this.ph, B, this.c.strokeStyle);
+      if (k && k.h >= 16 && k.h <= 62 && k.s > .12 && k.l > .2 && b[3] - b[1] + b[2] - b[0] > 90 && B[3] > this.hz + 24) this.ops[this.ops.length - 1].mat = 'way'; else if (k && k.h > 180 && k.h < 225 && k.s > .25 && B[3] > this.hz + 24) this.ops[this.ops.length - 1].mat = 'stream'; return;
+    }
+    if (this.mode === REC) { const b = this.box(this.raw, this.pm || this.m), l = this.c.lineWidth; return this.rec('stroke', this.ph, [b[0] - l, b[1] - l, b[2] + l, b[3] + l], this.c.strokeStyle); }
+    const i = this.n++; if (this.skip(i)) return; const o = this.ops[i];
+    if (o && o.mat === 'way') { this.way(o); return; }
+    if (o && o.mat === 'stream') { this.c.stroke(); this.tex('water', .8, () => { const s = this.c.strokeStyle; this.c.strokeStyle = this.c.fillStyle; this.c.stroke(); this.c.strokeStyle = s; }); return; }
+    if (o && o.mat === 'joint') { const a = this.c.globalAlpha; this.c.globalAlpha = a * .22; this.c.stroke(); this.c.globalAlpha = a; } else this.c.stroke();
+  }
+  way(o) { // 선을 띠 모양으로 바꿔 흙길로 칠한다
+    const c = this.c, s = this.ch.sp && this.ch.sp.get(o.h); if (this.mode !== BAKE) { if (s) { c.save(); base(c, this.m); c.drawImage(s.cv, s.x, s.y, s.w, s.h); c.restore(); } else c.stroke(); return; }
+    const l = c.lineWidth / 2, r = [], m = this.pm || this.m; for (const p of this.flat(this.raw, m, 1)) { const L = [], Q = []; p.forEach((q, i) => { const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1; L.push([q[0] - dy / d * l, q[1] + dx / d * l]); Q.push([q[0] + dy / d * l, q[1] - dx / d * l]); }); L.concat(Q.reverse()).forEach((q, i) => r.push(i ? 1 : 0, q[0], q[1])); }
+    const f = c.fillStyle; c.fillStyle = c.strokeStyle; road(this, o, r, [1, 0, 0, 1, 0, 0], () => { }); c.fillStyle = f;
+  }
+  strokeRect(x, y, w, h) { if (this.mode === REC) { const g = this.g0; this.g0 = -1; this.rec('srect', [x, y, w, h].reduce(nh, 13), this.box([5, x - 2, y - 2, w + 4, h + 4], this.m), this.c.strokeStyle); this.g0 = g; return; } if (!this.skip(this.n++)) this.c.strokeRect(x, y, w, h); }
+  clearRect() { }
+  text(s, x, y, fn, st) { if (this.mode === REC) { const g = this.g0; this.g0 = -1; this.rec('ftext', nh(nh(sh(String(s)), x), y) + sh(this.c.font), this.box([5, x - 60, y - 14, 120, 28], this.m), st); this.g0 = g; return false; } return !this.skip(this.n++); }
+  fillText(s, x, y, w) { if (this.text(s, x, y, 0, this.c.fillStyle)) w ? this.c.fillText(s, x, y, w) : this.c.fillText(s, x, y); }
+  strokeText(s, x, y) { if (this.text(s, x, y, 1, this.c.strokeStyle)) this.c.strokeText(s, x, y); }
+  drawImage(im, ...a) {
+    if (this.mode === REC) { const r = a.length > 4 ? a.slice(4) : a.length > 2 ? a : [a[0], a[1], im.width, im.height], g = this.g0; this.g0 = -1; this.rec('image', a.reduce(nh, sh(im.src || 'cv')), this.box([5, ...r], this.m), ''); this.g0 = g; return; }
+    if (!this.skip(this.n++)) this.c.drawImage(im, ...a);
+  }
+  tex(name, al, f, z) { const c = this.c, p = pattern(c, name, this.m, z); if (!p) return; const o = c.globalCompositeOperation, s = c.fillStyle, a = c.globalAlpha; c.globalCompositeOperation = 'hard-light'; c.globalAlpha = a * al; c.fillStyle = p; f(); c.globalCompositeOperation = o; c.globalAlpha = a; c.fillStyle = s; }
+  shade(f, y0, y1, a, b) { const c = this.c, s = c.fillStyle, g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; f(); c.fillStyle = s; }
+  apply(o, f, raw) {
+    const c = this.c, m = this.m, k = o.mat, b = o.b, bake = this.mode === BAKE, up = m[1] === 0 && m[2] === 0, Y = y => (y - m[5]) / (m[3] || 1);
+    if (k === 'road' || k === 'meadow') { if (bake) road(this, o, raw || this.raw, raw ? m : this.pm || m, f); else { const s = this.ch.sp && this.ch.sp.get(o.h); if (s) { c.save(); base(c, m); c.drawImage(s.cv, s.x, s.y, s.w, s.h); c.restore(); } else { f(); this.tex(k === 'road' ? 'road' : 'grass', .7, f); } } return; }
+    if (k === 'water' && bake) shore(this, raw || this.raw, raw ? m : this.pm || m, 0);
+    f();
+    if (this.ent) { this.tex(k === 'leaf' ? 'grass' : k === 'sheet' ? 'paper' : k, k === 'paper' ? .7 : k === 'sheet' ? .5 : k === 'cloth' ? .4 : k === 'leaf' ? .6 : .85, f, k === 'rock' ? .5 : k === 'ashlar' ? .7 : k === 'wood' ? .6 : 1); if (up && k !== 'sheet' && (b[2] - b[0]) * (b[3] - b[1]) > 500) this.shade(f, Y(b[1]), Y(b[3]), 'rgba(255,248,222,.2)', 'rgba(30,14,6,.24)'); return; }
+    if (k === 'paper') { this.tex('paper', .6, f); this.tex('paper', .5, f, 1.63); }
+    else if (k === 'hill' || k === 'hillg') hill(this, o, raw || this.raw, raw ? m : this.pm || m, f, bake);
+    else if (k === 'earth') { this.tex('road', 1, f); }
+    else if (k === 'floor' || k === 'slab' || k === 'cave' || k === 'dirt' || k === 'hall') { this.tex('paper', .6, f); this.tex('paper', .5, f, 1.63); if (k === 'cave') this.tex('rock', .16, f, 2.6); if (k === 'dirt' || k === 'cave') this.tex('road', .4, f, 1.4); if (bake && k !== 'floor') (k === 'slab' ? slabs : k === 'hall' ? halls : rubble)(this); if (up) { this.shade(f, Y(this.hz), Y(this.hz + 90), 'rgba(30,16,6,.3)', 'rgba(30,16,6,0)'); this.shade(f, Y(b[3] - 240), Y(b[3]), 'rgba(30,16,6,0)', 'rgba(30,16,6,.16)'); } }
+    else if (k === 'cloth') this.tex('cloth', .5, f);
+    else if (k === 'water') { const s = c.fillStyle, q = col(s); if (q && q.l > .3) { c.fillStyle = 'rgba(118,168,160,.28)'; f(); c.fillStyle = s; } this.tex('water', .72, f); if (bake) shore(this, raw || this.raw, raw ? m : this.pm || m, 1); }
+    else {
+      this.tex(k, k === 'grass' ? .75 : 1, f);
+      if (up && (k === 'ashlar' || k === 'wall' || k === 'rock' || k === 'wood')) this.shade(f, Y(b[1]), Y(b[3]), 'rgba(255,244,214,.14)', 'rgba(36,18,8,.26)');
+      if (up && k === 'ashlar' && b[3] > this.hz - 6 && b[2] - b[0] > 40) { const s = c.fillStyle, g = c.createLinearGradient(0, Y(b[3]), 0, Y(b[3] + 20)); g.addColorStop(0, 'rgba(40,22,8,.32)'); g.addColorStop(1, 'rgba(40,22,8,0)'); c.fillStyle = g; const X = x => (x - m[4]) / m[0]; c.fillRect(X(b[0]), Y(b[3]), X(b[2]) - X(b[0]), 20 / m[3]); c.fillStyle = s; }
+    }
+  }
+  // 땅 그림 위에 풀·돌·꽃을 뿌린다 (images.js 의 bgGround 가 부른다)
+  decor(land, y0, y1) {
+    if (this.mode === REC) { this.ops.push({ h: sh(land) + (y0 | 0), b: [0, 0, 0, 0], g: -1, t: 'decor', mat: 0 }); this.n++; return; }
+    if (this.skip(this.n++)) return;
+    const c = this.c, v = this.ch.v, L = LAND[land] || LAND.town, D = L.d, CX = 34, CY = 21, dep = y1 - y0;
+    if (this.mode === BAKE) { // 넓은 명암: 구름 그늘처럼
+      const S = 300; for (let i = Math.floor((v.x - S) / 260); i * 260 < v.x + v.w + S; i++) for (let j = 0; j * 170 < dep; j++) { const x = i * 260 + rnd(i, j, 1) * 220, y = y0 + 60 + j * 170 + rnd(i, j, 2) * 120, r = 110 + rnd(i, j, 3) * 150, lt = rnd(i, j, 4) > .5; c.save(); c.translate(x, y); c.scale(1, .42); const g = c.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, lt ? 'rgba(255,246,214,.2)' : 'rgba(84,58,24,.15)'); g.addColorStop(1, lt ? 'rgba(255,246,214,0)' : 'rgba(84,58,24,0)'); c.fillStyle = g; c.fillRect(-r, -r, r * 2, r * 2); c.restore(); }
+    }
+    for (let j = 0; j * CY < dep + 30; j++) for (let i = Math.floor((v.x - 40) / CX); i * CX < v.x + v.w + 40; i++) {
+      const r = rnd(i, j, 11), x = i * CX + rnd(i, j, 12) * CX, y = y0 + 8 + j * CY + rnd(i, j, 13) * CY, clump = Math.sin(x * .0125 + y * .006 + 1) * Math.sin(y * .021 - x * .0043 + 2) + .55 * Math.sin(x * .031 + y * .017), s = (.6 + .5 * Math.min(1, (y - y0) / 360)) * (.72 + rnd(i, j, 15) * .5), q = Math.floor(rnd(i, j, 14) * 7);
+      let p = D[0] * (.1 + Math.max(0, clump) * 2.1); if (r < p) { stamp(c, 'grass', land, q, x, y, s); continue; } p += D[1]; if (r < p) { stamp(c, 'stone', land, q, x, y, s); continue; } p += D[2] * Math.max(0, clump) * 1.4; if (r < p) { stamp(c, 'flower', land, q, x, y, s); continue; }
+      p += D[3] * (j < 3 ? 2.6 : .35); if (r < p) { stamp(c, 'shrub', land, q, x, y, s * (j < 3 ? .8 : .6)); continue; } p += D[4]; if (r < p) stamp(c, 'ripple', land, q, x, y, s);
+    }
+  }
+}
+for (const p of ['fillStyle', 'strokeStyle', 'lineWidth', 'globalAlpha', 'lineCap', 'lineJoin', 'font', 'textAlign', 'textBaseline', 'globalCompositeOperation', 'lineDashOffset', 'miterLimit', 'imageSmoothingEnabled']) Object.defineProperty(Pen.prototype, p, { get() { return this.c[p]; }, set(v) { this.c[p] = v; } });
+const base = (c, m) => { const d = m[0] * m[3] - m[1] * m[2] || 1; c.transform(m[3] / d, -m[1] / d, -m[2] / d, m[0] / d, (m[2] * m[5] - m[3] * m[4]) / d, (m[1] * m[4] - m[0] * m[5]) / d); }; // 세계 좌표로 되돌리기
+const trace = (c, subs) => { c.beginPath(); for (const s of subs) { s.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); } };
+const edges = (subs, step, R, fn) => { // 가장자리를 따라 일정한 간격으로. R: 이 자리 안만
+  for (const s of subs) { let d = 0, next = 0; for (let i = 0; i < s.length; i++) { const a = s[i], b = s[(i + 1) % s.length], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l < .01) continue; while (next < d + l) { const k = (next - d) / l, x = a[0] + dx * k, y = a[1] + dy * k; if (x > R[0] && x < R[2] && y > R[1] && y < R[3]) fn(x, y, dx / l, dy / l); next += step; } d += l; } }
+};
+const tmp = [newCv(1, 1), newCv(1, 1)];
+const sheet = (i, w, h) => { const cv = tmp[i]; if (cv.width < w || cv.height < h) { cv.width = Math.max(cv.width, w); cv.height = Math.max(cv.height, h); } const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetX = 0; c.clearRect(0, 0, w, h); return c; };
+
+// 흙길: 가장자리가 풀에 스며들고, 바퀴 자국과 잔돌이 있는 길
+function road(pen, o, raw, m, f) {
+  const c = pen.c, v = pen.ch.v, k = col(c.fillStyle), green = o.mat === 'meadow', b = o.b, R = [Math.max(b[0] - 16, v.x - 2), Math.max(b[1] - 16, v.y), Math.min(b[2] + 16, v.x + v.w + 2), Math.min(b[3] + 16, v.y + v.h)], w = R[2] - R[0], h = R[3] - R[1]; if (w < 1 || h < 1) return;
+  const subs = pen.flat(raw, m); if (!subs.length) return f();
+  const pw = Math.ceil(w * K), ph = Math.ceil(h * K), T = q => q.setTransform(K, 0, 0, K, -R[0] * K, -R[1] * K), near = [R[0] - 30, R[1] - 30, R[2] + 30, R[3] + 30], land = pen.land || 'town';
+  const kd = Math.max(2, Math.ceil(K / 1.1)), kh = K / kd, mw = Math.ceil(pw / kd), mh = Math.ceil(ph / kd), M = sheet(0, mw, mh), TM = () => M.setTransform(kh, 0, 0, kh, -R[0] * kh, -R[1] * kh); TM(); M.shadowColor = '#fff'; M.shadowBlur = 6 * kh; M.shadowOffsetX = 20000; M.fillStyle = '#fff'; M.translate(-20000 / kh, 0); trace(M, subs); M.fill(); M.shadowColor = 'transparent'; TM(); // 가림판은 반 크기면 넉넉하다
+  const D = dab(); edges(subs, 8, near, (x, y) => { const r = rnd(x, y, 1), s = 9 + rnd(x, y, 2) * 13, q = 4 + rnd(x, y, 3) * 5; M.globalCompositeOperation = r < .5 ? 'destination-out' : 'source-over'; M.globalAlpha = .35 + rnd(x, y, 4) * .5; M.drawImage(D, x - s, y - q + (rnd(x, y, 5) - .5) * 9, s * 2, q * 2); });
+  const C = sheet(1, pw, ph); T(C); const lift = green ? -8 : k.l < .55 ? 26 : 6; C.fillStyle = `rgb(${Math.min(255, k.r + lift)},${Math.min(255, k.g + lift * .9)},${Math.min(255, k.b + lift * .7)})`; C.fillRect(R[0], R[1], w, h);
+  C.lineJoin = 'round'; for (const [l, a] of [[34, .07], [18, .08], [8, .1]]) { trace(C, subs); C.lineWidth = l; C.strokeStyle = `rgba(92,58,24,${a})`; C.stroke(); }
+  // 바퀴 자국: 길게 뻗은 길에만
+  const wide = b[2] - b[0] > b[3] - b[1], ax = wide ? 0 : 1, S = subs[0], cut = t => { const q = []; for (let i = 0; i < S.length; i++) { const p = S[i], n = S[(i + 1) % S.length]; if ((p[ax] <= t) !== (n[ax] <= t)) q.push(p[1 - ax] + (n[1 - ax] - p[1 - ax]) * (t - p[ax]) / (n[ax] - p[ax])); } return q.length === 2 ? q.sort((x, y) => x - y) : null; };
+  const lo = wide ? b[0] : b[1], hi = wide ? b[2] : b[3], mid = cut((lo + hi) / 2);
+  if (!green && subs.length === 1 && mid && mid[1] - mid[0] < 170 && hi - lo > (mid[1] - mid[0]) * 2.4) {
+    const pts = [[], [], []]; for (let t = lo; t <= hi; t += 14) { const q = cut(t); if (!q) continue; const T0 = q[1] - q[0]; [.3, .5, .7].forEach((u, j) => { const z = q[0] + T0 * u + Math.sin(t * .021 + j * 2) * T0 * .035 + Math.sin(t * .063 + j) * 1.6; pts[j].push(wide ? [t, z] : [z, t]); }); }
+    const run = (p, l, s, dy) => { C.lineCap = 'round'; C.beginPath(); p.forEach((q, i) => i ? C.lineTo(q[0], q[1] + dy) : C.moveTo(q[0], q[1] + dy)); C.lineWidth = l; C.strokeStyle = s; C.stroke(); };
+    run(pts[1], (mid[1] - mid[0]) * .2, 'rgba(255,240,205,.16)', 0); for (const j of [0, 2]) { run(pts[j], 7, 'rgba(100,64,28,.13)', 0); run(pts[j], 3, 'rgba(84,50,20,.17)', .8); run(pts[j], 1.4, 'rgba(255,240,205,.3)', -3.4); }
+  }
+  pen.c = C; const pm = pen.m; pen.m = [1, 0, 0, 1, 0, 0]; const fr = () => C.fillRect(R[0], R[1], w, h); if (green) pen.tex(k.h < 62 ? 'wheat' : 'grass', .8, fr); else if (k.l > .74 && b[3] - b[1] > 120) { pen.tex('paper', .8, fr); pen.tex('road', .35, fr); } else pen.tex('road', 1, fr); pen.c = c; pen.m = pm;
+  for (let j = Math.floor(R[1] / 17); j * 17 < R[3]; j++) for (let i = Math.floor(R[0] / 23); i * 23 < R[2]; i++) if (rnd(i, j, 21) < (green ? .04 : .3)) { const x = i * 23 + rnd(i, j, 22) * 23, y = j * 17 + rnd(i, j, 23) * 17, r = .8 + rnd(i, j, 24) * 1.7; C.fillStyle = 'rgba(70,42,16,.3)'; C.beginPath(); C.ellipse(x + .6, y + .6, r * 1.3, r * .7, 0, 0, TAU); C.fill(); C.fillStyle = rnd(i, j, 25) > .5 ? 'rgba(232,212,176,.85)' : 'rgba(150,120,86,.8)'; C.beginPath(); C.ellipse(x, y, r * 1.2, r * .8, 0, 0, TAU); C.fill(); }
+  C.setTransform(1, 0, 0, 1, 0, 0); C.globalCompositeOperation = 'destination-in'; C.drawImage(tmp[0], 0, 0, mw, mh, 0, 0, mw * kd, mh * kd);
+  const cv = newCv(pw, ph), q = cv.getContext('2d'), al = green ? Math.min(.8, k.a * c.globalAlpha * 1.6 + .3) : Math.min(.92, k.a * c.globalAlpha * 1.35 + .22); q.globalAlpha = al; q.drawImage(tmp[1], 0, 0, pw, ph, 0, 0, pw, ph); q.globalAlpha = 1; T(q);
+  if (k.a > .28 || wide) { const at = []; if (green) for (let j = Math.floor(R[1] / 26); j * 26 < R[3]; j++) for (let i = Math.floor(R[0] / 40); i * 40 < R[2]; i++) if (rnd(i, j, 61) < .5) { const x = i * 40 + rnd(i, j, 62) * 40, y = j * 26 + rnd(i, j, 63) * 26; q.beginPath(); trace(q, subs); if (inside(subs, x, y)) at.push([x, y, rnd(i, j, 64) < .25 ? 'flower' : 'grass', Math.floor(rnd(i, j, 65) * 7), .7 + rnd(i, j, 66) * .4]); } edges(subs, 13, near, (x, y) => { const r = rnd(x, y, 31); if (r < .5) at.push([x + (rnd(x, y, 32) - .5) * 10, y + (rnd(x, y, 33) - .5) * 7, r < .4 ? 'grass' : 'stone', Math.floor(rnd(x, y, 34) * 7), .55 + rnd(x, y, 35) * .4]); }); at.sort((x, y) => x[1] - y[1]); for (const e of at) stamp(q, e[2], green && e[2] !== 'stone' ? (k.h < 62 ? 'bg_plain' : 'bg_field') : land, e[3], e[0], e[1], e[4]); }
+  const s = { cv, x: R[0], y: R[1], w: pw / K, h: ph / K }; pen.ch.sp.set(o.h, s); c.save(); base(c, pen.m); c.globalAlpha = 1; c.drawImage(cv, s.x, s.y, s.w, s.h); c.restore();
+}
+const inside = (subs, x, y) => { let r = false; for (const s of subs) for (let i = 0, j = s.length - 1; i < s.length; j = i++) if ((s[i][1] > y) !== (s[j][1] > y) && x < (s[j][0] - s[i][0]) * (y - s[i][1]) / (s[j][1] - s[i][1]) + s[i][0]) r = !r; return r; };
+// 산과 언덕: 바위 결, 빛 받는 왼쪽과 그늘진 오른쪽, 기슭의 풀과 돌
+function hill(pen, o, raw, m, f, bake) {
+  const c = pen.c, b = o.b, g0 = o.mat === 'hillg', k = col(c.fillStyle) || { l: .5, s: .3 }, bare = !g0 && (k.l < .56 || k.s < .22);
+  if (g0) { pen.tex('grass', .8, f); pen.tex('paper', .5, f, 1.63); } else { pen.tex('paper', .7, f, 1.63); pen.tex(bare ? 'rock' : 'road', bare ? .8 : .6, f, bare ? 1.5 : 1.3); }
+  const s = c.fillStyle, X = x => (x - m[4]) / (m[0] || 1), Y = y => (y - m[5]) / (m[3] || 1); if (m[1] || m[2]) return;
+  const V = pen.ch.v, cut = V && b[0] <= V.x && b[2] >= V.x + V.w && b[2] - b[0] < V.w + 80; let g = c.createLinearGradient(X(cut ? -9e4 : b[0]), 0, X(cut ? 9e4 : b[2]), 0); g.addColorStop(0, 'rgba(255,246,216,.22)'); g.addColorStop(.45, 'rgba(255,246,216,.05)'); g.addColorStop(.6, 'rgba(50,28,14,.06)'); g.addColorStop(1, 'rgba(50,28,14,.26)'); c.fillStyle = g; f();
+  g = c.createLinearGradient(0, Y(b[1]), 0, Y(b[3])); g.addColorStop(0, 'rgba(50,28,14,.12)'); g.addColorStop(.35, 'rgba(50,28,14,0)'); g.addColorStop(.8, 'rgba(255,240,200,0)'); g.addColorStop(1, 'rgba(255,240,200,.2)'); c.fillStyle = g; f(); c.fillStyle = s;
+  if (!bake) return; const v = pen.ch.v, land = LAND[pen.land] ? pen.land : 'bg_plain', at = [], subs = pen.flat(raw, m);
+  for (let j = Math.floor(b[1] / 24); j * 24 < b[3] - 4; j++) for (let i = Math.floor(Math.max(b[0], v.x - 30) / 38); i * 38 < Math.min(b[2], v.x + v.w + 30); i++) { const r = rnd(i, j, 71), x = i * 38 + rnd(i, j, 72) * 38, y = j * 24 + rnd(i, j, 73) * 24, u = (y - b[1]) / (b[3] - b[1]); if (r < .2 + u * .3 && inside(subs, x, y - 6)) at.push([x, y, r < .16 ? 'stone' : r < .2 ? 'shrub' : 'grass', Math.floor(rnd(i, j, 74) * 7), .5 + u * .45]); }
+  if (b[3] > pen.hz + 10) for (let i = Math.floor((v.x - 30) / 15); i * 15 < v.x + v.w + 30; i++) { const x = i * 15 + rnd(i, 5, 75) * 14, y = b[3] + rnd(i, 5, 76) * 9 - 2; if (rnd(i, 5, 77) < .62 && inside(subs, x, b[3] - 5)) at.push([x, y, rnd(i, 5, 78) < .6 ? 'grass' : 'stone', Math.floor(rnd(i, 5, 79) * 7), .8 + rnd(i, 5, 80) * .4]); }
+  c.save(); base(c, pen.m); for (const e of at.sort((p, q) => p[1] - q[1])) stamp(c, e[2], g0 && e[2] === 'grass' ? 'bg_field' : land, e[3], e[0], e[1], e[4]); c.restore();
+}
+// 돌바닥: 앞으로 올수록 커지는 판석
+const FLOOR = { 'othniel/palace': 'slab', 'ebenezer/dagon': 'slab', 'goliath/court': 'slab', 'jonathan/court': 'slab', 'hannah/inside': 'slab', 'samson/gaza': 'slab', 'jonathan/cave': 'cave', 'gilboa/cave': 'cave', 'rahab/street': 'dirt', 'rahab/wall': 'dirt', 'gilboa/endor': 'dirt' };
+const HALL = new Set(['covenant/cedar', 'covenant/table', 'nathan/court', 'absalom/court', 'araunah/court']);
+const sceneId = () => (G.ch ? G.ch.id : '') + '/' + G.mapName;
+function slabs(pen) {
+  const c = pen.c, v = pen.ch.v, W = G.map.w / 2, y0 = pen.hz, far = v.y + v.h, dep = 520; c.save(); base(c, pen.m); c.lineJoin = 'round';
+  for (let y = y0, i = 0; y < far; i++) { const h = 24 + i * 4.5, k0 = 1 + (y - y0) / dep * .62, k1 = 1 + (y + h - y0) / dep * .62, n = 74, off = (i % 2) * .5;
+    for (let j = Math.floor((v.x - 60 - W) / (n * k0)) - 1; j * n * k0 < v.x + v.w + 60 - W; j++) { const a = j + off + (rnd(i, j, 81) - .5) * .16, d = j + 1 + off + (rnd(i, j + 1, 81) - .5) * .16, r = rnd(i, j, 82), q = [[W + a * n * k0, y], [W + d * n * k0, y], [W + d * n * k1, y + h], [W + a * n * k1, y + h]];
+      trace(c, [q]); c.fillStyle = r < .5 ? `rgba(255,240,208,${.03 + r * .3})` : `rgba(48,26,12,${(r - .5) * .24})`; c.fill(); c.strokeStyle = 'rgba(48,28,14,.42)'; c.lineWidth = 1.5; c.stroke();
+      c.beginPath(); c.moveTo(q[3][0] + 2, q[3][1] - 2); c.lineTo(q[0][0] + 2, q[0][1] + 2); c.lineTo(q[1][0] - 2, q[1][1] + 2); c.strokeStyle = 'rgba(255,240,208,.24)'; c.lineWidth = 1.2; c.stroke();
+      if (r > .8) { const x = q[0][0] + (q[1][0] - q[0][0]) * r * .8, z = y + h * .3; c.beginPath(); c.moveTo(x, z); c.lineTo(x + 6, z + h * .2); c.lineTo(x + 3, z + h * .42); c.strokeStyle = 'rgba(48,28,14,.35)'; c.lineWidth = .9; c.stroke(); } }
+    y += h; }
+  c.restore();
+}
+function halls(pen) { // 다윗 궁의 마루: sb0.js 의 줄눈에 맞춘 돌판
+  const c = pen.c, v = pen.ch.v, X = (i, y) => 620 + i * (60 + 36 * (y - 272) / 388); c.save(); base(c, pen.m);
+  for (let y = 272, j = 0; y < v.y + v.h; j++) { const y1 = y + 26 + j * 5; for (let i = -16; i < 17; i++) { const q = [[X(i, y), y], [X(i + 1, y), y], [X(i + 1, y1), y1], [X(i, y1), y1]]; if (q[2][0] < v.x && q[1][0] < v.x || q[0][0] > v.x + v.w && q[3][0] > v.x + v.w) continue;
+    const r = rnd(i, j, 85); trace(c, [q]); c.fillStyle = r < .55 ? `rgba(255,238,200,${.05 + r * .3})` : `rgba(70,34,12,${(r - .5) * .3})`; c.fill();
+    const g = c.createLinearGradient(q[0][0], y, q[2][0], y1); g.addColorStop(0, 'rgba(255,250,230,0)'); g.addColorStop(.45, 'rgba(255,250,230,.12)'); g.addColorStop(.6, 'rgba(255,250,230,0)'); c.fillStyle = g; c.fill(); c.strokeStyle = 'rgba(60,32,14,.34)'; c.lineWidth = 1.3; c.stroke();
+    c.beginPath(); c.moveTo(q[3][0] + 1.8, y1 - 2); c.lineTo(q[0][0] + 1.8, y + 1.8); c.lineTo(q[1][0] - 2, y + 1.8); c.strokeStyle = 'rgba(255,244,214,.3)'; c.lineWidth = 1; c.stroke(); } y = y1; }
+  for (const x of [310, 580, 980]) { const g = c.createLinearGradient(0, 272, 0, 330); g.addColorStop(0, 'rgba(60,28,10,.3)'); g.addColorStop(1, 'rgba(60,28,10,0)'); c.fillStyle = g; c.fillRect(x - 16, 272, 32, 58); } // 기둥이 비친 그림자
+  c.restore();
+}
+const rubble = pen => { const c = pen.c, v = pen.ch.v, at = []; for (let j = 0; j * 34 < v.y + v.h - pen.hz; j++) for (let i = Math.floor((v.x - 30) / 52); i * 52 < v.x + v.w + 30; i++) if (rnd(i, j, 91) < .22) at.push([i * 52 + rnd(i, j, 92) * 52, pen.hz + 14 + j * 34 + rnd(i, j, 93) * 34, Math.floor(rnd(i, j, 94) * 7), .45 + rnd(i, j, 95) * .4]); c.save(); base(c, pen.m); for (const e of at) stamp(c, 'stone', 'town', e[2], e[0], e[1], e[3]); c.restore(); };
+// 물가: 바깥은 젖은 모래와 풀, 안쪽은 얕은 물빛과 거품
+function shore(pen, raw, m, over) {
+  const c = pen.c, v = pen.ch.v, subs = pen.flat(raw, m); if (raw[0] === 5) for (const p of subs[0] || []) { if (Math.abs(p[0] - v.x) < 8) p[0] -= 90; if (Math.abs(p[0] - v.x - v.w) < 8) p[0] += 90; if (p[1] > v.y + v.h - 8) p[1] += 90; }
+  if (!subs.length) return; const R = [v.x - 30, v.y, v.x + v.w + 30, v.y + v.h], top = pen.hz + 4;
+  c.save(); base(c, pen.m); c.globalAlpha = 1; c.lineJoin = 'round';
+  c.beginPath(); c.rect(v.x - 5, pen.hz, v.w + 10, v.h * 2); c.clip();
+  if (!over) { for (const [l, a] of [[30, .1], [18, .14], [9, .2]]) { trace(c, subs); c.lineWidth = l; c.strokeStyle = `rgba(112,78,36,${a})`; c.stroke(); } edges(subs, 15, R, (x, y) => { const r = rnd(x, y, 41); if (y > top + 6 && r < .55) stamp(c, r < .38 ? 'grass' : 'stone', pen.land && LAND[pen.land] ? (r < .38 && pen.land !== 'bg_mountain' ? 'bg_jordan' : pen.land) : 'bg_jordan', Math.floor(rnd(x, y, 42) * 7), x + (rnd(x, y, 43) - .5) * 14, y + (rnd(x, y, 44) - .3) * 8, .7 + rnd(x, y, 45) * .5); }); }
+  else { trace(c, subs); c.clip(); for (const [l, s] of [[44, 'rgba(190,226,222,.12)'], [24, 'rgba(204,234,226,.16)'], [10, 'rgba(230,246,238,.24)']]) { trace(c, subs); c.lineWidth = l; c.strokeStyle = s; c.stroke(); } edges(subs, 11, R, (x, y, dx, dy) => { if (rnd(x, y, 51) < .6) { const l = 5 + rnd(x, y, 52) * 9; c.beginPath(); c.moveTo(x - dx * l, y - dy * l); c.quadraticCurveTo(x + dy * 4, y - dx * 4, x + dx * l, y + dy * l); c.lineWidth = 1.2 + rnd(x, y, 53) * 1.4; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,250,.6)'; c.stroke(); } }); }
+  c.restore();
+}
+
+// ── 조각 관리 ──
+const pen = new Pen();
+let map = null, sceneOf = null, cw = SPAN, cwp = SPAN, Y0 = 0, H = 0, list = new Map(), sk = 0, skAt = -1e9, tick = 0, pool = [];
+const stat = { bake: 0, direct: 0, wild: 0, ms: 0 };
+const unshot = ch => { if (ch.shot) { pool.push(ch.shot.cv); ch.shot = null; } };
+const drop = ch => { if (ch.next) { drop(ch.next); ch.next = null; } unshot(ch); if (ch.cv) pool.push(ch.cv); ch.cv = null; ch.sp = null; while (pool.length > 2) { const q = pool.pop(); q.width = q.height = 1; } };
+const reset = () => { for (const ch of list.values()) drop(ch); list.clear(); };
+const record = (v, t) => { const c = pen.rc; c.save(); pen.begin(c, REC, null); try { G.map.draw(pen, G.S, v, t); } finally { while (pen.st.length) pen.restore(); c.restore(); } return pen.ops; };
+const hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+const plan = (ch, t) => { // 어떤 붓질이 시간에 따라 바뀌는지 가려낸다
+  const a = record(ch.v, t), n = a.length, dyn = new Uint8Array(n), need = new Uint8Array(n + 1); ch.wild = false; ch.has = false;
+  for (const dt of [1.37, 4.91]) { const b = record(ch.v, t + dt); if (b.length !== n) { ch.wild = true; break; } for (let i = 0; i < n; i++) if (a[i].h !== b[i].h) dyn[i] = 1; }
+  if (!ch.wild) { const mv = []; for (let i = 0; i < n; i++) { const o = a[i]; if (!dyn[i] && mv.length && o.t !== 'decor') { for (const q of mv) if (hit(o.b, q)) { dyn[i] = 1; break; } } if (dyn[i]) { ch.has = true; if (mv.length < 240) mv.push(o.b); else { const z = mv[239]; mv[239] = [Math.min(z[0], o.b[0]), Math.min(z[1], o.b[1]), Math.max(z[2], o.b[2]), Math.max(z[3], o.b[3])]; } if (o.g >= 0) need[o.g] = 1; } } if (a.clip) for (const g of a.clip) need[g] = 1; }
+  ch.ops = a; ch.dyn = dyn; ch.need = need;
+};
+const COST = { road: 10, meadow: 10, way: 10, water: 8, hill: 9, hillg: 9, floor: 6, slab: 9, cave: 7, dirt: 7, hall: 9 };
+const open = (i, t, spare) => { // 조각을 새로 준비한다. spare: 지금 보이는 조각은 그대로 두고 바꿔 끼울 새 조각
+  let ch = spare ? null : list.get(i); if (!ch) { ch = { i, v: { x: i * cw, y: Y0, w: cw, h: H } }; if (!spare) list.set(i, ch); }
+  plan(ch, t); ch.sk = sk; ch.sp = new Map(); ch.old = false; ch.at = tick; ch.pos = 0; ch.done = false; if (ch.wild) { stat.wild++; ch.done = true; return ch; }
+  const w = cwp, h = Math.round(H * K); if (!ch.cv) ch.cv = pool.pop() || newCv(w, h); if (ch.cv.width !== w || ch.cv.height !== h) { ch.cv.width = w; ch.cv.height = h; }
+  const c = ch.c = ch.cv.getContext('2d', { alpha: false }); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#0e2a2a'; c.fillRect(0, 0, w, h); return ch;
+};
+const paintOn = (ch, t, all) => { // 조금씩(all 이면 끝까지) 칠한다
+  const i = ch.i, t0 = performance.now(), c = ch.c, n = ch.ops.length; let hi = ch.pos, w = 0; while (hi < n) { const o = ch.ops[hi], q = ch.dyn[hi] ? 0 : COST[o.mat] || (o.t === 'decor' ? 7 : o.t === 'image' ? 3 : o.mat ? 1 : .05); if (!all && w && w + q > 11) break; w += q; hi++; }
+  c.save(); c.setTransform(K, 0, 0, K, -i * cwp, -Y0 * K);
+  pen.begin(c, BAKE, ch); pen.lo = ch.pos; pen.hi = hi; try { G.map.draw(pen, G.S, ch.v, t); } finally { while (pen.st.length) pen.restore(); c.restore(); }
+  ch.pos = hi; ch.done = hi >= n; if (ch.done) stat.bake++; stat.ms = Math.max(stat.ms, performance.now() - t0); return ch;
+};
+const bake = (i, t) => { const ch = open(i, t); return ch.done ? ch : paintOn(ch, t, true); };
+const live = (c, ch, t, all, ox, oy) => {
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); c.rect(ox, oy, cwp, Math.round(H * K)); c.clip(); c.setTransform(K, 0, 0, K, ox - ch.i * cwp, oy - Y0 * K);
+  if (all) { const o = record(ch.v, t); pen.begin(c, LIVE, { v: ch.v, ops: o, sp: ch.sp, dyn: [], need: [] }); } else pen.begin(c, LIVE, ch);
+  pen.all = all; try { G.map.draw(pen, G.S, ch.v, t); } finally { while (pen.st.length) pen.restore(); c.restore(); pen.all = false; }
+};
+let rest = 0; const rested = (ch, t) => { const a = performance.now(); paintOn(ch, t); rest = tick + Math.min(6, Math.round((performance.now() - a) / 10)); }; // 오래 걸린 붓질 뒤에는 몇 장면 쉰다
+const snap = (ch, t) => { // 새로 칠하는 동안 보여 줄 지금 모습 한 장
+  const h = Math.round(H * K), cv = pool.pop() || newCv(cwp, h); if (cv.width !== cwp || cv.height !== h) { cv.width = cwp; cv.height = h; }
+  const c = cv.getContext('2d', { alpha: false }); c.setTransform(1, 0, 0, 1, 0, 0); live(c, ch, t, true, 0, 0); ch.shot = { cv, sk };
+};
+const same = (ch, t) => { const b = record(ch.v, t), a = ch.ops; if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i].h !== b[i].h && !ch.dyn[i]) return false; return true; };
+// ── 물건 ── 집·나무·바위처럼 가만히 있는 것은 질감을 입혀 한 번만 그려 둔다. 움직이는 것은 매번 그린다.
+const sprites = new Map(), P2 = new Pen();
+const sprite = (key, ops, e, t) => {
+  let q = sprites.get(key); if (q) return q;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const o of ops) { x0 = Math.min(x0, o.b[0]); y0 = Math.min(y0, o.b[1]); x1 = Math.max(x1, o.b[2]); y1 = Math.max(y1, o.b[3]); }
+  x0 = Math.floor(x0 * K) / K - 2; y0 = Math.floor(y0 * K) / K - 2; const w = Math.ceil((x1 - x0 + 3) * K), h = Math.ceil((y1 - y0 + 3) * K); if (!(w > 0 && h > 0) || w * h > 2.4e6) return null;
+  const cv = newCv(w, h), c = cv.getContext('2d'); c.setTransform(K, 0, 0, K, -x0 * K, -y0 * K); P2.begin(c, BAKE, { v: { x: x0, y: y0, w: w / K, h: h / K }, ops, dyn: [], need: [], sp: new Map() }); P2.ent = true; try { e.draw ? e.draw(P2, e, t) : A[e.kind](P2, e.o, t); } finally { while (P2.st.length) P2.restore(); }
+  if (sprites.size > 90) { const k = sprites.keys().next().value; sprites.get(k).cv.width = 1; sprites.delete(k); }
+  q = { cv, x: x0, y: y0, w: w / K, h: h / K }; sprites.set(key, q); return q;
+};
+const thing = (c, e, t) => { // 그렸으면 true. c 는 물건 자리로 옮겨져 있다
+  let s = e._pt; if (!s || s.K !== K || s.map !== map) s = e._pt = { K, map, h: null, next: 0, mov: 0, q: null, plain: false };
+  const ky = e.o ? stateKey(e.o) : 0; if (ky !== s.ky) { s.ky = ky; if (!s.plain) s.next = 0; }
+  if (s.plain && tick < s.next) return false;
+  if (s.q && tick < s.next && s.q.cv.width > 1) { c.drawImage(s.q.cv, s.q.x, s.q.y, s.q.w, s.q.h); return true; }
+  const r = P2.rc; r.save(); P2.begin(r, REC, null); P2.ent = true; try { e.draw ? e.draw(P2, e, t) : A[e.kind](P2, e.o, t); } finally { while (P2.st.length) P2.restore(); r.restore(); }
+  const ops = P2.ops; let h = 5, rich = 0, txt = 0; for (const o of ops) { h = mixh(h, o.h); if (o.mat) rich++; if (o.t === 'ftext') txt++; }
+  s.plain = false; if ((!rich && ops.length < 5) || !rich && txt || ops.clip && !rich) { s.plain = true; s.next = tick + 20; return false; }
+  if (s.h !== null && h !== s.h) s.mov = Math.min(12, s.mov + 3); else if (s.mov) s.mov--; s.h = h;
+  if (s.mov > 5) { s.q = null; if (!rich) { s.plain = true; s.next = tick + 40; return false; } P2.begin(c, LIVE, { v: null, ops, sp: null, dyn: [], need: [] }); P2.ent = true; P2.all = true; try { e.draw ? e.draw(P2, e, t) : A[e.kind](P2, e.o, t); } finally { while (P2.st.length) P2.restore(); P2.all = false; } return true; }
+  s.q = sprite(h + '/' + ops.length, ops, e, t); if (!s.q) { s.plain = true; s.next = tick + 60; return false; }
+  s.next = tick + (s.mov ? 1 : 14 + (e.x | 0) % 7); c.drawImage(s.q.cv, s.q.x, s.q.y, s.q.w, s.q.h); return true;
+};
+const stateKey = (S, skip) => { let h = 1; for (const k in S) { if (skip && skip.includes(k)) continue; const v = S[k], y = typeof v; h = y === 'number' ? nh(h, v * 16) : y === 'boolean' ? mixh(h, v ? 2 : 3) : y === 'string' ? mixh(h, sh(v)) : mixh(h, v && v.length || 0); } return h; };
+
+// 엔진이 매 순간 부른다. c 에는 카메라가 이미 맞춰져 있다(정수 점에 맞춤).
+G.painter = {
+  x0: 0, stat, reset, pen, sprites, get list() { return list; }, on: true, ok: false,
+  thing(c, e, t) { return this.ok && thing(c, e, t); },
+  draw(c, v, t) {
+    this.ok = false; if (!this.on || G.map?.liveBackdrop?.(G.S) || !G.ch || G.ch.id === 'creation' || !ready()) return false; this.ok = true; // 창조 장면의 빈 어둠에는 풀이나 흙을 칠하지 않는다(창 1:2)
+    const m = c.getTransform(), k = m.a, vw = c.canvas.width / k, vh = c.canvas.height / k, tp = G.map.viewTop || 0;
+    if (G.map !== map || Math.abs(k - K) > 1e-6 || sceneOf !== G.sid + '/' + G.mapName + '/' + (G.bgName ? G.bgName() : '')) {
+      if (Math.abs(k - K) > 1e-6) for (const q in stamps) delete stamps[q];
+      for (const q of sprites.values()) q.cv.width = 1; sprites.clear(); reset(); map = G.map; K = k; sceneOf = G.sid + '/' + G.mapName + '/' + (G.bgName ? G.bgName() : ''); cwp = Math.round(SPAN * K); cw = cwp / K;
+      const lo = Math.min(tp, map.h - tp <= vh ? tp + (map.h - tp - vh) / 2 : tp) - 14, hi = Math.max(map.h, lo + 14 + vh) + 144; Y0 = Math.floor(lo * K) / K; H = Math.ceil((hi - Y0) * K) / K;
+    }
+    const key = stateKey(G.S, G.map.overOnly), now = performance.now(); if (key !== sk) { sk = key; skAt = now; } const calm = now - skAt > 170; tick++;
+    const X = -m.e / K, a = Math.floor(X / cw), b = Math.floor((X + vw - .01) / cw); let baked = 0, fresh = false;
+    for (let i = a; i <= b; i++) {
+      let ch = list.get(i); const first = !list.size || G.fade > .4; // 장면이 막 열릴 때만 한 번에 칠하고, 걷는 동안에는 나눠 칠해 멈칫하지 않게 한다
+      if (!ch) { ch = first || fresh ? bake(i, t) : open(i, t); fresh = first || fresh; baked++; } else if (!ch.done && !baked) { if (first) paintOn(ch, t, true); else if (tick >= rest) rested(ch, t); baked++; } ch.at = tick;
+      const ox = Math.round(m.e + i * cwp), oy = Math.round(m.f + Y0 * K);
+      if (ch.done && !ch.wild && (ch.sk !== sk || (tick + i) % 14 === 0)) { if (same(ch, t)) { ch.sk = sk; ch.old = false; } else ch.old = true; }
+      if (ch.shot && (ch.shot.sk !== sk || (ch.done && !ch.old))) unshot(ch);
+      if (ch.old && G.fade > .4 && !baked) { bake(i, t); ch = list.get(i); baked++; }
+      if ((ch.old || !ch.done) && calm && !ch.wild) { // 지금 모습을 한 장 찍어 보여 주면서 새 조각을 조금씩 칠한다
+        if (!ch.shot) { snap(ch, t); stat.direct++; baked++; }
+        else if (!baked && ch.old) { let q = ch.next; if (!q || q.sk !== sk) { if (q) drop(q); q = ch.next = open(i, t, true); } else if (!q.done && tick >= rest) rested(q, t); baked++; if (q.done) { ch.next = null; drop(ch); list.set(i, q); q.at = tick; ch = q; } }
+        if (ch.shot) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(ch.shot.cv, ox, oy); c.setTransform(m); continue; }
+      }
+      if (ch.wild || ch.old || !ch.done) { stat.direct++; live(c, ch, t, true, ox, oy); continue; }
+      c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(ch.cv, ox, oy); c.setTransform(m);
+      if (ch.has) live(c, ch, t, false, ox, oy);
+    }
+    c.setTransform(m);
+    const dark = G.fade > .4; // 아직 어두울 때 옆 조각까지 한 번에 칠해 둔다
+    if (!baked && (dark || (calm && tick % 3 === 0))) for (const i of X > this.x0 ? [b + 1, a - 1] : [a - 1, b + 1]) if (i * cw < map.w && (i + 1) * cw > 0) { const ch = list.get(i); if (!ch) { open(i, t); break; } if (!ch.done) { if (ch.sk !== sk) open(i, t); else if (dark) paintOn(ch, t, true); else if (tick >= rest) rested(ch, t); ch.at = tick; break; } } // 옆 조각을 조금씩 미리 칠해 둔다
+    if (tick % 30 === 0) this.x0 = X;
+    if (list.size > b - a + 4) { let q = null; for (const ch of list.values()) if ((ch.i < a - 1 || ch.i > b + 1) && (!q || ch.at < q.at)) q = ch; if (q) { drop(q); list.delete(q.i); } }
+    return true;
+  }
+};
+})();

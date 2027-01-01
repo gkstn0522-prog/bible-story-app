@@ -1,0 +1,962 @@
+// 출애굽기 3장 (재앙, 5–11장)·4장 (유월절, 12–13장)
+(() => {
+const A = window.ART, G = window.G;
+const { P_: P, AN, OB, TR, wander, idle, setLook, vis } = G;
+const lines = (...l) => G.say(...l);
+const { SK, SK2, SKE } = G.EXO;
+
+Object.assign(G.CAST, {
+  E2_SRV: { name: '바로의 신하', look: { robe: '#e6dcc4', trim: '#3a7a9a', head: '#e6dcc4', band: '#3a7a9a', skin: SKE } },
+  E2_SON: { name: '맏아들', look: { age: 'child', robe: '#c8a26a', trim: '#5a7a9a', hair: '#1a120c', skin: SK } },
+  E2_FA: { name: '히브리 아버지', look: { robe: '#9a7a5a', hair: '#2a1a10', beard: '#2a1a10', skin: SK } }
+});
+
+// ───────── 그림 ─────────
+const INK = A.INK;
+// 짚 더미 (o.n: 0~1)
+A.e2Straw = (c, o) => {
+  const n = o.n == null ? 1 : o.n;
+  A.ell(c, 0, 0, 24, 6, 'rgba(30,15,5,.18)');
+  if (n > .05) A.blob(c, [[-12, -6 * n, 10 * n + 3], [0, -10 * n, 12 * n + 3], [12, -6 * n, 10 * n + 3]], '#e6c862', INK, .9);
+  c.strokeStyle = '#b8962e'; c.lineWidth = 1; c.beginPath();
+  for (let i = -3; i <= 3; i++) { c.moveTo(i * 5, -2); c.lineTo(i * 6 + 3, -4 - 14 * n); }
+  c.stroke();
+};
+// 곡초 그루터기 (o.got: 거두었는지)
+A.e2Stubble = (c, o) => {
+  A.ell(c, 0, 0, 22, 6, 'rgba(90,70,30,.25)');
+  c.strokeStyle = o.got ? '#8a7a4a' : '#c8a84a'; c.lineWidth = 1.4; c.lineCap = 'round'; c.beginPath();
+  for (let i = 0; i < (o.got ? 4 : 11); i++) { const x = -18 + (i * 37 % 36); c.moveTo(x, 1); c.lineTo(x + ((i % 3) - 1) * 2, -6 - (i % 4) * 2); }
+  c.stroke();
+};
+// 재앙 기록 표지 (o.k: 0~8, o.no: 기록 순번)
+const PL = ['피', '개구리', '이', '파리', '가축의 죽음', '악성 종기', '우박', '메뚜기', '흑암'];
+A.e2Emblem = (c, o, t) => {
+  const done = !!o.no, b = Math.sin(t * 2 + o.k) * 1.5;
+  A.ell(c, 0, 0, 18, 5, 'rgba(30,15,5,.2)');
+  c.save(); c.translate(0, -26 + b);
+  if (done) A.glow(c, 0, 0, 30, '255,214,110', .5);
+  A.circ(c, 0, 0, 17, done ? '#fff4d6' : '#efe2c2', done ? '#c9962a' : INK, done ? 2.4 : 1.2);
+  const k = o.k;
+  if (k === 0) { c.beginPath(); c.moveTo(0, -11); c.quadraticCurveTo(9, 2, 0, 9); c.quadraticCurveTo(-9, 2, 0, -11); c.fillStyle = '#b02a2a'; c.fill(); c.strokeStyle = INK; c.lineWidth = .8; c.stroke(); }
+  else if (k === 1) { A.ell(c, 0, 3, 9, 6, '#5a9a3a', INK, .8); A.circ(c, -4, -3, 3, '#5a9a3a', INK, .8); A.circ(c, 4, -3, 3, '#5a9a3a', INK, .8); A.circ(c, -4, -3, 1.2, '#1a1a1a'); A.circ(c, 4, -3, 1.2, '#1a1a1a'); }
+  else if (k === 2) { for (let i = 0; i < 14; i++) A.circ(c, Math.sin(i * 2.1 + t * 3) * 9, Math.cos(i * 1.7 + t * 2.4) * 8, 1.1, '#3a3028'); }
+  else if (k === 3) { A.ell(c, -4, -4, 5, 3, 'rgba(200,220,240,.8)', INK, .5); A.ell(c, 4, -4, 5, 3, 'rgba(200,220,240,.8)', INK, .5); A.ell(c, 0, 2, 3.4, 6, '#2a2a30', INK, .6); }
+  else if (k === 4) { c.save(); c.scale(.55, .55); c.translate(0, 14); A.animal(c, 'cow', { dir: 1 }, 0); c.restore(); A.line(c, -12, 10, 12, -10, '#7a2a2a', 2); }
+  else if (k === 5) { A.circ(c, 0, 0, 10, '#d6a072', INK, .8); [[-4, -3], [4, -1], [-1, 4], [5, 5]].forEach(([x, y]) => A.circ(c, x, y, 1.8, '#b03a3a')); }
+  else if (k === 6) { [[-6, -5], [5, -6], [-2, 3], [7, 4]].forEach(([x, y]) => A.circ(c, x, y, 3, '#f4f8ff', INK, .7)); A.glow(c, 0, 8, 8, '255,140,40', .9); }
+  else if (k === 7) { A.ell(c, 0, 0, 10, 3.4, '#8a7a2a', INK, .8); A.circ(c, 9, -1, 2.6, '#8a7a2a', INK, .7); A.line(c, -2, 2, -9, 8, INK, 1); A.line(c, 2, 2, 5, 8, INK, 1); A.line(c, -4, -2, -10, -8, INK, 1); }
+  else { A.circ(c, 0, 0, 12, '#14141c'); for (let i = 0; i < 4; i++) A.circ(c, Math.cos(i * 1.6) * 6, Math.sin(i * 1.6) * 6, 1, '#fff6c8'); }
+  c.restore();
+  c.fillStyle = done ? '#7a4a10' : '#3a2418'; c.font = '800 10px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top';
+  c.fillText(done ? `${o.no}. ${PL[k]}` : PL[k], 0, 2);
+};
+// 이스라엘 집 (o.left/o.right/o.top: 문설주와 인방의 피 0~1, o.lamp: 등불)
+A.e2House = (c, o, t) => {
+  const w = o.w || 96, h = o.h || 58, col = o.color || '#c8a274';
+  A.ell(c, 0, 0, w * .6, 7, 'rgba(30,15,5,.22)');
+  A.rect(c, -w / 2, -h, w, h, col, INK, 1.2);
+  A.rect(c, -w / 2 - 3, -h - 5, w + 6, 6, A.mix(col, -.14), INK, 1);
+  A.rect(c, w / 2 - 6, -h, 6, h, 'rgba(40,20,10,.14)');
+  // 창
+  A.rect(c, w / 2 - 24, -h + 14, 12, 10, o.lamp ? '#f0c060' : '#3a2418', INK, .9);
+  // 문틀(문설주 둘과 인방)과 문
+  A.rect(c, -15, -34, 30, 34, '#3a2418', INK, 1);
+  A.rect(c, -18, -38, 4, 38, '#a8825a', INK, .9); A.rect(c, 14, -38, 4, 38, '#a8825a', INK, .9);
+  A.rect(c, -20, -42, 40, 5, '#a8825a', INK, .9);
+  const red = a => `rgba(150,20,24,${.9 * a})`;
+  if (o.left) { A.rect(c, -18, -34, 4, 22, red(o.left)); A.circ(c, -16, -12, 1.6, red(o.left)); }
+  if (o.right) { A.rect(c, 14, -34, 4, 22, red(o.right)); A.circ(c, 16, -12, 1.6, red(o.right)); }
+  if (o.top) A.rect(c, -16, -42, 32, 5, red(o.top));
+};
+// 요셉의 유골을 담은 궤
+A.e2Coffin = (c) => {
+  A.ell(c, 0, 0, 26, 6, 'rgba(30,15,5,.22)');
+  A.line(c, -34, -10, 34, -10, '#6a4a2a', 3);
+  A.rect(c, -20, -22, 40, 16, '#8a5a32', INK, 1.1);
+  A.rect(c, -22, -26, 44, 5, '#a8703e', INK, 1);
+  A.line(c, -16, -14, 16, -14, 'rgba(240,200,120,.6)', 1);
+};
+// 구름 기둥과 불 기둥 (o.fire 0~1). 하나님을 사람 모양으로 그리지 않는다.
+A.e2Pillar = (c, o, t) => {
+  const f = o.fire || 0;
+  if (f < 1) {
+    c.save(); c.globalAlpha *= (1 - f);
+    A.glow(c, 0, -150, 120, '255,255,240', .35);
+    for (let i = 0; i < 9; i++) {
+      const y = -10 - i * 32, s = 26 + Math.sin(t * .8 + i) * 3;
+      A.blob(c, [[-s * .6, y, s * .7], [0, y - 6, s * .85], [s * .6, y, s * .7]], 'rgba(250,250,246,.92)', 'rgba(170,170,180,.6)', 1);
+    }
+    c.restore();
+  }
+  if (f > 0) {
+    c.save(); c.globalAlpha *= f;
+    A.glow(c, 0, -150, 150, '255,170,60', .45);
+    for (let i = 0; i < 12; i++) {
+      const y = -6 - i * 24, s = 20 + Math.sin(t * 5 + i * 1.7) * 5;
+      c.beginPath(); c.moveTo(-s, y); c.quadraticCurveTo(-s * .4, y - 30, 0, y - 40 - Math.sin(t * 7 + i) * 6); c.quadraticCurveTo(s * .4, y - 30, s, y); c.closePath();
+      c.fillStyle = i % 2 ? 'rgba(255,200,80,.8)' : 'rgba(255,120,40,.75)'; c.fill();
+    }
+    A.glow(c, 0, -140, 50, '255,250,220', .7);
+    c.restore();
+  }
+};
+
+const at = (id, x, y) => { const e = G.byId[id]; if (e) { e.x = x; e.y = y; } };
+const goAll = (list, sp) => Promise.all(list.map(([id, x, y]) => G.move(id, x, y, sp)));
+const shake = async (s, ms) => { G.shake = s; await G.tween(G, 'shake', 0, ms || 800); };
+
+// ════════════════════════ 출애굽기 3장: 재앙 ════════════════════════
+const PH = [1300, 395], MP = [1268, 472], AP = [1330, 480]; // 궁전: 바로, 모세, 아론 자리
+const RV = [1880, 376], RA = [1924, 388], RP = [1990, 372]; // 강가: 모세, 아론, 바로 자리
+// 왕궁 실내 연출: 저장하지 않는 모듈 상태. 같은 G.S와 G.sid에서만 유효.
+let e3Room = null;
+let e3RoomWarned = false; // 실내 그림 실패 경고는 한 번만
+const e3Inside = S => !!e3Room && e3Room.S === S && e3Room.S === G.S && e3Room.sid === G.sid;
+const E3_ACTORS = new Set(['P', 'pharaoh', 'moses', 'aaron', 'm1', 'm2', 'g1', 'srv', 'throne', 'sn0', 'sn1', 'sn2']);
+const e3Palace = (c, v) => {
+  const x = v.x - 2, y = v.y - 2, w = v.w + 4, h = v.h + 4, FY = 350;
+  c.save();
+  // 자원이 없어도 남는 대체 화면
+  A.rect(c, x, y, w, h, '#c9a46c');
+  A.rect(c, x, FY, w, Math.max(0, y + h - FY), '#b58a5a');
+  A.rect(c, x, FY - 14, w, 14, '#7a5a3a');
+  for (let px = 1300 - 960; px <= 1300 + 960; px += 160) {
+    A.rect(c, px - 12, y, 24, Math.max(0, FY - y), '#dcc08a');
+    A.rect(c, px - 18, FY - 24, 36, 12, '#3a6a8a');
+  }
+  for (let fy = FY + 28; fy < y + h; fy += 34) A.line(c, x, fy, x + w, fy, 'rgba(80,50,30,.25)', 1);
+  A.rect(c, 1240, FY, 120, Math.max(0, y + h - FY), 'rgba(140,40,35,.55)');
+  c.restore();
+  // G.room은 (0,0) 기준 폭 w로 그린다고 가정하고 화면 왼쪽에 맞춤
+  c.save();
+  try {
+    c.translate(645, 0);
+    G.room(c, 'r_palace', 1040, FY, 780);
+  } catch (err) {
+    if (!e3RoomWarned) { e3RoomWarned = true; console.warn('r_palace 그리기 실패', err); }
+  } finally {
+    c.restore();
+  }
+};
+
+const E3 = {
+  id: 'plagues', book: 'exo', num: '3장', title: '내 백성을 보내라', range: '출애굽기 5장–11장',
+  summary: '"이스라엘 하나님 여호와의 말씀에 내 백성을 보내라" 바로는 "여호와가 누구관대"라고 묻는다. 그 대답이 열 가지 재앙으로 애굽 온 땅에 임한다.',
+  state: { blood: 0, frogs: 0, gnats: 0, flies: 0, hail: 0, hurt: 0, loc: 0, ate: 0, dark: 0 },
+  start: { map: 'e', x: 1300, y: 640 },
+  maps: {
+    e: (() => {
+      const W = 2700, H = 780, HZ = 220, GO = 2200, R0 = 1640, R1 = 2160;
+      const FR = A.scatter(301, 170, 0, HZ + 70, W, H - 20);
+      const GN = A.scatter(302, 70, 0, HZ + 90, GO, H - 20);
+      const FL = A.scatter(303, 80, 0, HZ + 90, GO - 40, H - 20);
+      const FI = A.scatter(304, 26, 0, HZ + 80, GO - 60, H - 20);
+      const IM = A.scatter(306, 90, 0, HZ + 70, GO - 40, H - 20); // 우박이 떨어지는 자리
+      const FISH = A.scatter(305, 9, R0 + 30, 262, R1 - 30, 320);
+      const sc = G.scene({
+        w: W, h: H, hz: HZ, seed: 311, sky: ['#8cc0e4', '#f6e6c0'], ground: '#d8bc84', tuft: 'rgba(90,80,30,.4)', flowers: 0, tufts: 240,
+        clouds: [[400, 60, 1], [1200, 80, .9], [2100, 60, 1]], sunX: 1700,
+        hills: [[4, 30, '#d4c4a0', 312, 90]],
+        back(c) { for (const [x, w, h] of [[560, 150, 84], [760, 110, 62], [1560, 120, 70]]) { c.save(); c.translate(x, HZ + 2); A.pyramid(c, { w, h }); c.restore(); } },
+        paint(c, S, v, t) {
+          // 벽돌 마당
+          c.fillStyle = 'rgba(150,100,60,.35)'; c.beginPath(); c.ellipse(480, 520, 440, 200, 0, 0, A.TAU); c.fill();
+          // 궁전 바닥
+          G.egCourt(c, 1300, 352, 536, 222, 268, 34);
+          // 고센 (더 푸른 땅)
+          const g = c.createLinearGradient(GO - 80, 0, GO + 40, 0); g.addColorStop(0, 'rgba(150,170,90,0)'); g.addColorStop(1, '#a8b878');
+          c.fillStyle = g; c.fillRect(GO - 80, HZ, 120, H - HZ + 80); c.fillStyle = '#a8b878'; c.fillRect(GO + 40, HZ, W - GO, H - HZ + 80);
+          // 나일 강 (지평선 가까이 동서로 흐름)
+          const col = A.lerpHex('#3a8ab4', '#7a1a1e', S.blood || 0), col2 = A.lerpHex('#2a6a96', '#5a1014', S.blood || 0);
+          A.rect(c, R0 - 10, 232, R1 - R0 + 20, 108, '#c8b47a');
+          const n = c.createLinearGradient(0, 238, 0, 334); n.addColorStop(0, col); n.addColorStop(1, col2);
+          c.fillStyle = n; c.fillRect(R0, 238, R1 - R0, 96);
+          c.save(); c.beginPath(); c.rect(R0, 238, R1 - R0, 96); c.clip();
+          const red = S.blood > 0 ? G.art('p_exo_red_water') : null;
+          if (red && red.width > 0 && red.height > 0) {
+            const th = 96, tw = Math.max(1, Math.round(red.width * th / red.height));
+            c.save();
+            c.globalAlpha *= Math.min(1, S.blood);
+            // 한 장 걸러 좌우 반전해 이음매를 줄임
+            for (let x = R0, i = 0; x < R1; x += tw, i++) {
+              c.save();
+              c.translate(i % 2 ? x + tw : x, 238);
+              if (i % 2) c.scale(-1, 1);
+              c.drawImage(red, 0, 0, tw, th);
+              c.restore();
+            }
+            c.restore();
+          }
+          A.waves(c, v, 250, 332, `rgba(255,255,255,${.3 - .2 * (S.blood || 0)})`, t, 18);
+          if (S.blood > .5) for (const [x, y] of FISH) { A.ell(c, x, y, 7, 2.4, '#e8e0d0', INK, .6); A.line(c, x + 7, y, x + 11, y - 3, INK, .8); }
+          c.restore();
+          for (let x = R0 + 10; x < R1; x += 38) { A.line(c, x, 338, x - 3, 318, '#5a8a3a', 2); A.line(c, x + 6, 338, x + 8, 322, '#6a9a4a', 2); }
+          // 밭 (삼과 보리, 밀과 쌀보리) 9:31–32
+          for (let r = 0; r < 5; r++) for (let x = 1690; x < 2140; x += 14) {
+            const y = 460 + r * 24, up = 1 - (S.hurt || 0), ate = S.ate || 0;
+            if (ate) { c.fillStyle = `rgba(120,90,50,${.3 * ate})`; c.fillRect(x - 6, y - 4, 14, 8); }
+            if (up > 0) { c.globalAlpha = up; A.line(c, x, y, x + 1, y - 18, '#b89a3a', 1.4); A.ell(c, x + 1, y - 20, 2, 4, '#e0c060'); c.globalAlpha = 1; }
+            if (S.hurt && ate < 1) { c.globalAlpha = S.hurt * (1 - ate); A.line(c, x - 5, y, x + 9, y - 3, '#9a7a3a', 1.4); A.line(c, x + 4, y + 2, x + 5, y - 6, '#5aa040', 1.6); c.globalAlpha = 1; }
+          }
+        }
+      });
+      const fx = (c, S, v, t) => {
+        const inV = (x, y) => x > v.x - 30 && x < v.x + v.w + 30 && y > v.y - 30 && y < v.y + v.h + 30;
+        if (S.frogs > 0) {
+          const n = Math.floor(FR.length * S.frogs), img = G.art('p_exo_frog');
+          const ready = !!(img && img.width > 0 && img.height > 0);
+          const fw = 16, fh = ready ? fw * img.height / img.width : 0;
+          for (let i = 0; i < n; i++) {
+            const [x, y, r] = FR[i]; if (!inV(x, y)) continue;
+            const hop = Math.max(0, Math.sin(t * 2.2 + r * 40)) * 6;
+            A.ell(c, x, y + 1, 5, 1.6, 'rgba(0,0,0,.15)');
+            if (ready) {
+              c.drawImage(img, x - fw / 2, y + 1 - fh - hop, fw, fh);
+            } else {
+              A.ell(c, x, y - 3 - hop, 5.4, 3.6, '#4f8a3a', INK, .7); A.circ(c, x - 2.4, y - 6 - hop, 1.6, '#cfe8a0', INK, .5); A.circ(c, x + 2.4, y - 6 - hop, 1.6, '#cfe8a0', INK, .5);
+            }
+          }
+        }
+        if (S.gnats > 0) {
+          c.fillStyle = `rgba(40,30,24,${.8 * S.gnats})`;
+          for (const [x, y, r] of GN) { if (!inV(x, y)) continue; for (let j = 0; j < 9; j++) c.fillRect(x + Math.sin(t * 7 + j * 2.3 + r * 9) * 12, y - 26 + Math.cos(t * 6 + j * 3.1) * 9, 1.5, 1.5); }
+        }
+        if (S.flies > 0) {
+          for (const [x, y, r] of FL) {
+            if (!inV(x, y)) continue;
+            for (let j = 0; j < 3; j++) { const a = t * (3 + j) + r * 20 + j * 2; const fx0 = x + Math.cos(a) * 14, fy = y - 30 + Math.sin(a * 1.3) * 8;
+              c.globalAlpha = S.flies; A.ell(c, fx0, fy, 2.4, 1.6, '#1e1e24'); A.ell(c, fx0 - 1, fy - 2, 1.8, 1, 'rgba(210,225,240,.8)'); c.globalAlpha = 1; }
+          }
+        }
+        // 우박과 메뚜기: 모두 S.hail / S.loc 에만 매여 있어 0이 되면 아무것도 남지 않는다.
+        // 그림(p_exo_hail, p_exo_locust)이 있으면 얹고, 없으면 코드 도형으로 그린다.
+        if (S.hail > 0) {
+          const k = Math.min(1, S.hail), img = G.art('p_exo_hail');
+          const ready = !!(img && img.width > 0 && img.height > 0), ratio = ready ? img.height / img.width : 1;
+          // 먹구름: 애굽 쪽만 어두워지고 고센 앞에서 옅어진다
+          if (v.x < GO) {
+            const g = c.createLinearGradient(GO - 260, 0, GO - 20, 0); g.addColorStop(0, `rgba(28,36,60,${.32 * k})`); g.addColorStop(1, 'rgba(28,36,60,0)');
+            c.fillStyle = g; c.fillRect(v.x - 2, v.y - 2, Math.min(v.w + 4, GO - v.x + 2), v.h + 4);
+          }
+          for (const [x, y, r] of FI) { if (!inV(x, y)) continue; A.glow(c, x, y - 6, 16, '255,130,40', .55 * k * (.5 + .5 * Math.sin(t * 9 + r * 20))); }
+          // 땅에 튀는 자리와 쌓인 알갱이
+          for (let i = 0; i < IM.length; i++) {
+            const [x, y, r] = IM[i]; if (!inV(x, y)) continue;
+            const p = (t * 1.5 + r * 7 + i * .37) % 1;
+            if (p < .35) { c.strokeStyle = `rgba(245,250,255,${k * (1 - p / .35)})`; c.lineWidth = 1.2; c.beginPath(); c.ellipse(x, y, 2 + p * 22, 1 + p * 7, 0, 0, A.TAU); c.stroke(); }
+            if (i % 2) continue;
+            if (ready) { c.globalAlpha = k; c.drawImage(img, x - 3, y - 6 * ratio + 1, 6, 6 * ratio); c.globalAlpha = 1; }
+            else A.ell(c, x, y - 1, 2.6, 2, `rgba(232,242,252,${k})`);
+          }
+          c.strokeStyle = `rgba(240,246,255,${(ready ? .5 : .85) * k})`; c.lineWidth = 2; c.beginPath();
+          const n = Math.floor(190 * k), heads = [];
+          for (let i = 0; i < n; i++) {
+            const x = v.x + ((i * 97.3 + t * 40) % (v.w + 40)) - 20, y = v.y + ((i * 53.7 + t * (560 + (i % 4) * 55)) % (v.h + 40)) - 20;
+            if (x > GO - 20) continue; c.moveTo(x, y); c.lineTo(x - 3, y + 9);
+            if (i % 2 === 0) heads.push([x - 3, y + 11, i]);
+          }
+          c.stroke();
+          c.globalAlpha = Math.min(1, k * 1.4);
+          for (const [x, y, i] of heads) {
+            const s = 7 + (i % 5) * 1.3;
+            if (ready) c.drawImage(img, x - s / 2, y - s * ratio / 2, s, s * ratio);
+            else A.circ(c, x, y, s * .32, '#eef6ff', 'rgba(110,140,175,.9)', .8);
+          }
+          c.globalAlpha = 1;
+          if (Math.sin(t * 1.7) > .985) { c.fillStyle = `rgba(255,255,255,${.35 * k})`; c.fillRect(v.x, v.y, Math.max(0, Math.min(v.w, GO - v.x)), v.h); }
+        }
+        if (S.loc > 0) {
+          const k = Math.min(1, S.loc), img = G.art('p_exo_locust');
+          const ready = !!(img && img.width > 0 && img.height > 0), ratio = ready ? img.height / img.width : 1;
+          // 동풍(10:13)에 동쪽(오른쪽)에서 밀려오고, 서풍(10:19)에 동쪽으로 쓸려 간다
+          const leaving = G.tweens.some(w => w.obj === S && w.key === 'loc' && w.to === 0);
+          const sweep = (1 - k) * (v.w + 60);
+          const g = c.createLinearGradient(v.x + sweep - 180, 0, v.x + sweep, 0); g.addColorStop(0, 'rgba(90,70,30,0)'); g.addColorStop(1, `rgba(90,70,30,${.25 * k})`);
+          c.fillStyle = g; c.fillRect(v.x, Math.max(v.y, HZ), v.w, v.h);
+          const at = (i, span) => {
+            const u = ((i * 61.7 - t * (90 + (i % 5) * 14)) % span + span) % span;
+            return [v.x - 20 + u + sweep, v.y + ((i * 37.3 + Math.sin(t * 3 + i) * 14 + 4000) % (v.h + 20)) - 10];
+          };
+          // 먼 떼
+          c.strokeStyle = `rgba(80,64,20,${.8 * k})`; c.lineWidth = 2; c.beginPath();
+          for (let i = 0; i < 260; i++) { const [x, y] = at(i, v.w + 40); if (x > v.x + v.w + 20) continue; c.moveTo(x, y); c.lineTo(x + 5, y - 1); }
+          c.stroke();
+          // 가까운 메뚜기 (사람이 가려지지 않게 작게)
+          for (let i = 0; i < 70; i++) {
+            const span = v.w + 40, u = ((i * .618034 % 1 * span - t * (100 + (i % 5) * 16)) % span + span) % span;
+            const x = v.x - 20 + u + sweep, y = v.y + (i * .754878 % 1) * v.h + Math.sin(t * 3 + i) * 14;
+            if (x > v.x + v.w + 20) continue;
+            const w = 11 + (i % 4) * 2.5, flap = Math.sin(t * 28 + i * 2);
+            c.save(); c.translate(x, y); if (leaving) c.scale(-1, 1); // 머리가 왼쪽
+            if (ready) c.drawImage(img, -w / 2, -w * ratio / 2, w, w * ratio);
+            else {
+              A.ell(c, 0, 0, w * .38, w * .12, '#6f6a1e', INK, .5);
+              A.circ(c, -w * .4, -w * .02, w * .12, '#8a8628', INK, .5);
+              A.ell(c, w * .12, -w * .14 - flap * w * .08, w * .32, w * .08, 'rgba(225,220,170,.75)');
+              A.line(c, w * .08, 0, w * .3, w * .26, '#4d4612', .9);
+            }
+            c.restore();
+          }
+        }
+        if (S.dark > 0) {
+          const a = .88 * S.dark, x1 = GO - 60;
+          if (x1 > v.x) { c.fillStyle = `rgba(6,6,14,${a})`; c.fillRect(v.x - 2, v.y - 2, Math.min(v.w + 4, x1 - v.x + 2), v.h + 4); }
+          const g = c.createLinearGradient(x1, 0, GO + 10, 0); g.addColorStop(0, `rgba(6,6,14,${a})`); g.addColorStop(1, 'rgba(6,6,14,0)');
+          c.fillStyle = g; c.fillRect(x1, v.y - 2, GO + 10 - x1, v.h + 4);
+          for (const id of ['gh0', 'gh1', 'gh2']) { const h = G.byId[id]; if (h && inV(h.x, h.y)) A.glow(c, h.x, h.y - 30, 70, '255,220,140', .25 * S.dark); }
+        }
+      };
+      return {
+        w: W, h: H, hz: HZ, top: HZ + 50,
+        walk: (x, y) => y > 290 && !(x > R0 - 14 && x < R1 + 14 && y < 352) && !(x > 1066 && x < 1534 && y < 366),
+        liveBackdrop: e3Inside,
+        draw(c, S, v, t) {
+          if (e3Inside(S)) e3Palace(c, v);
+          else sc.draw(c, S, v, t);
+        },
+        over(c, S, v, t) { sc.over(c, S, v, t); fx(c, S, v, t); },
+        setup(S) {
+          // 벽돌 마당
+          OB('kiln', 'kiln', 180, 380, {}, { solid: 22, bh: 50 });
+          OB('br0', 'bricks', 330, 400, { rows: 3 }, { solid: 16, bh: 26 }); OB('br1', 'bricks', 560, 380, { rows: 3 }, { solid: 16, bh: 26 }); OB('br2', 'bricks', 760, 410, { rows: 2 }, { solid: 16, bh: 24 });
+          OB('straw', 'e2Straw', 440, 420, { n: 1 }, { solid: 14, bh: 24 });
+          [[140, 600], [360, 660], [610, 620], [840, 670]].forEach(([x, y], i) => OB('stb' + i, 'e2Stubble', x, y, { got: 0 }, { bh: 18 }));
+          P('task', 520, 450, 'TASK', { dir: -1 });
+          P('fore', 380, 470, 'FORE'); P('fore2', 680, 470, 'FORE', { dir: -1, o: Object.assign({}, G.look('FORE'), { robe: '#6a7a5a' }) });
+          P('h1', 260, 470, 'HEB1'); P('h2', 300, 520, 'HEB2'); P('h3', 620, 520, 'HEB1', { dir: -1, o: Object.assign({}, G.look('HEB1'), { robe: '#7a6a4a' }) }); P('h4', 720, 540, 'HEB2', { dir: -1 });
+          // 궁전
+          OB('col1', 'column', 1110, 380, {}, { solid: 10, bh: 92 }); OB('col2', 'column', 1490, 380, {}, { solid: 10, bh: 92 });
+          OB('palace', 'egPalace', PH[0], 354, { hw: 226 }, { bh: 60 }); // 바로의 궁
+          OB('col3', 'column', 1062, 512, {}, { solid: 10, bh: 92 }); OB('col4', 'column', 1538, 512, {}, { solid: 10, bh: 92 });
+          OB('throne', 'throne', PH[0], 375, {}, { solid: 16, bh: 50 });
+          P('pharaoh', PH[0], PH[1], 'PHARAOHX');
+          P('m1', 1196, 432, 'MAGI'); P('m2', 1404, 432, 'MAGI', { dir: -1 });
+          P('g1', 1130, 470, 'GUARD'); P('srv', 1460, 466, 'E2_SRV', { dir: -1 });
+          OB('kiln2', 'kiln', 1600, 500, {}, { solid: 22, bh: 50 });
+          P('moses', MP[0], MP[1], 'MOSES'); P('aaron', AP[0], AP[1], 'AARON', { dir: -1 });
+          AN('sn0', 'snake', 1300, 452, { vis: false }); AN('sn1', 'snake', 1236, 448, { vis: false }); AN('sn2', 'snake', 1364, 448, { vis: false, dir: -1 });
+          OB('glory', 'godlight', 980, 330, { r: 46 }, { vis: false, bh: 30 });
+          TR('pa1', 1000, 640, 'palm', 1); TR('pa2', 1620, 650, 'palm', 1.1);
+          // 들 (애굽 가축)
+          for (let i = 0; i < 5; i++) wander(AN('ec' + i, 'cow', 1720 + i * 90, 640 + (i % 2) * 30), 30, 10);
+          OB('eh', 'house', 2120, 420, { w: 60, h: 36, color: '#c8a274' }, { solid: 26, bh: 46 });
+          P('e1', 1960, 600, 'EGY'); P('e2', 2010, 620, 'EGY', { dir: -1, o: Object.assign({}, G.look('EGY'), { band: '#3a6a3a' }) });
+          TR('pa3', 2170, 560, 'palm', 1);
+          // 고센
+          OB('gh0', 'house', 2300, 370, { w: 70, h: 40, color: '#b89a6a' }, { solid: 30, bh: 50 });
+          OB('gh1', 'house', 2470, 350, { w: 60, h: 36, color: '#c4a676' }, { solid: 26, bh: 46 });
+          OB('gh2', 'house', 2620, 380, { w: 64, h: 38, color: '#b0926a' }, { solid: 28, bh: 48 });
+          P('gm', 2390, 402, 'HEB2'); P('gw', 2540, 408, 'HEBW', { dir: -1 });
+          for (let i = 0; i < 5; i++) wander(AN('gs' + i, i % 2 ? 'goat' : 'sheep', 2290 + i * 70, 650 + (i % 2) * 40), 36, 12);
+          wander(AN('gc0', 'cow', 2640, 560), 26, 8);
+          // 재앙 기록 표지 (11장 끝에서 나타남)
+          const POS = [[2250, 455], [2330, 478], [2410, 455], [2490, 478], [2570, 455], [2290, 520], [2370, 540], [2450, 520], [2530, 540]];
+          const MIX = [4, 0, 7, 2, 5, 8, 1, 6, 3];
+          for (let k = 0; k < 9; k++) OB('em' + k, 'e2Emblem', POS[MIX[k]][0], POS[MIX[k]][1], { k, no: 0 }, { vis: false, bh: 54 });
+        }
+      };
+    })()
+  },
+  intro: async () => {
+    await lines(['N', '모세와 아론은 이스라엘 장로들을 모으고 여호와의 말씀을 전했습니다. 백성은 여호와께서 자기들의 고난을 살피셨다는 말을 듣고 {{머리 숙여 경배했습니다}}.', '4:29–31'],
+      ['N', '그 후에 모세와 아론이 애굽 왕 {{바로}}에게 갔습니다.', '5:1'],
+      ['ME', '여든 살의 모세가 세상에서 가장 강한 왕 앞에 섰어. 가까이 가서 들어 보자.']);
+  },
+  steps: [
+    { at: 'moses', label: '지켜보기', hint: '바로 앞에 선 모세와 아론에게 가 보세요', go: async () => {
+      G.camTo(1300, 440);
+      await lines(['MOSES', '이스라엘 하나님 여호와의 말씀에 {{내 백성을 보내라}} 그들이 광야에서 내 앞에 절기를 지킬 것이니라 하셨나이다', '5:1'],
+        ['PHARAOHX', '{{여호와가 누구관대}} 내가 그 말을 듣고 이스라엘을 보내겠느냐 나는 여호와를 알지 못하니 이스라엘도 보내지 아니하리라', '5:2'],
+        ['AARON', '히브리인의 하나님이 우리에게 나타나셨은즉 우리가 사흘길쯤 광야에 가서 우리 하나님 여호와께 희생을 드리려하오니 가기를 허락하소서', '5:3'],
+        ['PHARAOHX', '모세와 아론아 너희가 어찌하여 백성으로 역사를 쉬게 하느냐 가서 너희의 역사나 하라', '5:4']);
+      G.emote('pharaoh', 'angry', 1800);
+      await lines(['N', '그 날에 바로가 백성의 감독들과 기록원들에게 명령했습니다.', '5:6'],
+        ['PHARAOHX', '너희는 백성에게 다시는 벽돌 소용의 {{짚을}} 전과 같이 주지 말고 그들로 가서 스스로 줍게 하라 또 그들의 전에 만든 벽돌 수효대로 그들로 만들게 하고 감하지 말라', '5:7–8'],
+        ['ME', '사람들에게 일을 더 무겁게 해서 모세의 말을 듣지 못하게 하려는 거야 (5:9). 벽돌 마당으로 가 보자.']);
+      G.camBack();
+      goAll([['moses', 980, 500], ['aaron', 1030, 516]], 80);
+    } },
+    { at: 'task', label: '지켜보기', hint: '서쪽 벽돌 마당의 애굽 감독에게 가 보세요', go: async () => {
+      await lines(['TASK', '바로의 말씀에 내가 너희에게 짚을 주지 아니하리니 너희는 짚을 얻을 곳으로 가서 주우라 너희 일은 조금도 감하지 아니하리라 하셨느니라', '5:10–11']);
+      await G.tween(G.byId.straw.o, 'n', 0, 900);
+      await lines(['V', '백성이 애굽 온 땅에 흩어져 {{곡초 그루터기를}} 거두어다가 짚을 대신하니', '5:12']);
+      const WK = ['h1', 'h2', 'h3', 'h4'];
+      const ML = ['밭에 남은 짧은 그루터기를 하나하나 뽑고 있어. 손이 거칠게 갈라졌어.', '해가 뜨거운데 쉬지도 못하고 그루터기를 모아.', '짚을 찾아 이렇게 멀리까지 왔어. 그래도 벽돌 수는 줄지 않아.', '하루 종일 모아도 모자라. 백성의 신음 소리가 들려.'];
+      let k = 0;
+      await G.roam({
+        hint: () => `짚을 찾아 흩어진 백성을 지켜보세요 (${k}/4)`,
+        targets: () => [0, 1, 2, 3].filter(i => !G.byId['stb' + i].o.got).map(i => { const e = G.byId['stb' + i]; return { x: e.x, y: e.y, e, r: 50, label: '지켜보기', act: async () => {
+          if (e.o.got) return;
+          await G.run(async () => {
+            await G.move(WK[i], e.x - 22, e.y - 4, 140);
+            e.o.got = 1; G.sfx.soft(); G.emote(WK[i], 'tear', 1400);
+            await lines(['ME', ML[k]]);
+          });
+          k++; G.hud();
+          if (k >= 4) G.mini.done();
+        } }; })
+      });
+      await lines(['TASK', '너희는 짚이 있을 때와 같이 당일 일을 당일에 마치라', '5:13']);
+      G.emote('task', 'angry', 1600); G.emote('fore', 'tear', 1800); G.emote('fore2', 'tear', 1800);
+      await lines(['N', '바로의 감독들은 자기들이 세운 이스라엘 자손의 {{기록원들을 때리며}} 말했습니다. "너희가 어찌하여 어제와 오늘에 만드는 벽돌의 수효를 전과 같이 채우지 아니하였느냐"', '5:14'],
+        ['N', '기록원들이 바로에게 가서 호소했지만, 바로는 "{{너희가 게으르다 게으르다}} 그러므로 너희가 이르기를 우리가 가서 여호와께 희생을 드리자 하는도다 이제 가서 일하라 짚은 너희에게 주지 않을지라도 너희가 벽돌을 여수히 바칠지니라" 하고 돌려보냈습니다.', '5:15–18'],
+        ['N', '기록원들은 "너희의 매일 만드는 벽돌을 조금도 감하지 못하리라" 하는 말을 듣고 화가 몸에 미친 줄 알았습니다.', '5:19']);
+      G.move('fore', 940, 520, 90);
+    } },
+    { at: 'moses', label: '지켜보기', hint: '궁전 앞에서 기다리던 모세와 아론에게 가 보세요', go: async () => {
+      await G.until(idle('fore'));
+      G.faceTo('fore', 'moses');
+      await lines(['FORE', '너희가 우리로 바로의 눈과 그 신하의 눈에 {{미운 물건이 되게 하고}} 그들의 손에 칼을 주어 우리를 죽이게 하는도다 여호와는 너희를 감찰하시고 판단하시기를 원하노라', '5:20–21']);
+      G.move('fore', 700, 500, 70);
+      G.emote('moses', 'tear', 1800);
+      await lines(['MOSES', '주여 어찌하여 이 백성으로 학대를 당케 하셨나이까 어찌하여 나를 보내셨나이까 내가 바로에게 와서 주의 이름으로 말함으로부터 그가 이 백성을 더 학대하며 {{주께서도 주의 백성을 구원치 아니하시나이다}}', '5:22–23']);
+      const gl = G.byId.glory; gl.x = 1000; gl.y = 380; G.sfx.holy(); await G.show('glory', 700);
+      await lines(['YHWH', '이제 내가 바로에게 하는 일을 네가 보리라 {{강한 손을}} 더하므로 바로가 그들을 보내리라 강한 손을 더하므로 바로가 그들을 그 땅에서 쫓아 내리라', '6:1'],
+        ['YHWH', '나는 여호와로라 내가 아브라함과 이삭과 야곱에게 전능의 하나님으로 나타났으나 나의 이름을 여호와로는 그들에게 알리지 아니하였고', '6:2–3'],
+        ['YHWH', '가나안 땅 곧 그들의 우거하는 땅을 주기로 그들과 언약하였더니 이제 애굽 사람이 종을 삼은 이스라엘 자손의 {{신음을 듣고 나의 언약을 기억하노라}}', '6:4–5'],
+        ['YHWH', '내가 애굽 사람의 무거운 짐 밑에서 너희를 빼어 내며 그 고역에서 너희를 건지며 {{편 팔과 큰 재앙으로 너희를 구속하여}}', '6:6']);
+      await G.ask('ME', '기록자의 질문 — 여호와께서 "너희로 내 백성을 삼고 나는 너희 ____이 되리니" 하셨습니다. 빈칸은?', ['왕', '하나님', '주인'], 1,
+        ['YHWH', '너희로 내 백성을 삼고 {{나는 너희 하나님이 되리니}} 나는 애굽 사람의 무거운 짐 밑에서 너희를 빼어낸 너희 하나님 여호와인줄 너희가 알지라', '6:7']);
+      await lines(['YHWH', '내가 아브라함과 이삭과 야곱에게 주기로 맹세한 땅으로 너희를 인도하고 그 땅을 너희에게 주어 기업을 삼게 하리라 {{나는 여호와로라}}', '6:8'],
+        ['V', '모세가 이와 같이 이스라엘 자손에게 전하나 그들이 {{마음의 상함과 역사의 혹독함을}} 인하여 모세를 듣지 아니하였더라', '6:9'],
+        ['MOSES', '이스라엘 자손도 나를 듣지 아니하였거든 바로가 어찌 들으리이까 나는 입이 둔한 자니이다', '6:12']);
+      await G.skim({ title: '모세와 아론의 집안', ref: '출애굽기 6:14–27', lead: '이야기 한가운데에 족보가 나옵니다. 하나님이 쓰신 모세와 아론이 어느 집안 사람인지 밝혀 줍니다.',
+        rows: [['르우벤과 시므온', '야곱의 맏아들 르우벤과 둘째 시므온의 가족들입니다.', '6:14–15'],
+          ['레위의 아들들', '게르손과 고핫과 므라리. 레위는 백삼십칠 세를 살았습니다.', '6:16'],
+          ['고핫의 아들 아므람', '아므람은 요게벳을 아내로 맞아 {{아론과 모세}}를 낳았습니다. 아므람은 백삼십칠 세를 살았습니다.', '6:18, 20'],
+          ['아론의 가족', '아론은 엘리세바를 아내로 맞아 나답과 아비후와 엘르아살과 이다말을 낳았습니다.', '6:23'],
+          ['엘르아살의 아들', '엘르아살은 비느하스를 낳았습니다.', '6:25']],
+        end: '여호와께서 "이스라엘 자손을 그 군대대로 애굽 땅에서 인도하라" 하신 이가 바로 이 아론과 모세입니다(6:26).' });
+      await lines(['YHWH', '볼지어다 내가 너로 바로에게 {{신이}} 되게 하였은즉 네 형 아론은 네 대언자가 되리니 내가 네게 명한 바를 너는 네 형 아론에게 말하고 그는 바로에게 말하여 그로 이스라엘 자손을 그 땅에서 보내게 할지니라', '7:1–2'], ['YHWH', '내가 바로의 마음을 강퍅케 하고 나의 표징과 나의 이적을 애굽 땅에 많이 행하리라마는', '7:3'],
+        ['YHWH', '내가 내 손을 애굽 위에 펴서 이스라엘 자손을 그 땅에서 인도하여 낼 때에야 {{애굽 사람이 나를 여호와인 줄 알리라}}', '7:5'],
+        ['V', '모세와 아론이 여호와께서 자기들에게 명하신 대로 곧 그대로 행하였더라 그들이 바로에게 말할 때에 {{모세는 팔십 세이었고 아론은 팔십삼 세이었더라}}', '7:6–7']);
+      await G.hide('glory', 700);
+      goAll([['moses', MP[0], MP[1]], ['aaron', AP[0], AP[1]]], 90);
+    } },
+    { at: 'pharaoh', label: '지켜보기', hint: '다시 궁전의 바로에게 가 보세요', go: async () => {
+      const sid = G.sid, alive = () => G.sid === sid;
+      await G.until(() => !alive() || (idle('moses')() && idle('aaron')()));
+      if (!alive()) return;
+      const room = { S: G.S, sid };
+      const aaron = G.byId.aaron, s0 = G.byId.sn0;
+      const snakes = ['sn0', 'sn1', 'sn2'].map(id => G.byId[id]);
+      const looks = snakes.map(e => ({ e, scale: e.o.scale, signSnake: e.o.signSnake }));
+      const hidden = G.ents.filter(e => !E3_ACTORS.has(e.id)).map(e => ({ e, vis: e.vis }));
+      try {
+        e3Room = room;
+        for (const h of hidden) h.e.vis = false;
+        for (const e of snakes) e.o.signSnake = e === s0 ? 'aaron' : 'magi';
+        G.camTo(1300, 440);
+        await lines(['N', '여호와께서 말씀하셨습니다. "바로가 너희에게 이르기를 너희는 이적을 보이라 하거든 너는 아론에게 명하기를 너의 지팡이를 가져 바로 앞에 던지라 하라 그것이 뱀이 되리라"', '7:8–9']);
+        if (!alive()) return;
+        aaron.o.staff = false;
+        s0.o.rise = 0; G.show('sn0', 500); G.sfx.chime();
+        await lines(['V', '아론이 바로와 그 신하 앞에 지팡이를 던졌더니 {{뱀이}} 된지라', '7:10']);
+        if (!alive()) return;
+        G.emote('pharaoh', '!', 1400);
+        await lines(['N', '바로도 지혜 있다는 사람들과 마술하는 사람들을 불렀습니다. 애굽 술객들도 자기들의 요술로 똑같이 해 보였습니다.', '7:11']);
+        if (!alive()) return;
+        G.byId.m1.o.staff = false; G.byId.m2.o.staff = false;
+        G.show('sn1', 400); await G.show('sn2', 400);
+        if (!alive()) return;
+        await lines(['V', '각 사람이 지팡이를 던지매 뱀이 되었으나 {{아론의 지팡이가 그들의 지팡이를 삼키니라}}', '7:12']);
+        if (!alive()) return;
+        await G.move('sn0', 1250, 450, 60);
+        if (!alive()) return;
+        G.hide('sn1', 300); G.sfx.pop();
+        s0.dir = 1; await G.move('sn0', 1350, 450, 70);
+        if (!alive()) return;
+        G.hide('sn2', 300); G.sfx.pop();
+        await G.wait(500);
+        if (!alive()) return;
+        await G.hide('sn0', 400);
+        if (!alive()) return;
+        at('sn0', 1300, 452); aaron.o.staff = true;
+        G.emote('m1', '?', 1500); G.emote('m2', '?', 1500);
+        await lines(['V', '그러나 {{바로의 마음이 강퍅하여}} 그들을 듣지 아니하니 여호와의 말씀과 같더라', '7:13'],
+          ['YHWH', '바로의 마음이 완강하여 백성 보내기를 거절하는도다 아침에 너는 바로에게로 가라 그가 물로 나오리니 너는 {{하숫가에 서서}} 그를 맞으며', '7:14–15']);
+        if (!alive()) return;
+      } finally {
+        if (e3Room === room) e3Room = null;
+        for (const h of hidden) h.e.vis = h.vis;
+        for (const l of looks) { l.e.o.scale = l.scale; l.e.o.signSnake = l.signSnake; }
+        for (const e of snakes) e.vis = false;
+        aaron.o.staff = true;
+      }
+      G.camBack();
+      goAll([['pharaoh', RP[0], RP[1]], ['m1', 2040, 392], ['m2', 2060, 432], ['moses', RV[0], RV[1]], ['aaron', RA[0], RA[1]]], 110);
+    } },
+    { at: [1890, 420], r: 70, label: '지켜보기', hint: '동쪽 나일 강가로 가 보세요', go: async () => {
+      await G.until(() => ['pharaoh', 'm1', 'm2', 'moses', 'aaron'].every(id => idle(id)()));
+      G.face('pharaoh', -1); G.face('moses', 1); G.face('m1', -1); G.face('m2', -1);
+      G.camTo(1940, 380);
+      await lines(['MOSES', '히브리 사람의 하나님 여호와께서 나를 왕에게 보내어 이르시되 내 백성을 보내라 그들이 광야에서 나를 섬길 것이니라 하였으나 이제까지 네가 듣지 아니하도다 여호와가 이같이 이르노니 {{네가 이로 인하여 나를 여호와인줄 알리라}}', '7:16–17'],
+        ['MOSES', '볼지어다 내가 내 손의 지팡이로 하수를 치면 그것이 피로 변하고 하수의 고기가 죽고 그 물에서는 악취가 나리니 애굽 사람들이 그 물 마시기를 싫어하리라', '7:17–18']);
+      await G.move('aaron', 1920, 360, 50);
+      G.sfx.chime(); G.spark(1920, 330, 14, '200,40,40');
+      await G.tween(G.S, 'blood', 1, 1600);
+      await lines(['V', '모세와 아론이 여호와의 명하신 대로 행하여 바로와 그 신하의 목전에서 지팡이를 들어 하수를 치니 {{그 물이 다 피로 변하고}}', '7:20'],
+        ['V', '하수의 고기가 죽고 그 물에서는 악취가 나니 애굽 사람들이 하수물을 마시지 못하며 애굽 온 땅에는 피가 있으나', '7:21']);
+      G.emote('pharaoh', 'angry', 1600);
+      await lines(['N', '애굽 술객들도 요술로 비슷한 일을 했습니다. 바로는 마음이 굳어 모세와 아론의 말을 듣지 않았고, 이 일을 대수롭지 않게 여기며 궁으로 돌아갔습니다.', '7:22–23'],
+        ['N', '애굽 사람들은 마실 물을 찾아 강가를 여기저기 팠습니다. 강물이 피로 변하고 이레가 지났습니다.', '7:24–25']);
+      G.camBack();
+      goAll([['pharaoh', PH[0], PH[1]], ['m1', 1196, 432], ['m2', 1404, 432], ['moses', MP[0], MP[1]], ['aaron', AP[0], AP[1]]], 110).then(() => { G.face('m2', -1); G.face('aaron', -1); G.face('moses', 1); });
+      await G.tween(G.S, 'blood', 0, 1200);
+    } },
+    { at: 'pharaoh', label: '지켜보기', hint: '궁전으로 돌아간 바로에게 가 보세요', go: async () => {
+      await G.until(() => ['pharaoh', 'moses', 'aaron'].every(id => idle(id)()));
+      G.camTo(1300, 440);
+      await lines(['MOSES', '여호와의 말씀에 내 백성을 보내라 그들이 나를 섬길 것이니라 네가 만일 보내기를 거절하면 내가 {{개구리로}} 너의 온 지경을 칠지라', '8:1–2'],
+        ['MOSES', '개구리가 하수에서 무수히 생기고 올라와서 네 궁에와 네 침실에와 네 침상 위에와 네 신하의 집에와 네 백성에게와 네 화덕에와 네 떡반죽 그릇에 들어갈지며', '8:3']);
+      G.sfx.chime(); G.spark(1330, 440, 10, '90,160,70');
+      await G.tween(G.S, 'frogs', 1, 1800);
+      await lines(['V', '아론이 팔을 애굽 물들 위에 펴매 {{개구리가 올라와서 애굽 땅에 덮이니}} 술객들도 자기 술법대로 이와 같이 하여 개구리로 애굽 땅에 올라오게 하였더라', '8:6–7']);
+      G.emote('pharaoh', 'tear', 1500);
+      await lines(['PHARAOHX', '{{여호와께 구하여}} 개구리를 나와 내 백성에게서 떠나게 하라 내가 이 백성을 보내리니 그들이 여호와께 희생을 드릴 것이니라', '8:8'],
+        ['MOSES', '내가 왕과 왕의 신하와 왕의 백성을 위하여 어느 때에 구하여 이 개구리를 왕과 왕궁에서 끊어서 하수에만 있게 하오리이까 내게 보이소서', '8:9'],
+        ['PHARAOHX', '{{내일이니라}}', '8:10'],
+        ['MOSES', '왕의 말씀대로 하여 왕으로 {{우리 하나님 여호와와 같은 이가 없는 줄을}} 알게 하리니', '8:10']);
+      await G.tween(G.S, 'frogs', 0, 1600);
+      await lines(['V', '모세가 여호와께 간구하매 여호와께서 모세의 말대로 하시니 개구리가 집에서, 마당에서, 밭에서 나와서 죽은지라 사람들이 모아 무더기로 쌓으니 땅에서 악취가 나더라', '8:12–14'],
+        ['N', '그러나 숨 돌릴 틈이 생기자, 바로는 다시 마음을 굳게 하고 말을 듣지 않았습니다.', '8:15'],
+        ['YHWH', '아론에게 명하기를 네 지팡이를 들어 땅의 티끌을 치라 하라 그것이 애굽 온 땅에서 {{이가}} 되리라', '8:16']);
+      await G.move('aaron', 1330, 500, 50);
+      G.sfx.chime(); G.spark(1330, 500, 16, '140,120,100');
+      await G.tween(G.S, 'gnats', 1, 1500);
+      await lines(['V', '그들이 그대로 행할새 아론이 지팡이를 잡고 손을 들어 땅의 티끌을 치매 애굽 온 땅의 티끌이 다 이가 되어 사람과 생축에게 오르니', '8:17'],
+        ['N', '술객들도 요술로 이를 만들어 보려 했지만 할 수 없었습니다.', '8:18']);
+      G.emote('m1', '!', 1600); G.emote('m2', '!', 1600);
+      await lines(['MAGI', '이는 {{하나님의 권능이니이다}}', '8:19'],
+        ['NOTE', '"권능"으로 옮긴 말은 본래 "하나님의 손가락"이라는 뜻입니다. 술객들도 이것이 사람의 재주가 아님을 인정했습니다.', '8:19'],
+        ['V', '바로의 마음이 강퍅케 되어 그들을 듣지 아니하였으니 여호와의 말씀과 같더라', '8:19']);
+      await G.move('aaron', AP[0], AP[1], 60);
+      G.camBack();
+      goAll([['pharaoh', RP[0], RP[1]], ['m1', 2040, 392], ['m2', 2060, 432], ['moses', RV[0], RV[1]], ['aaron', RA[0], RA[1]]], 110);
+      await G.tween(G.S, 'gnats', 0, 1500);
+    } },
+    { at: [1890, 420], r: 70, label: '지켜보기', hint: '아침 일찍 다시 강가로 가 보세요', go: async () => {
+      await G.until(() => ['pharaoh', 'moses', 'aaron'].every(id => idle(id)()));
+      G.face('pharaoh', -1); G.face('moses', 1);
+      G.camTo(1940, 380);
+      await lines(['MOSES', '여호와의 말씀에 내 백성을 보내라 그들이 {{나를}} 섬길 것이니라', '8:20'], ['MOSES', '네가 만일 내 백성을 보내지 아니하면 내가 너와 네 신하와 네 백성과 네 집들에 {{파리 떼를}} 보내리니', '8:21'],
+        ['MOSES', '그 날에 내가 내 백성의 거하는 {{고센 땅을 구별하여}} 그곳에는 파리 떼가 없게 하리니 이로 말미암아 나는 세상 중의 여호와인 줄을 네가 알게 될 것이라 내가 내 백성과 네 백성 사이에 구별을 두리니 내일 이 표징이 있으리라', '8:22–23']);
+      G.sfx.bad();
+      await G.tween(G.S, 'flies', 1, 1500);
+      await lines(['V', '여호와께서 그와 같이 하시니 무수한 파리 떼가 바로의 궁에와 그 신하의 집에와 {{애굽}} 전국에 이르니 파리 떼로 인하여 {{땅이}} 해를 받더라', '8:24']);
+      G.camTo(2420, 460);
+      await G.wait(1600);
+      await lines(['ME', '그런데 고센 땅에는… 파리가 한 마리도 없어! 정말 말씀하신 대로 구별하셨어.']);
+      G.camTo(1940, 380);
+      await G.wait(700);
+      await lines(['PHARAOHX', '너희는 가서 {{이 땅에서}} 너희 하나님께 희생을 드리라', '8:25'],
+        ['MOSES', '그리함은 불가하니이다 우리가 우리 하나님 여호와께 희생을 드리는 것은 애굽 사람의 미워하는 바이온즉 우리가 만일 애굽 사람의 목전에서 희생을 드리면 그들이 그것을 미워하여 우리를 돌로 치지 아니하리이까', '8:26'], ['MOSES', '우리가 {{사흘길쯤 광야로 들어가서}} 우리 하나님 여호와께 희생을 드리되 우리에게 명하시는 대로 하려하나이다', '8:27'],
+        ['PHARAOHX', '내가 너희를 보내리니 너희가 너희 하나님 여호와께 광야에서 희생을 드릴 것이나 {{너무 멀리는 가지 말라}} 그런즉 너희는 나를 위하여 기도하라', '8:28'],
+        ['MOSES', '내가 왕을 떠나 가서 여호와께 기도하리니 내일이면 파리 떼가 바로와 바로의 신하와 바로의 백성을 떠나려니와 바로는 이 백성을 보내어 여호와께 희생을 드리는 일에 다시 거짓을 행치 마소서', '8:29']);
+      await G.tween(G.S, 'flies', 0, 1500);
+      await lines(['V', '여호와께서 모세의 말대로 하사 {{파리를 바로와}} 그 신하와 그 백성에게 몰수히 떠나게 {{하시니라}} 그러나 바로가 이 때에도 마음을 완강케 하여 백성을 보내지 아니하였더라', '8:31–32']);
+      G.camBack();
+      goAll([['pharaoh', PH[0], PH[1]], ['m1', 1196, 432], ['m2', 1404, 432], ['moses', 1800, 600], ['aaron', 1840, 620]], 110).then(() => { G.face('m2', -1); });
+    } },
+    { at: 'moses', label: '지켜보기', hint: '애굽 사람의 가축이 있는 들로 가 보세요', go: async () => {
+      G.camTo(1900, 560);
+      await lines(['MOSES', '여호와께서 말씀하시기를 내 백성을 보내라 그들이 나를 섬길 것이니라', '9:1'], ['MOSES', '네가 만일 그들 보내기를 거절하고 억지로 잡아 두면 여호와의 손이 들에 있는 네 생축 곧 말과 나귀와 약대와 우양에게 더하리니 심한 악질이 있을 것이며 여호와가 이스라엘의 생축과 애굽의 생축을 구별하리니 이스라엘 자손에 속한 것은 하나도 죽지 아니하리라', '9:2–4'],
+        ['N', '여호와께서 기한을 정하여 "여호와가 내일 이 땅에서 이 일을 행하리라" 하셨습니다.', '9:5']);
+      G.sfx.soft();
+      for (let i = 0; i < 5; i++) { G.hide('ec' + i, 900); await G.wait(250); }
+      await G.wait(600);
+      await lines(['V', '이튿날에 여호와께서 이 일을 행하시니 {{애굽의 모든 생축은 죽었으나}} 이스라엘 자손의 생축은 하나도 죽지 아니한지라', '9:6']);
+      G.camTo(2420, 560);
+      await G.wait(1400);
+      await lines(['V', '바로가 보내어 본즉 이스라엘의 생축은 {{하나도 죽지 아니하였더라}} 그러나 바로의 마음이 완강하여 백성을 보내지 아니하니라', '9:7']);
+      G.camBack();
+      goAll([['moses', 1560, 520], ['aaron', 1610, 530]], 100);
+    } },
+    { at: 'kiln2', label: '지켜보기', hint: '궁전 곁 화덕으로 간 모세와 아론에게 가 보세요', go: async () => {
+      await G.until(() => idle('moses')() && idle('aaron')());
+      await lines(['YHWH', '너희는 풀무의 {{재}} 두 움큼을 가지고 모세가 바로의 목전에서 하늘을 향하여 날리라 그 재가 애굽 온 땅의 티끌이 되어 애굽 온 땅의 사람과 짐승에게 붙어서 {{독종이}} 발하리라', '9:8–9']);
+      G.spark(1600, 470, 10, '120,110,100');
+      await goAll([['moses', 1360, 470], ['aaron', 1410, 480]], 90);
+      G.face('moses', -1);
+      G.camTo(1320, 440);
+      G.sfx.chime(); G.spark(1360, 400, 26, '130,120,110');
+      await G.wait(600);
+      ['pharaoh', 'm1', 'm2', 'g1', 'srv'].forEach(id => G.emote(id, 'tear', 1800));
+      await lines(['V', '그들이 풀무의 재를 가지고 바로 앞에 서서 모세가 하늘을 향하여 날리니 사람과 짐승에게 붙어 {{독종이}} 발하고', '9:10']);
+      await goAll([['m1', 1080, 520], ['m2', 1180, 560]], 70);
+      await lines(['N', '독한 종기가 술객들에게도 번져, 그들은 모세 앞에 서 있지도 못했습니다. 온 애굽 사람이 같은 병에 걸렸습니다.', '9:11'],
+        ['V', '그러나 {{여호와께서 바로의 마음을 강퍅케 하셨으므로}} 그들을 듣지 아니하였으니 여호와께서 모세에게 말씀하심과 같더라', '9:12']);
+      G.camBack();
+      goAll([['m1', 1196, 432], ['m2', 1404, 432], ['moses', MP[0], MP[1]], ['aaron', AP[0], AP[1]]], 90).then(() => { G.face('m2', -1); G.face('moses', 1); G.face('aaron', -1); });
+    } },
+    { at: 'pharaoh', label: '지켜보기', hint: '아침 일찍 바로 앞에 선 모세를 따라가세요', go: async () => {
+      await G.until(() => idle('moses')() && idle('aaron')());
+      G.camTo(1300, 440);
+      await lines(['MOSES', '여호와의 말씀에 내 백성을 보내라 그들이 나를 섬길 것이니라 내가 이번에는 모든 재앙을 네 마음과 네 신하와 네 백성에게 내려 너로 {{온 천하에 나와 같은 자가 없음을}} 알게 하리라', '9:13–14'],
+        ['MOSES', '네가 너를 세웠음은 {{나의 능력을 네게 보이고 내 이름이 온 천하에 전파되게 하려 하였음이니라}}', '9:16'],
+        ['MOSES', '내일 이맘때면 내가 중한 {{우박을}} 내리리니 애굽 개국 이래로 그 같은 것이 있지 않던 것이리라 이제 보내어 네 생축과 네 들에 있는 것을 다 모으라', '9:18–19']);
+      G.camTo(2000, 560);
+      await goAll([['e1', 2100, 470], ['e2', 2130, 480]], 120);
+      G.byId.e1.vis = false; G.byId.e2.vis = false;
+      await lines(['V', '바로의 신하 중에 {{여호와의 말씀을 두려워하는 자들은}} 그 종들과 생축을 집으로 피하여 들였으나 여호와의 말씀을 마음에 두지 아니하는 자는 그 종들과 생축을 들에 그대로 두었더라', '9:20–21']);
+      G.camTo(1300, 440);
+      await G.wait(600);
+      await lines(['V', '모세가 하늘을 향하여 지팡이를 들매 여호와께서 뇌성과 {{우박을}} 보내시고 불을 내려 땅에 달리게 하시니라', '9:23']);
+      G.sfx.bad(); shake(.6, 1200);
+      await G.tween(G.S, 'hail', 1, 1200);
+      G.camTo(1900, 520);
+      await G.wait(1200);
+      G.S.hurt = 1;
+      await lines(['N', '불덩이가 섞인 우박이 쏟아졌습니다. 애굽에 나라가 생긴 뒤로 없던 일이었습니다. 우박은 밭의 채소를 모조리 치고 나무들을 꺾었습니다.', '9:24–25']);
+      G.camTo(2420, 480);
+      await G.wait(1400);
+      await lines(['N', '이스라엘 자손이 사는 {{고센 땅}}에만 우박이 내리지 않았습니다.', '9:26']);
+      G.camTo(1300, 440);
+      await G.wait(600);
+      G.emote('pharaoh', 'tear', 1800);
+      await lines(['PHARAOHX', '{{이번은 내가 범죄하였노라}} 여호와는 의로우시고 나와 나의 백성은 악하도다 여호와께 구하여 이 뇌성과 우박을 그만 그치게 하라 내가 너희를 보내리니 너희가 다시는 머물지 아니하리라', '9:27–28'],
+        ['MOSES', '내가 성에서 나가자 곧 내 손을 여호와를 향하여 펴리니 그리하면 뇌성이 그치고 우박이 다시 있지 않을지라 {{세상이 여호와께 속한 줄을}} 왕이 알리이다 그러나 왕과 왕의 신하들이 여호와 하나님을 아직도 두려워 아니할 줄을 내가 아나이다', '9:29–30']);
+      await G.tween(G.S, 'hail', 0, 1500);
+      await lines(['V', '때에 보리는 이삭이 나왔고 삼은 꽃이 피었으므로 {{삼과 보리가}} 상하였으나 그러나 밀과 나맥은 자라지 아니한고로 상하지 아니하였더라', '9:31–32'],
+        ['V', '모세가 바로를 떠나 성에서 나가서 여호와를 향하여 손을 펴매 뇌성과 우박이 그치고 비가 땅에 내리지 아니하니라 바로가 비와 우박과 뇌성의 그친 것을 볼 때에 {{다시 범죄하여}} 마음을 완강케 하니 그와 그 신하가 일반이라', '9:33–35']);
+      G.camBack();
+    } },
+    { at: 'pharaoh', label: '지켜보기', hint: '다시 바로에게 가 보세요', go: async () => {
+      G.camTo(1300, 440);
+      await lines(['YHWH', '바로에게로 들어가라 내가 그의 마음과 그 신하들의 마음을 완강케 함은 나의 표징을 그들 중에 보이기 위함이며 너로 내가 애굽에서 행한 일들 곧 내가 그 가운데서 행한 {{표징을 네 아들과 네 자손의 귀에 전하게}} 하려 함이라 너희가 나를 여호와인줄 알리라', '10:1–2'],
+        ['MOSES', '여호와께서 말씀하시기를 네가 어느 때까지 내 앞에 겸비치 아니하겠느냐 내 백성을 보내라 그들이 나를 섬길 것이라', '10:3'], ['MOSES', '네가 만일 내 백성 보내기를 거절하면 내일 내가 {{메뚜기로}} 네 경내에 들어가게 하리니 메뚜기가 지면을 덮어서 사람이 땅을 볼 수 없을 것이라 메뚜기가 네게 남은 그것 곧 우박을 면하고 남은 것을 먹으며', '10:4–5']);
+      await goAll([['moses', 1270, 600], ['aaron', 1320, 610]], 90);
+      await lines(['N', '모세는 발길을 돌려 바로 앞을 떠났습니다.', '10:6']);
+      G.faceTo('srv', 'pharaoh');
+      await lines(['E2_SRV', '어느 때까지 이 사람이 우리의 함정이 되리이까 그 사람들을 보내어 그 하나님 여호와를 섬기게 하소서 {{왕은 아직도 애굽이 망한 줄을 알지 못하시나이까}}', '10:7']);
+      await goAll([['moses', MP[0], MP[1]], ['aaron', AP[0], AP[1]]], 90);
+      G.face('moses', 1); G.face('aaron', -1);
+      await lines(['PHARAOHX', '가서 너희 하나님 여호와를 섬기라 갈 자는 누구 누구뇨', '10:8'],
+        ['MOSES', '우리가 여호와 앞에 절기를 지킬 것인즉 우리가 {{남녀 노소와}} 우양을 데리고 가겠나이다', '10:9'],
+        ['PHARAOHX', '너희 {{남정만}} 가서 여호와를 섬기라 이것이 너희의 구하는 바니라', '10:11']);
+      G.emote('pharaoh', 'angry', 1500);
+      await goAll([['moses', 1270, 600], ['aaron', 1320, 610]], 120);
+      await lines(['V', '이에 그들이 바로 앞에서 쫓겨나니라', '10:11'], ['V', '모세가 애굽 땅 위에 그 지팡이를 들매 여호와께서 {{동풍을}} 일으켜 온 낮과 온 밤에 불게 하시니 아침에 미쳐 동풍이 메뚜기를 불어 들인지라', '10:13']);
+      G.sfx.bad();
+      await G.tween(G.S, 'loc', 1, 1800);
+      G.S.ate = 1;
+      await lines(['V', '메뚜기가 온 지면에 덮여 날으매 {{땅이 어둡게 되었고}} 메뚜기가 우박에 상하지 아니한 밭의 채소와 나무 열매를 다 먹었으므로 애굽 전경에 나무나 밭의 채소나 푸른 것은 남지 아니하였더라', '10:15']);
+      await goAll([['moses', MP[0], MP[1]], ['aaron', AP[0], AP[1]]], 130);
+      G.face('moses', 1); G.face('aaron', -1);
+      G.emote('pharaoh', 'tear', 1600);
+      await lines(['PHARAOHX', '내가 너희 하나님 여호와와 너희에게 {{득죄하였으니}} 청컨대 나의 죄를 이번만 용서하고 너희 하나님 여호와께 구하여 이 죽음만을 내게서 떠나게 하라', '10:16–17']);
+      await lines(['V', '그가 바로에게서 나가서 여호와께 구하매 여호와께서 돌이켜 강렬한 {{서풍이}} 불게 하사 메뚜기를 홍해에 몰아 넣으시니 애굽 온 지경에 메뚜기가 하나도 남지 아니하니라', '10:18–19']);
+      await G.tween(G.S, 'loc', 0, 1600);
+      await lines(['V', '그러나 여호와께서 바로의 마음을 강퍅케 하셨으므로 이스라엘 자손을 보내지 아니하였더라', '10:20']);
+      G.camBack();
+    } },
+    { at: 'moses', label: '지켜보기', hint: '모세에게 가 보세요', go: async () => {
+      await lines(['YHWH', '하늘을 향하여 네 손을 들어서 애굽 땅위에 {{흑암이}} 있게 하라 곧 더듬을만한 흑암이리라', '10:21']);
+      G.sfx.soft();
+      await G.tween(G.S, 'dark', 1, 2200);
+      await lines(['V', '모세가 하늘을 향하여 손을 들매 {{캄캄한 흑암이}} 삼일 동안 애굽 온 땅에 있어서 그 동안은 사람 사람이 서로 볼 수 없으며 자기 처소에서 일어나는 자가 없으되 이스라엘 자손의 거하는 곳에는 광명이 있었더라', '10:22–23'],
+        ['ME', '아무것도 안 보여… 그런데 저 멀리 동쪽에 빛이 보여! 더듬어서 가 보자.']);
+      await G.roam({
+        hint: () => '캄캄한 애굽을 지나 동쪽 빛이 있는 곳으로 가 보세요',
+        targets: () => [{ x: 2380, y: 500, r: 70, label: '빛 속으로', act: async () => {
+          await G.run(async () => {
+            G.sfx.chime();
+            await lines(['N', '그러나 이스라엘 자손이 사는 곳은 어디나 {{환했습니다}}.', '10:23'],
+              ['ME', '고센 땅만 환해! 바로 옆인데도, 하나님께서 빛과 어둠을 나누셨어.']);
+          });
+          G.mini.done();
+        } }]
+      });
+      await lines(['N', '캄캄한 어둠은 사흘이나 이어졌습니다.', '10:22']);
+      await G.fadeOut(600);
+      G.S.dark = 0;
+      G.P.x = 1300; G.P.y = 560;
+      await G.fadeIn(600);
+    } },
+    { at: 'pharaoh', label: '지켜보기', hint: '바로가 모세를 불렀습니다. 궁전으로 가 보세요', go: async () => {
+      G.camTo(1300, 440);
+      await lines(['PHARAOHX', '너희는 가서 여호와를 섬기되 너희 {{양과 소는 머물러두고}} 너희 어린 것은 너희와 함께 갈지니라', '10:24'],
+        ['MOSES', '우리의 생축도 우리와 함께 가고 {{한 마리도 남길 수 없으니}} 이는 우리가 그 중에서 취하여 우리 하나님 여호와를 섬길 것임이며 또 우리가 거기 이르기까지는 어떤 것으로 여호와를 섬기는지 알지 못함이니이다', '10:26'],
+        ['N', '여호와께서 바로의 마음을 완고하게 하셨으므로, 바로는 백성을 보내려 하지 않았습니다.', '10:27']);
+      G.emote('pharaoh', 'angry', 1800);
+      await lines(['PHARAOHX', '너는 나를 떠나가고 스스로 삼가 {{다시 내 얼굴을 보지 말라}} 내 얼굴을 보는 날에는 죽으리라', '10:28'],
+        ['MOSES', '왕의 말씀이 옳으니이다 {{내가 다시는 왕의 얼굴을 보지 아니하리이다}}', '10:29'],
+        ['N', '여호와께서 모세에게 이미 말씀하셨습니다. "내가 이제 {{한 가지 재앙을}} 바로와 애굽에 내린 후에야 그가 너희를 여기서 보낼지라" … "백성에게 말하여 남녀로 각기 이웃들에게 은금 패물을 구하게 하라"', '11:1–2'],
+        ['N', '여호와께서는 애굽 사람들이 백성에게 너그럽게 대하도록 하셨습니다. 바로의 신하들도 백성도 모세를 아주 큰 사람으로 여겼습니다.', '11:3'],
+        ['MOSES', '여호와께서 이같이 말씀하시기를 밤중에 내가 애굽 가운데로 들어가리니 애굽 가운데 {{처음 난 것은}} 위에 앉은 바로의 장자로부터 맷돌 뒤에 있는 여종의 장자까지와 모든 생축의 처음 난 것이 죽을지라 애굽 전국에 전무후무한 큰 곡성이 있으리라', '11:4–6'],
+        ['MOSES', '그러나 이스라엘 자손에게는 사람에게나 짐승에게나 {{개도 그 혀를 움직이지 않으리니}} 여호와가 애굽 사람과 이스라엘 사이에 구별하는 줄을 너희가 알리라', '11:7'],
+        ['MOSES', '왕이 이 모든 신하가 내게 내려와서 내게 절하며 이르기를 너와 너를 좇는 온 백성은 나가라 한 후에야 내가 나가리라', '11:8']);
+      G.emote('moses', 'angry', 1600);
+      await lines(['V', '{{심히 노하여}} 바로에게서 나오니라', '11:8']);
+      G.path('moses', [[1500, 540], [2000, 520], [2350, 500]], 110); G.path('aaron', [[1540, 560], [2040, 540], [2400, 520]], 110);
+      await lines(['V', '모세와 아론이 이 모든 기사를 바로 앞에서 행하였으나 여호와께서 바로의 마음을 강퍅케 하셨으므로 그가 이스라엘 자손을 그 나라에서 보내지 아니하였더라', '11:9–10']);
+      G.camBack();
+    } },
+    { at: 'gm', label: '기록하기', hint: '고센 땅의 히브리 사람들에게 가 보세요', go: async () => {
+      await lines(['ME', '지금까지 본 재앙을 두루마리에 차례대로 기록해 두자. 하나님은 재앙마다 "나를 여호와인줄 알리라" 하셨어 (7:17; 8:22; 10:2).']);
+      for (let k = 0; k < 9; k++) { G.show('em' + k, 300); await G.wait(80); }
+      const R = [
+        ['나일 강 물이 피가 되었습니다.', '7:20'], ['개구리가 애굽 땅을 덮었습니다.', '8:6'], ['땅의 티끌이 이가 되었습니다. 술객들도 "하나님의 권능"이라 했습니다.', '8:17–19'],
+        ['파리 떼가 왔으나 고센 땅에는 없었습니다.', '8:22–24'], ['애굽의 가축은 죽었으나 이스라엘의 가축은 하나도 죽지 않았습니다.', '9:6'], ['화덕의 재가 악성 종기가 되었습니다.', '9:10'],
+        ['우박과 불이 내렸으나 고센 땅에는 우박이 없었습니다.', '9:24–26'], ['동풍이 메뚜기를 몰아 와 푸른 것을 다 먹었습니다.', '10:13–15'], ['삼 일 동안 흑암이 있었으나 이스라엘 자손이 사는 곳에는 빛이 있었습니다.', '10:22–23']];
+      let k = 0;
+      await G.roam({
+        hint: () => `재앙을 일어난 차례대로 눌러 기록하세요 (${k}/9)`,
+        auto: T => T[0],
+        targets: () => { const rest = []; for (let i = 0; i < 9; i++) if (!G.byId['em' + i].o.no) rest.push(i); rest.sort((a, b) => (a === k ? -1 : b === k ? 1 : 0)); return rest.map(i => { const e = G.byId['em' + i]; return { x: e.x, y: e.y, e, r: 34, label: PL[i], act: async () => {
+          if (e.o.no) return;
+          if (i !== k) { G.sfx.bad(); G.bubble('em' + i, '아직 아니에요', 1200); return; }
+          e.o.no = k + 1; G.sfx.good(); G.spark(e.x, e.y - 26, 10);
+          await G.run(async () => { await lines(['NOTE', `${k + 1}. ${PL[i]} — ${R[i][0]}`, R[i][1]]); });
+          k++; G.hud();
+          if (k >= 9) G.mini.done();
+        } }; }); }
+      });
+      await lines(['ME', '아홉 가지 재앙… 그래도 바로는 백성을 보내지 않았어.'],
+        ['N', '여호와께서 말씀하셨습니다. "내가 이제 한 가지 재앙을 바로와 애굽에 내린 후에야 그가 너희를 여기서 보낼지라"', '11:1'],
+        ['ME', '마지막 재앙의 밤이 다가오고 있어. 이스라엘 백성은 무엇을 해야 할까?']);
+    } }
+  ],
+  looks: [
+    { id: 'p-brick', name: '짚 없는 벽돌', at: 'br1', lines: [['N', '애굽 사람들은 흙을 이기고 벽돌을 굽는 일과 온갖 농사일로 이스라엘 자손을 괴롭혔습니다.', '1:14'], ['N', '바로는 짚을 주지 않으면서도 벽돌 수는 전과 같이 바치라고 명령했습니다.', '5:7–8']] },
+    { id: 'p-magi', name: '애굽 술객들', at: 'm1', lines: [['N', '술객들은 뱀과 피와 개구리는 흉내 냈지만(7:11, 22; 8:7), 이는 만들지 못했습니다.', '8:18'], ['N', '악성 종기 때에는 모세 앞에 서지도 못했습니다.', '9:11']] },
+    { id: 'p-nile', name: '나일 강', at: [1760, 380], lines: [['N', '나일 강은 애굽의 생명줄이었습니다. 여호와께서는 마지막 재앙을 말씀하시며 "{{애굽의 모든 신에게}} 벌을 내리리라 나는 여호와로라" 하셨습니다.', '12:12'], ['NOTE', '애굽 사람들은 강과 해와 가축을 신처럼 섬겼습니다. 재앙들은 그 어떤 것도 여호와와 같지 않음을 보여 줍니다(8:10; 9:14).']] },
+    { id: 'p-goshen', name: '고센 땅', at: 'gw', lines: [['V', '그 날에 내가 내 백성의 거하는 고센 땅을 구별하여 그곳에는 파리 떼가 없게 하리니', '8:22'], ['N', '가축의 돌림병과 우박과 흑암 때에도 이스라엘 자손이 사는 곳은 구별되었습니다.', '9:4, 26; 10:23']] },
+    { id: 'p-heart', name: '완악한 마음', at: 'throne', lines: [['N', '하나님은 처음부터 "내가 그의 마음을 강퍅케 한즉 그가 백성을 놓지 아니하리니"라고 미리 말씀하셨습니다.', '4:21; 7:3'], ['N', '바로도 스스로 마음을 완강하게 했습니다.', '8:15, 32; 9:34'], ['NOTE', '바울은 9:16을 인용하여, 이 모든 일이 하나님의 이름이 온 땅에 전파되게 하려는 것이라고 말합니다.', '롬 9:17']] },
+    { id: 'p-flax', name: '삼과 보리', at: [1900, 470], when: S => S.hurt > 0, lines: [['N', '우박이 내릴 때 보리는 이삭이 나왔고 삼은 꽃이 피었으므로 상했지만, 밀과 쌀보리는 아직 자라지 않아서 상하지 않았습니다.', '9:31–32'], ['N', '메뚜기는 "우박을 면하고 남은 것"을 먹었습니다.', '10:5, 15']] }
+  ],
+  quiz: [
+    { q: '첫째 재앙은 무엇이었나요?', o: ['개구리', '나일 강 물이 피가 됨', '우박'], a: 1, why: '아론이 지팡이로 나일 강을 치니 그 물이 다 피로 변했습니다(7:20).' },
+    { q: '술객들이 "이는 하나님의 권능이니이다"라고 말한 재앙은?', o: ['이', '파리', '메뚜기'], a: 0, why: '술객들은 이를 만들어 내지 못하고 하나님의 권능이라고 했습니다(8:18–19).' },
+    { q: '흑암이 애굽을 덮었을 때 이스라엘 자손이 사는 곳은 어땠나요?', o: ['똑같이 캄캄했다', '빛이 있었다', '비가 내렸다'], a: 1, why: '"온 땅에 있어서 그 동안은 사람 사람이 서로 볼 수 없으며 자기 처소에서 일어나는 자가 없으되 이스라엘 자손의 거하는 곳에는 광명이 있었더라"(10:23).' }
+  ],
+  verse: { text: '너희를 구속하여 너희로 내 백성을 삼고 나는 너희 하나님이 되리니 나는 애굽 사람의 무거운 짐 밑에서 너희를 빼어낸 너희 하나님 여호와인줄 너희가 알지라', ref: '출애굽기 6:7' }
+};
+
+// ════════════════════════ 출애굽기 4장: 유월절 ════════════════════════
+const E4 = {
+  id: 'passover', book: 'exo', num: '4장', title: '유월절 어린양', range: '출애굽기 12장–13장',
+  summary: '마지막 재앙의 밤. 하나님은 흠 없는 어린양의 피를 문설주에 바르라고 하신다. "내가 피를 볼 때에 너희를 넘어가리니" 그리고 마침내, 이스라엘이 애굽을 떠난다.',
+  state: { night: .35, mid: 0 },
+  start: { map: 'g', x: 420, y: 620 },
+  maps: {
+    g: (() => {
+      const W = 2500, H = 780, HZ = 220;
+      const sc = G.scene({
+        w: W, h: H, hz: HZ, seed: 411, sky: ['#9ab8d8', '#f0dcb8'], ground: '#b8b07a', tuft: 'rgba(70,80,30,.4)', flowers: 10, tufts: 220,
+        clouds: [[500, 70, .9], [1500, 60, 1]], sunX: 1900, moonX: 900,
+        hills: [[4, 30, '#c4bc98', 412, 90], [12, 22, '#b4b083', 413, 70]],
+        back(c) { for (const [x, w, h] of [[1300, 120, 66], [1460, 90, 50]]) { c.save(); c.translate(x, HZ + 2); A.pyramid(c, { w, h }); c.restore(); } },
+        paint(c) {
+          // 골목길
+          c.fillStyle = 'rgba(210,190,140,.6)'; c.fillRect(160, 410, 1000, 70);
+          // 동쪽으로 난 길
+          c.strokeStyle = 'rgba(225,205,150,.75)'; c.lineWidth = 46; c.lineCap = 'round';
+          c.beginPath(); c.moveTo(1180, 470); c.quadraticCurveTo(1700, 560, 2460, 520); c.stroke();
+          // 궁전 끝자락
+          G.egCourt(c, 1355, 372, 462, 122, 138, 20);
+        }
+      });
+      return {
+        w: W, h: H, hz: HZ, top: HZ + 50,
+        walk: (x, y) => y > 300 && !(x > 1208 && x < 1502 && y < 386),
+        draw: sc.draw,
+        over(c, S, v, t) {
+          sc.over(c, S, v, t);
+          for (const id of ['h0', 'h1', 'h2', 'h3']) { const h = G.byId[id]; if (h && h.o.lamp && S.night > .2) A.glow(c, h.x + 24, h.y - 40, 26, '255,200,110', .45 * S.night); }
+          const pl = G.byId.pillar; if (pl && pl.vis && pl.o.fire > 0) A.glow(c, pl.x, pl.y - 150, 340, '255,170,70', .22 * pl.o.fire);
+          if (S.mid > 0) { c.fillStyle = `rgba(4,6,20,${.35 * S.mid})`; c.fillRect(v.x - 2, v.y - 2, v.w + 4, v.h + 4); }
+        },
+        setup(S) {
+          [[300, 400, '#c8a274'], [560, 396, '#bfa070'], [820, 404, '#c4a678'], [1080, 398, '#b89868']].forEach(([x, y, color], i) =>
+            OB('h' + i, 'e2House', x, y, { color, left: 0, right: 0, top: 0, lamp: 1 }, { solid: 44, bh: 74 }));
+          P('moses', 430, 520, 'MOSES'); P('aaron', 480, 530, 'AARON', { dir: -1 });
+          P('el0', 360, 560, 'ELDER'); P('el1', 520, 580, 'ELDER', { dir: -1, o: Object.assign({}, G.look('ELDER'), { robe: '#5a6a5a' }) }); P('el2', 440, 590, 'ELDER', { dir: -1, o: Object.assign({}, G.look('ELDER'), { robe: '#7a5a4a' }) });
+          P('fa', 640, 470, 'E2_FA', { dir: -1 }); P('mo', 690, 486, 'HEBW', { dir: -1 }); P('son', 610, 494, 'E2_SON');
+          AN('lamb', 'lamb', 730, 520, { dir: -1 });
+          P('nb', 880, 470, 'HEB2', { dir: -1 });
+          TR('ta', 180, 520, 'palm', 1); TR('tb', 1150, 560, 'palm', 1.1);
+          // 궁전 끝자락
+          OB('palace', 'egPalace', 1355, 374, { hw: 136, k: .9 }, { bh: 60 });
+          OB('pc1', 'column', 1250, 380, {}, { solid: 10, bh: 92 }); OB('pc2', 'column', 1460, 380, {}, { solid: 10, bh: 92 });
+          P('ph', 1350, 410, 'PHARAOHX'); P('srv', 1400, 440, 'E2_SRV', { dir: -1 });
+          P('eg1', 1430, 520, 'EGY', { dir: -1 }); P('eg2', 1480, 500, 'EGY', { dir: -1, o: Object.assign({}, G.look('EGY'), { female: true, band: '#7a3a6a' }) });
+          // 떠나는 백성 (처음에는 숨김)
+          const CR = ['ISR', 'HEB1', 'HEBW', 'HEB2', 'ISR', 'HEBW', 'HEB1', 'ISR'];
+          CR.forEach((k, i) => P('is' + i, 1700 + (i % 4) * 60, 500 + Math.floor(i / 4) * 60 + (i % 2) * 12, k, { vis: false }));
+          for (let i = 0; i < 4; i++) AN('fs' + i, i % 2 ? 'goat' : 'sheep', 1760 + i * 50, 640 + (i % 2) * 20, { vis: false });
+          AN('fx0', 'ox', 1980, 620, { vis: false });
+          OB('coffin', 'e2Coffin', 1880, 560, {}, { vis: false, bh: 36 });
+          P('cb1', 1850, 570, 'HEB1', { vis: false }); P('cb2', 1912, 570, 'HEB2', { vis: false });
+          OB('pillar', 'e2Pillar', 2340, 470, { fire: 0 }, { vis: false, bh: 120 });
+        }
+      };
+    })()
+  },
+  intro: async () => {
+    await lines(['V', '여호와께서 애굽 땅에서 모세와 아론에게 일러 가라사대', '12:1'],
+      ['YHWH', '이 달로 너희에게 달의 시작 곧 {{해의 첫 달이}} 되게 하고', '12:2'],
+      ['ME', '새해의 시작이라니… 이 밤부터 이스라엘의 달력이 새로 시작되는 거야.']);
+  },
+  steps: [
+    { at: 'moses', label: '지켜보기', hint: '장로들과 함께 있는 모세에게 가 보세요', go: async () => {
+      const gl = G.byId.lamb;
+      await lines(['YHWH', '너희는 이스라엘 회중에게 고하여 이르라 이 달 열흘에 너희 매인이 {{어린 양을}} 취할지니 각 가족대로 그 식구를 위하여 어린 양을 취하되 그 어린 양에 대하여 식구가 너무 적으면 그 집의 이웃과 함께 수를 따라서 하나를 취하며', '12:3–4']);
+      await G.ask('ME', '기록자의 질문 — 하나님은 어떤 어린양을 고르라고 하셨나요?', ['가장 큰 양이면 무엇이든', '흠 없고 일 년 된 수컷', '병든 양이나 약한 양'], 1,
+        ['YHWH', '너희 어린 양은 {{흠 없고 일년 된 수컷으로}} 하되 양이나 염소 중에서 취하고 이달 십사 일까지 간직하였다가 해질 때에 이스라엘 회중이 그 양을 잡고', '12:5–6']);
+      G.emote('lamb', 'heart', 1400);
+      await lines(['YHWH', '그 피로 양을 먹을 집 문 {{좌우 설주와 인방에}} 바르고 그 밤에 그 고기를 불에 구워 {{무교병과 쓴 나물과}} 아울러 먹되', '12:7–8'],
+        ['YHWH', '너희는 그것을 이렇게 먹을지니 {{허리에 띠를 띠고 발에 신을 신고 손에 지팡이를 잡고 급히 먹으라 이것이 여호와의 유월절이니라}}', '12:11'],
+        ['YHWH', '내가 그 밤에 애굽 땅에 두루 다니며 사람과 짐승을 무론하고 애굽 나라 가운데 처음 난 것을 다 치고 애굽의 모든 신에게 벌을 내리리라 나는 여호와로라', '12:12'],
+        ['YHWH', '내가 애굽 땅을 칠 때에 그 피가 너희의 거하는 집에 있어서 너희를 위하여 표적이 될지라 {{내가 피를 볼 때에 너희를 넘어가리니}} 재앙이 너희에게 내려 멸하지 아니하리라', '12:13']);
+      ['el0', 'el1', 'el2'].forEach(id => G.faceTo(id, 'moses'));
+      await lines(['MOSES', '너희는 나가서 너희 가족대로 어린 양을 택하여 유월절 양으로 잡고 너희는 {{우슬초 묶음을}} 취하여 그릇에 담은 피에 적시어서 그 피를 문 인방과 좌우 설주에 뿌리고 아침까지 한 사람도 자기 집 문밖에 나가지 말라', '12:21–22'],
+        ['MOSES', '여호와께서 애굽 사람을 치러 두루 다니실 때에 문 인방과 좌우 설주의 피를 보시면 그 문을 넘으시고 멸하는 자로 너희 집에 들어가서 너희를 치지 못하게 하실 것임이니라', '12:23'],
+        ['MOSES', '이 후에 {{너희 자녀가 묻기를 이 예식이 무슨 뜻이냐 하거든}} 너희는 이르기를 이는 여호와의 유월절 제사라 여호와께서 애굽 사람을 치실 때에 애굽에 있는 이스라엘 자손의 집을 넘으사 우리의 집을 구원하셨느니라 하라', '12:26–27']);
+      for (const id of ['el0', 'el1', 'el2']) G.tween(G.byId[id].o, 'bow', .8, 600);
+      await G.wait(700);
+      await lines(['V', '하라 하매 백성이 {{머리 숙여 경배하니라}} 이스라엘 자손이 물러가서 그대로 행하되 여호와께서 모세와 아론에게 명하신 대로 행하니라', '12:27–28']);
+      for (const id of ['el0', 'el1', 'el2']) G.tween(G.byId[id].o, 'bow', 0, 500);
+      await G.skim({ title: '대대로 지킬 절기', ref: '출애굽기 12:14–20', lead: '하나님은 이 밤을 잊지 않도록 해마다 지킬 절기도 함께 주셨습니다.',
+        rows: [['기념일', '"너희는 이 날을 기념하여 여호와의 절기를 삼아 영원한 규례로 대대에 지킬지니라"', '12:14'],
+          ['칠 일 동안 무교병', '첫날에 누룩을 너희 집에서 제하고, 칠 일 동안 {{누룩 없는 떡}}을 먹으라.', '12:15'],
+          ['성회', '"이 두 날에는 아무 일도 하지 말고 각인의 식물만 너희가 갖출 것이니라"', '12:16'],
+          ['무교절', '"이 날에 내가 너희 군대를 애굽 땅에서 인도하여 내었음이니라"', '12:17'],
+          ['기간', '첫째 달 열나흗날 저녁부터 스무하룻날 저녁까지.', '12:18']],
+        end: '유월절과 무교절은 이 밤의 구원을 자녀들에게 대대로 전하게 하는 절기입니다(12:24–27).' });
+      gl.dir = -1;
+    } },
+    { at: 'fa', label: '지켜보기', hint: '어린양이 있는 가족의 집으로 가 보세요', go: async () => {
+      await lines(['N', '그달 열넷째 날 해 질 무렵, 이스라엘의 집집마다 어린양을 잡았습니다.', '12:6']);
+      await G.tween(G.S, 'night', .7, 1200);
+      await G.hide('lamb', 900);
+      G.bubble('fa', '우슬초', 1600);
+      await lines(['ME', '아버지가 우슬초 묶음을 피에 적셨어. 문설주와 인방에 바르는 걸 지켜보자.']);
+      const h = G.byId.h1, SP = [['left', h.x - 26, h.y + 12, '왼쪽 문설주'], ['right', h.x + 26, h.y + 12, '오른쪽 문설주'], ['top', h.x, h.y + 22, '인방 (문 위)']];
+      let k = 0;
+      await G.roam({
+        hint: () => `아버지가 피를 바르는 곳을 지켜보세요 (${k}/3)`,
+        targets: () => SP.filter(([key]) => !h.o[key]).map(([key, x, y, label]) => ({ x, y, r: 30, label, act: async () => {
+          if (h.o[key]) return;
+          await G.run(async () => {
+            await G.move('fa', x, h.y + 10, 90); G.face('fa', 1);
+            G.sfx.soft(); await G.tween(h.o, key, 1, 600);
+            await lines(['ME', key === 'top' ? '문 위의 인방에도 피를 발랐어.' : `${label}에 피를 발랐어.`]);
+          });
+          k++; G.hud();
+          if (k >= 3) G.mini.done();
+        } }))
+      });
+      for (const id of ['h0', 'h2', 'h3']) { const o = G.byId[id].o; G.tween(o, 'left', 1, 700); G.tween(o, 'right', 1, 700); G.tween(o, 'top', 1, 700); }
+      await G.wait(800);
+      await lines(['V', '이스라엘 자손이 물러가서 그대로 행하되 여호와께서 모세와 아론에게 명하신 대로 행하니라', '12:28'],
+        ['V', '그 밤에 그 고기를 불에 구워 {{무교병과 쓴 나물과}} 아울러 먹되', '12:8']);
+      for (const id of ['fa', 'mo', 'son']) G.byId[id].o.staff = true;
+      await lines(['ME', '모두 허리에 띠를 띠고, 신을 신고, 지팡이를 손에 들었어. 언제든 떠날 수 있게 서서 급히 먹고 있어 (12:11).']);
+      await G.move('son', h.x, h.y + 6, 60);
+      await lines(['E2_SON', '이 예식이 무슨 뜻이냐', '12:26'],
+        ['E2_FA', '이는 {{여호와의 유월절}} 제사라 여호와께서 애굽 사람을 치실 때에 애굽에 있는 이스라엘 자손의 집을 넘으사 우리의 집을 구원하셨느니라', '12:27']);
+      await goAll([['fa', h.x, h.y + 2], ['mo', h.x, h.y + 2]], 60);
+      for (const id of ['son', 'fa', 'mo']) G.byId[id].vis = false;
+      G.byId.nb.vis = false;
+      await lines(['V', '{{아침까지 한 사람도 자기 집 문밖에 나가지 말라}}', '12:22'],
+        ['ME', '모두 피가 발린 문 안으로 들어갔어. 이제 밤이 깊어 가.']);
+    } },
+    { at: [560, 470], r: 80, label: '한밤중', hint: '피가 발린 문 앞에서 밤을 지켜보세요', go: async () => {
+      await G.tween(G.S, 'night', 1, 1200);
+      for (const id of ['h0', 'h1', 'h2', 'h3']) G.byId[id].o.lamp = 0;
+      G.sfx.soft();
+      await G.tween(G.S, 'mid', 1, 1600);
+      await lines(['V', '{{밤중에}} 여호와께서 애굽 땅에서 모든 처음 난 것 곧 위에 앉은 바로의 장자로부터 옥에 갇힌 사람의 장자까지와 생축의 처음 난것을 다 치시매', '12:29'],
+        ['V', '그 밤에 바로와 그 모든 신하와 모든 애굽 사람이 일어나고 애굽에 {{큰}} 호곡이 있었으니 이는 그 나라에 사망치 아니한 집이 하나도 없었음이었더라', '12:30']);
+      await G.wait(600);
+      await lines(['N', '그러나 피가 발린 문 안의 이스라엘 자손에게는 재앙이 내리지 않았습니다. "{{내가 피를 볼 때에 너희를 넘어가리니}}"', '12:13, 23'],
+        ['NOTE', '"유월"은 "넘어간다"는 뜻입니다. 신약은 예수 그리스도를 "{{우리의 유월절 양}}"이라고 부릅니다.', '고전 5:7'],
+        ['NOTE', '세례 요한은 예수님을 보고 "보라 {{세상 죄를 지고 가는 하나님의 어린 양이로다}}" 하였습니다.', '요 1:29']);
+      await G.tween(G.S, 'mid', 0, 1200);
+    } },
+    { at: 'ph', label: '지켜보기', hint: '동쪽 궁전으로 가 보세요', go: async () => {
+      G.emote('ph', 'tear', 2000); G.emote('srv', 'tear', 2000);
+      await goAll([['moses', 1330, 470], ['aaron', 1290, 480]], 160);
+      G.face('moses', 1); G.face('aaron', 1);
+      await lines(['V', '밤에 바로가 모세와 아론을 불러서 이르되', '12:31'],
+        ['PHARAOHX', '너희와 이스라엘 자손은 일어나 내 백성 가운데서 떠나서 너희의 말대로 가서 여호와를 섬기며 너희의 말대로 너희의 양도 소도 몰아가고 {{나를 위하여 축복하라}}', '12:31–32'],
+        ['N', '애굽 사람들은 "우리가 다 죽은 자가 되도다" 하며 백성을 재촉하여 그 땅에서 속히 내보내려 했습니다.', '12:33']);
+      ['fa', 'mo', 'son'].forEach((id, i) => { const e = G.byId[id]; e.vis = true; at(id, 1240 + i * 30, 560 + i * 8); });
+      await lines(['V', '백성이 {{발교되지 못한}} 반죽 담은 그릇을 옷에 싸서 어깨에 메니라', '12:34']);
+      await goAll([['fa', 1400, 540], ['mo', 1440, 560]], 90);
+      G.faceTo('eg1', 'fa'); G.faceTo('eg2', 'mo');
+      G.spark(1420, 520, 14, '250,210,90');
+      await lines(['V', '이스라엘 자손이 모세의 말대로 하여 애굽 사람에게 {{은금 패물과 의복을}} 구하매 여호와께서 애굽 사람으로 백성에게 은혜를 입히게 하사 그들의 구하는 대로 주게 하시므로 그들이 애굽 사람의 물품을 취하였더라', '12:35–36'],
+        ['NOTE', '오래전 하나님은 아브라함에게 "그 후에 네 자손이 큰 재물을 이끌고 나오리라" 하셨습니다. 그 약속이 이루어졌습니다.', '창 15:14']);
+    } },
+    { at: [1600, 520], r: 70, label: '따라가기', hint: '동쪽 길로 떠나는 백성을 따라가세요', go: async () => {
+      await G.fadeOut(600);
+      for (let i = 0; i < 8; i++) G.byId['is' + i].vis = true;
+      for (let i = 0; i < 4; i++) G.byId['fs' + i].vis = true;
+      G.byId.fx0.vis = true;
+      at('moses', 1780, 470); at('aaron', 1830, 480); at('fa', 1660, 560); at('mo', 1700, 580); at('son', 1680, 600);
+      G.S.night = 1;
+      await G.fadeIn(600);
+      G.camTo(1820, 520);
+      await lines(['V', '이스라엘 자손이 {{라암셋에서 발행하여 숙곳에}} 이르니 유아 외에 보행하는 장정이 {{육십만 가량이요}}', '12:37'],
+        ['V', '중다한 {{잡족과}} 양과 소와 심히 많은 생축이 그들과 함께하였으며', '12:38'],
+        ['N', '쫓기듯 떠나느라 먹을 것을 따로 마련하지 못한 백성은, 아직 부풀지 않은 반죽을 그대로 구워 먹었습니다.', '12:39'],
+        ['V', '이스라엘 자손이 애굽에 거주한지 {{사백삼십 년이라}} 사백삼십 년이 마치는 그 날에 여호와의 군대가 다 애굽 땅에서 나왔은즉', '12:40–41'],
+        ['V', '이 밤은 그들을 애굽 땅에서 인도하여 내심을 인하여 {{여호와 앞에 지킬}} 것이니 이는 여호와의 {{밤이라}} 이스라엘 자손이 다 대대로 지킬 것이니라', '12:42']);
+      await G.skim({ title: '유월절과 처음 난 것에 대한 규례', ref: '출애굽기 12:43–13:16', lead: '길을 떠나는 백성에게 하나님은 이 밤을 기억할 규례들을 주셨습니다.',
+        rows: [['유월절 규례', '이방 사람도 할례를 받으면 먹을 수 있습니다. "{{뼈도 꺾지 말지며}}".', '12:43–49'],
+          ['처음 난 것', '"이스라엘 자손 중에 사람이나 짐승이나 무론하고 초태생은 다 거룩히 구별하여 내게 돌리라 이는 내 것이니라" 맏아들은 값을 치르고 도로 찾게 하셨습니다.', '13:1–2, 13'],
+          ['무교절', '가나안 땅에 들어가거든 칠 일 동안 무교병을 먹으라.', '13:5–7'],
+          ['자녀에게 설명하라', '"여호와께서 나를 위하여 행하신 일을 인함이라"', '13:8'],
+          ['손의 기호', '이것으로 네 손의 기호와 미간의 표를 삼으라.', '13:9, 16']],
+        end: '자녀가 "이것이 어찜이냐" 하고 물을 때마다, 여호와께서 강한 손으로 구원하신 이야기를 들려주게 하셨습니다(13:14).' });
+      const cf = G.byId.coffin; cf.vis = true; G.byId.cb1.vis = true; G.byId.cb2.vis = true;
+      G.camBack();
+    } },
+    { at: 'coffin', label: '지켜보기', hint: '사람들이 메고 가는 궤를 살펴보세요', go: async () => {
+      await lines(['V', '바로가 백성을 보낸 후에 블레셋 사람의 땅의 길은 가까울지라도 하나님이 그들을 그 길로 인도하지 아니하셨으니', '13:17'],
+        ['N', '"이 백성이 전쟁을 보면 뉘우쳐 애굽으로 돌아갈까" 하셨기 때문입니다. 하나님은 백성을 홍해 쪽 광야 길로 돌아가게 하셨고, 이스라엘 자손은 줄을 지어 애굽을 떠났습니다.', '13:17–18']);
+      G.byId.moses.dir = -1;
+      await lines(['N', '모세는 {{요셉의 유골}}도 모시고 나왔습니다. 오래전 요셉이 이스라엘 자손에게 맹세를 시키며 "하나님이 필연 너희를 권고하시리니 너희는 나의 해골을 여기서 가지고 나가라" 하고 부탁했기 때문입니다.', '13:19'],
+        ['NOTE', '요셉은 죽기 전에 이 맹세를 하게 했습니다. 히브리서는 이것을 요셉의 믿음이라고 말합니다.', '창 50:24–25; 히 11:22'],
+        ['ME', '요셉이 죽은 지 아주 오랜 세월이 지났는데… 하나님은 그 약속을 잊지 않으셨어.']);
+      const ids = ['moses', 'aaron', 'fa', 'mo', 'son', 'cb1', 'cb2', ...Array.from({ length: 8 }, (_, i) => 'is' + i), 'fs0', 'fs1', 'fs2', 'fs3', 'fx0'];
+      G.move('coffin', 2050, 560, 70);
+      ids.forEach(id => { const e = G.byId[id]; G.move(id, Math.min(e.x + 170, 2260), e.y, 70); });
+      await G.wait(900);
+    } },
+    { at: [2160, 520], r: 80, label: '지켜보기', hint: '백성을 따라 광야 끝으로 가세요', go: async () => {
+      await G.until(idle('coffin'));
+      await lines(['V', '그들이 숙곳에서 발행하여 광야 끝 {{에담에}} 장막을 치니', '13:20']);
+      G.camTo(2250, 430);
+      await G.tween(G.S, 'night', 0, 1500);
+      const pl = G.byId.pillar; pl.o.fire = 0; G.sfx.holy();
+      await G.show('pillar', 900);
+      await lines(['V', '여호와께서 그들 앞에 행하사 {{낮에는 구름 기둥으로}} 그들의 길을 인도하시고', '13:21']);
+      await G.tween(G.S, 'night', 1, 1500);
+      await G.tween(pl.o, 'fire', 1, 1200);
+      await lines(['N', '밤에는 불 기둥이 앞길을 밝혀, 낮에도 밤에도 걸을 수 있었습니다.', '13:21'],
+        ['V', '낮에는 구름 기둥, 밤에는 불 기둥이 {{백성 앞에서 떠나지 아니하니라}}', '13:22'],
+        ['ME', '하나님은 사람 모양으로 나타나지 않으셨어. 그래도 한순간도 백성을 떠나지 않으셨어.']);
+      G.camBack();
+    } }
+  ],
+  looks: [
+    { id: 'pa-lamb', name: '흠 없는 어린양', at: 'lamb', lines: [['N', '유월절 어린양은 흠 없고 일 년 된 수컷이어야 했습니다.', '12:5'], ['NOTE', '베드로는 우리가 "흠 없고 점 없는 어린 양 같은 그리스도의 보배로운 피"로 구속되었다고 말합니다.', '벧전 1:19']] },
+    { id: 'pa-bread', name: '누룩 없는 반죽', at: 'mo', lines: [['N', '백성은 아직 부풀지 않은 반죽을 그릇째 옷에 싸서 어깨에 메고 나왔습니다.', '12:34'], ['N', '급히 쫓겨나느라 기다릴 틈이 없어, 그 반죽으로 누룩 없는 떡을 구웠습니다.', '12:39']] },
+    { id: 'pa-hyssop', name: '우슬초', at: 'h0', lines: [['V', '우슬초 묶음을 취하여 그릇에 담은 피에 적시어서 그 피를 문 인방과 좌우 설주에 뿌리고', '12:22'], ['NOTE', '우슬초는 작은 덤불 식물로, 성경에서 정결하게 하는 예식에 자주 쓰였습니다.', '레 14:4; 시 51:7']] },
+    { id: 'pa-mixed', name: '수많은 잡족', at: 'is5', lines: [['N', '나온 사람은 이스라엘 자손만이 아니었습니다. 여러 다른 민족 사람들도 함께 길을 나섰습니다.', '12:38'], ['N', '하나님은 거류하는 이방인도 할례를 받으면 유월절을 지킬 수 있게 하셨습니다.', '12:48–49']] },
+    { id: 'pa-430', name: '사백삼십 년', at: 'is2', lines: [['V', '이스라엘 자손이 애굽에 거주한지 사백삼십 년이라 사백삼십 년이 마치는 그 날에 여호와의 군대가 다 애굽 땅에서 나왔은즉', '12:40–41'], ['N', '하나님은 아브라함에게 "네 자손이 이방에서 객이 되어 그들을 섬기겠고 그들은 사백 년 동안 네 자손을 괴롭게 하리니 그 섬기는 나라를 내가 징치할지며 그 후에 네 자손이 큰 재물을 이끌고 나오리라" 하셨습니다.', '창 15:13–14']] }
+  ],
+  quiz: [
+    { q: '이스라엘 자손은 어린양의 피를 어디에 발랐나요?', o: ['문 앞 땅에', '좌우 문설주와 인방에', '지붕 위에'], a: 1, why: '"그 피로 양을 먹을 집 문 좌우 설주와 인방에 바르고"(12:7).' },
+    { q: '애굽을 떠날 때 모세가 가지고 나온 것은?', o: ['요셉의 유골', '바로의 왕관', '애굽 신의 형상'], a: 0, why: '요셉이 맹세하게 했으므로 모세가 요셉의 유골을 가지고 나왔습니다(13:19).' },
+    { q: '하나님은 낮과 밤에 무엇으로 백성을 인도하셨나요?', o: ['별과 달', '구름 기둥과 불 기둥', '천사의 나팔'], a: 1, why: '낮에는 구름 기둥, 밤에는 불 기둥으로 인도하셨습니다(13:21–22).' }
+  ],
+  verse: { text: '내가 애굽 땅을 칠 때에 그 피가 너희의 거하는 집에 있어서 너희를 위하여 표적이 될지라 내가 피를 볼 때에 너희를 넘어가리니 재앙이 너희에게 내려 멸하지 아니하리라', ref: '출애굽기 12:13' }
+};
+
+G.CH.push(E3, E4);
+})();

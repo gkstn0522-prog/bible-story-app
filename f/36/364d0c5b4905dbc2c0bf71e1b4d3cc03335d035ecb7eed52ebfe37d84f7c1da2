@@ -1,0 +1,35 @@
+// ───────── 배경음악 ─────────
+// 가락과 소리는 tools/music/make_bgm.py 로 직접 만들었다(남의 곡 없음). 파일은 voice/s/m_이름.mp3: 앞뒤로 .25초씩 이어지는 소리가 더 붙어 있어 가운데만 되풀이하면 이음매가 없다.
+// 장마다 분위기를 고르고(여기 없으면 평온), 목소리가 나오는 동안에는 저절로 작아진다. 설정에서 끄거나 작게 한다.
+(() => {
+const G = window.G, KEY = 'genesis-witness-bgm-v1', PAD = .25, LEN = {calm: 58.18181, tense: 50.5263, holy: 71.11111, road: 51.42857, sorrow: 57.59998}, LV = [0, .5, 1], HIGH = .42, LOW = .16;
+const MOOD = {
+  tense: 'plagues redsea korah serpent rahab jericho ai gibeon othniel deborah gideon jephthah samson goliath jonathan flight naboth dothan joash samaria hezek flee furnace wallhand liond bothhands forsuch sceptre storm irong arrest tempe',
+  holy: 'creation passover sinai tabernacle offerings priests holy choose nebo hannah zion covenant nathan araunah temple carmel horeb josiah seventy scribe watergate manger baptism christ supper risen sending pente damas patmos letters throneh multitude victory newcity',
+  road: 'babel abraham jacob bush manna camp quail spies balaam jordan crossing inherit ruth king homeward cherith cupbearer magi fishers lost corne sent phili corin ephes agrip rome',
+  sorrow: 'cain exile torn absalom gilboa garden cross steph'
+};
+const moodOf = id => Object.keys(MOOD).find(m => MOOD[m].split(' ').includes(id)) || 'calm';
+let lv = 2; try { const v = JSON.parse(localStorage.getItem(KEY)); if (v === 0 || v === 1 || v === 2) lv = v; } catch (e) { }
+let cur = null, want = null, tok = 0, ac = null, awake = false, level = -1; // cur: { name, src, g }
+const target = () => LV[lv] * (G.voice && G.voice.busy() ? LOW : HIGH);
+const fade = (g, v, s) => { const t = ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(v, t + s); };
+function drop(s) { const c = cur; cur = null; if (!c) return; fade(c.g, 0, s); try { c.src.stop(ac.currentTime + s + .05); } catch (e) { } }
+async function play(name) {
+  if (cur && cur.name === name) return; const my = ++tok; drop(1.6); if (!name) return;
+  try {
+    const r = await fetch(`voice/s/m_${name}.mp3`); if (!r.ok) return; const b = await ac.decodeAudioData(await r.arrayBuffer()); if (my !== tok) return;
+    const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = b; src.loop = true; src.loopStart = PAD; src.loopEnd = PAD + LEN[name];
+    g.gain.value = 0; src.connect(g); g.connect(ac.destination); src.start(0, PAD); cur = { name, src, g }; level = -1;
+  } catch (e) { if (my === tok) want = null; } // 받지 못하면 다음 장에서 다시 해 본다
+}
+function tick() {
+  if (!awake || document.hidden) return;
+  const n = !lv ? null : G.ch ? moodOf(G.ch.id) : 'holy'; if (n !== want) { want = n; play(n); }
+  if (cur) { const v = target(); if (v !== level) { const up = v > level && level >= 0; level = v; fade(cur.g, v, up ? 1.4 : level < 0 ? 2 : .35); } }
+}
+const wake = () => { if (awake || !lv) return; ac = G.audio(); if (!ac) return; awake = true; tick(); }; // 화면을 한 번 누른 뒤에야 소리를 낼 수 있다
+addEventListener('pointerup', wake, true); addEventListener('keydown', wake, true); setInterval(tick, 250);
+const rest = () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); }; document.addEventListener('visibilitychange', rest); addEventListener('pagehide', () => { if (ac) ac.suspend(); }); addEventListener('pageshow', () => { if (ac && !document.hidden) ac.resume(); });
+G.bgm = { get level() { return lv; }, set(v) { lv = v; try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { } wake(); tick(); }, moodOf, MOOD, get now() { return cur && { name: cur.name, vol: cur.g.gain.value, len: cur.src.buffer.duration }; } };
+})();

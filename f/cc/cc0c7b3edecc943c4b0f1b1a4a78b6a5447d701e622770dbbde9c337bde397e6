@@ -1,0 +1,854 @@
+// 신명기 1장(광야 사십 년을 돌아보다, 1–4장) · 2장(이스라엘아 들으라, 5–11장)
+// 틀: "지금"은 요단 저편 모압 평지에서 모세가 새 세대에게 말하는 장면이다(1:1–5).
+//     모세가 돌아보는 옛일은 화면 색을 바꾼 "기억 장면"으로, 모세가 말로 그려 주는 앞날의 삶은 "말씀을 옮긴 그림"으로 보여 준다.
+//     기록자는 그것을 지켜볼 뿐이다. 모세의 말은 MOSESO 화자의 대사로 장절을 달았다.
+(() => {
+const A = window.ART, G = window.G;
+const { P_: P, AN, OB, TR, wander, idle } = G;
+const lines = (...l) => G.say(...l);
+const INK = A.INK;
+const SK = '#c98e62';
+
+const put = (id, x, y, dir) => { const e = G.byId[id]; if (!e) return; e.mv = null; e.x = x; e.y = y; if (dir) e.dir = dir; e.o.walk = 0; };
+const settle = async (ids, ms) => { await G.until(() => ids.every(id => idle(id)()), ms || 9000); };
+
+// ───────── 그림 (접두어 d1) ─────────
+// 아들을 안고 걷는 아버지 (1:31 "사람이 자기의 아들을 안는 것 같이")
+A.d1Carry = (c, o, t) => {
+  const L = G.look('FATHERI');
+  A.person(c, Object.assign({}, L, { dir: 1, walk: o.walk || 0 }), t);
+  c.save(); c.translate(6, -17 - (o.walk ? Math.abs(Math.sin(o.walk)) * 1.6 : 0));
+  A.rrect(c, -4, -3, 10, 10, 3, '#a8763a', INK, .9);
+  A.circ(c, 2, -7, 4.4, SK, INK, .9); A.ell(c, 2, -9.6, 4.2, 2.2, '#2a1a10');
+  A.ell(c, 0, 5, 6.5, 2.5, L.robe, INK, .8); A.circ(c, 6.5, 5, 1.8, SK, INK, .7);
+  c.restore();
+};
+// 앉은 사람 하나 (d1Sit 에서 씀)
+const seated = (c, x, s, dir, robe, cap, beard) => {
+  c.save(); c.translate(x, 0); c.scale(s * dir, s);
+  A.ell(c, 0, 0, 12, 3.2, 'rgba(30,15,5,.22)');
+  A.ell(c, 1, -3.4, 10.5, 4.2, A.mix(robe, -.14), INK, 1);
+  c.beginPath(); c.moveTo(-5.5, -18); c.quadraticCurveTo(-8.5, -9, -7.5, -4); c.lineTo(7.5, -4); c.quadraticCurveTo(8.5, -9, 5.5, -18); c.closePath();
+  c.fillStyle = robe; c.fill(); c.strokeStyle = INK; c.lineWidth = 1.2; c.stroke();
+  A.ell(c, 6.5, -11, 5, 2.4, robe, INK, 1); A.circ(c, 11.5, -11, 1.9, SK, INK, .8);
+  A.circ(c, 0, -24, 7.6, SK, INK, 1.2);
+  c.beginPath(); c.arc(0, -24, 7.8, Math.PI * 1.02, Math.PI * 1.98); c.closePath(); c.fillStyle = cap; c.fill(); c.strokeStyle = INK; c.lineWidth = 1; c.stroke();
+  if (beard) { c.beginPath(); c.arc(1.5, -22, 6.6, .1, Math.PI * .8); c.closePath(); c.fillStyle = beard; c.fill(); }
+  A.circ(c, 3.2, -24.4, .9, '#2a1a12'); A.circ(c, 6, -24.4, .9, '#2a1a12');
+  c.restore();
+};
+// 집에 앉아 아이에게 말씀을 들려주는 아버지 (6:7 "집에 앉았을 때에든지")
+A.d1Sit = (c, o, t) => {
+  A.ell(c, 0, 1, 34, 7, '#b8a078', INK, .8);
+  seated(c, -13, 1, 1, '#7a5a4a', '#d8c8a8', '#2a1a10');
+  seated(c, 15, .78, -1, '#a8763a', '#2a1a10', null);
+};
+// 자리(돗자리)
+A.d1Bed = (c, o, t) => { A.rrect(c, -38, -18, 76, 30, 4, '#b8a078', INK, .9); for (let i = -30; i < 34; i += 8) A.line(c, i, -17, i, 11, 'rgba(60,40,20,.22)', .8); };
+// 집: 문설주가 보이는 흙벽돌 집. o.wrote: 문설주에 기록한 말씀 (6:9), o.lamp: 창의 등불
+A.d1Home = (c, o, t) => {
+  A.ell(c, 0, 2, 76, 9, 'rgba(30,15,5,.2)');
+  A.rect(c, -62, -64, 124, 64, '#dccaa2', INK, 1.3);
+  A.rect(c, -66, -71, 132, 9, '#c8b488', INK, 1.1);
+  A.rect(c, 52, -64, 10, 64, 'rgba(40,20,10,.14)');
+  for (let i = 0; i < 5; i++) A.line(c, -58 + i * 26, -40 + (i % 2) * 14, -44 + i * 26, -40 + (i % 2) * 14, 'rgba(90,60,30,.28)', 1);
+  if (o.lamp) A.glow(c, -34, -40, 26, '255,200,110', .55 + .1 * Math.sin(t * 5));
+  A.rect(c, -42, -48, 16, 15, o.lamp ? '#f0c060' : '#3a2418', INK, 1);
+  A.rect(c, 10, -40, 26, 40, '#3a2418');
+  A.rect(c, 5, -44, 6, 44, '#b89868', INK, 1); A.rect(c, 35, -44, 6, 44, '#b89868', INK, 1);
+  A.rect(c, 3, -49, 40, 6, '#a88858', INK, 1);
+  if (o.wrote) {
+    c.save(); c.globalAlpha *= Math.min(1, o.wrote);
+    A.glow(c, 38, -24, 20, '255,226,140', .6 + .15 * Math.sin(t * 4));
+    for (let i = 0; i < 6; i++) A.line(c, 36.2, -38 + i * 5, 39.8, -38 + i * 5, '#3a2418', 1);
+    c.restore();
+  }
+};
+// 성읍의 바깥 문. o.wrote: 문에 기록한 말씀 (6:9)
+A.d1Gate = (c, o, t) => {
+  A.ell(c, 0, 2, 100, 9, 'rgba(30,15,5,.2)');
+  for (const s of [-1, 1]) {
+    A.rect(c, s > 0 ? 36 : -96, -46, 60, 46, '#cdb78c', INK, 1.1);
+    for (let x = 0; x < 60; x += 15) A.rect(c, (s > 0 ? 36 : -96) + x + 2, -52, 9, 6, '#cdb78c', INK, .8);
+  }
+  A.rect(c, -40, -74, 16, 74, '#bfa678', INK, 1.2); A.rect(c, 24, -74, 16, 74, '#bfa678', INK, 1.2);
+  A.rect(c, -46, -86, 92, 13, '#b0966a', INK, 1.2);
+  A.rect(c, -24, -74, 48, 3, 'rgba(40,20,10,.25)');
+  if (o.wrote) {
+    c.save(); c.globalAlpha *= Math.min(1, o.wrote);
+    for (const x of [-32, 32]) { A.glow(c, x, -40, 24, '255,226,140', .6 + .15 * Math.sin(t * 4 + x)); for (let i = 0; i < 7; i++) A.line(c, x - 4.5, -60 + i * 6, x + 4.5, -60 + i * 6, '#3a2418', 1.1); }
+    c.restore();
+  }
+};
+// 손목의 기호와 미간의 표 (6:8). 오른쪽을 보고 선 사람 위에 겹쳐 그린다
+A.d1Mark = (c, o, t) => {
+  const a = .6 + .25 * Math.sin(t * 4);
+  A.glow(c, 7.4, -9.6, 9, '255,226,140', a); A.glow(c, 3, -33.5, 9, '255,226,140', a);
+  A.rect(c, 4.6, -12.2, 5.6, 2.8, '#2f4f9a', INK, .7);
+  A.rect(c, -6.5, -34.6, 14.5, 1.6, '#2f4f9a'); A.rect(c, 1.2, -36.2, 4.8, 4.2, '#f4ead2', INK, .8);
+};
+// 깨뜨려진 돌판 (9:17)
+A.d1Shards = (c, o, t) => {
+  A.ell(c, 0, 0, 14, 3, 'rgba(30,15,5,.2)');
+  A.poly(c, [-12, 0, -9, -7, -3, -5, -4, 0], '#bdb5a4', INK, .9); A.poly(c, [-1, 0, 1, -8, 7, -6, 6, 0], '#bdb5a4', INK, .9);
+  A.poly(c, [8, 0, 10, -4, 14, -3, 14, 0], '#aaa293', INK, .8); A.poly(c, [-5, -1, -2, -3, 0, -1], '#aaa293', INK, .7);
+};
+
+// ════════════════════════ 함께 쓰는 지도 ════════════════════════
+// 한 지도 안에 "지금"(모압 평지)과 기억 장면의 무대들을 멀리 떨어뜨려 놓고, 기억 장면에서는 카메라만 그리로 옮긴다.
+const W = 5700, H = 700, HZ = 170;
+const MX = 700, MY = 416;   // 모세가 선 둔덕
+const JX = 1000;            // 강 건너 여리고
+const HORX = 2400, KADX = 3700, HOMX = 3900, WILX = 5200;
+
+const rTop = x => 204 + Math.sin(x * .006) * 6, rBot = x => 256 + Math.sin(x * .008 + 1) * 7;
+const river = (c, t) => {
+  const R = 2040;
+  c.beginPath(); c.moveTo(0, HZ + 6); for (let x = 0; x <= R; x += 40) c.lineTo(x, rTop(x) + 2); c.lineTo(R, HZ + 6); c.closePath(); c.fillStyle = '#b9bc82'; c.fill();
+  c.beginPath(); c.moveTo(0, rTop(0)); for (let x = 0; x <= R; x += 40) c.lineTo(x, rTop(x)); for (let x = R; x >= 0; x -= 40) c.lineTo(x, rBot(x)); c.closePath();
+  const g = c.createLinearGradient(0, 200, 0, 262); g.addColorStop(0, '#6aa6c8'); g.addColorStop(1, '#3f7fa8'); c.fillStyle = g; c.fill();
+  c.strokeStyle = 'rgba(40,60,50,.45)'; c.lineWidth = 1.2; c.stroke();
+  for (let i = 0; i < 40; i++) { const x = (i * 53 + t * 14) % R, y = 214 + (i * 17) % 34; A.line(c, x, y, x + 16, y, 'rgba(255,255,255,.35)', 1.1); }
+  for (let x = 10; x < R; x += 26) { const y = rBot(x) + 3 + (x * 7) % 5; A.line(c, x, y, x - 2, y - 9, '#5f8a3a', 1.6); A.line(c, x + 3, y, x + 5, y - 11, '#6f9a44', 1.6); A.line(c, x + 6, y, x + 9, y - 7, '#5f8a3a', 1.4); }
+};
+const jericho = (c) => {
+  const by = 201;
+  A.ell(c, JX, by + 1, 130, 6, 'rgba(60,70,30,.25)');
+  for (const [x, s] of [[JX - 118, 1], [JX - 96, .8], [JX + 104, .9], [JX + 126, 1.1], [JX - 138, .7]]) {
+    A.line(c, x, by, x + 2 * s, by - 26 * s, '#7a5a34', 2);
+    for (let k = -2; k <= 2; k++) { c.beginPath(); c.moveTo(x + 2 * s, by - 26 * s); c.quadraticCurveTo(x + k * 7 * s, by - 36 * s, x + k * 11 * s, by - 24 * s + Math.abs(k) * 2); c.strokeStyle = '#4f7a34'; c.lineWidth = 2; c.stroke(); }
+  }
+  for (const [x, h] of [[JX - 46, 30], [JX - 14, 38], [JX + 20, 33], [JX + 50, 28]]) A.rect(c, x - 11, by - h - 10, 22, h, '#d8c49a', 'rgba(60,40,20,.6)', .8);
+  A.rect(c, JX - 84, by - 22, 168, 22, '#c9b084', INK, 1.1);
+  for (let x = JX - 84; x < JX + 84; x += 12) A.rect(c, x, by - 26, 7, 4, '#c9b084', INK, .7);
+  for (const x of [JX - 84, JX - 30, JX + 30, JX + 84]) { A.rect(c, x - 8, by - 34, 16, 34, '#bfa678', INK, 1); A.rect(c, x - 10, by - 38, 20, 5, '#bfa678', INK, .8); }
+  A.rect(c, JX - 6, by - 14, 12, 14, '#4a3624', INK, .8);
+};
+const mountain = (c, pts, c0, c1, ridges) => {
+  const top = Math.min(...pts.map(p => p[1]));
+  c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath();
+  const g = c.createLinearGradient(0, top, 0, 300); g.addColorStop(0, c0); g.addColorStop(1, c1); c.fillStyle = g; c.fill();
+  c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.strokeStyle = INK; c.lineWidth = 1.4; c.stroke();
+  for (const [x1, y1, x2, y2] of ridges) A.line(c, x1, y1, x2, y2, 'rgba(60,40,20,.3)', 1.5);
+};
+// 비스가 산 (3:27)
+const pisgah = (c) => mountain(c, [[1120, 300], [1200, 250], [1270, 215], [1340, 160], [1420, 118], [1480, 142], [1550, 200], [1630, 250], [1710, 300]], '#8f7a5c', '#cbb27e',
+  [[1340, 160, 1320, 235], [1270, 215, 1258, 270], [1480, 142, 1496, 230], [1550, 200, 1570, 270]]);
+// 모세가 선 둔덕
+const mound = (c) => { A.ell(c, MX, MY + 8, 84, 24, '#bfa46e', 'rgba(60,40,20,.35)', 1); A.ell(c, MX - 4, MY + 2, 66, 16, '#d3ba86'); };
+// 호렙 산. S.hfire: 산에 붙은 불, S.hdark: 어둠과 구름과 흑암 (4:11)
+const HPX = 2540, HPY = 150;
+const horeb = (c, S, t) => {
+  const f = S.hfire || 0, d = S.hdark || 0;
+  if (d > 0) { c.fillStyle = `rgba(28,24,38,${.42 * d})`; c.fillRect(1900, -400, 1150, 700); }
+  if (f > 0) A.glow(c, HPX, HPY + 10, 230, '255,150,60', .6 * f);
+  mountain(c, [[2230, 300], [2330, 252], [2410, 216], [2480, 172], [HPX, HPY], [2600, 176], [2670, 222], [2760, 264], [2850, 300]], '#7d6456', '#c2a57c',
+    [[2480, 172, 2462, 244], [2410, 216, 2398, 272], [2600, 176, 2618, 246], [2670, 222, 2690, 278]]);
+  if (f > 0) {
+    c.save(); c.globalAlpha *= f;
+    for (let i = 0; i < 9; i++) {
+      const x = HPX - 52 + i * 13, b = HPY + 8 + Math.abs(i - 4) * 9, h = 34 + Math.sin(t * 7 + i * 1.9) * 10 + (4 - Math.abs(i - 4)) * 9;
+      c.beginPath(); c.moveTo(x - 9, b); c.quadraticCurveTo(x - 2 + Math.sin(t * 5 + i) * 4, b - h * 1.25, x + 9, b); c.closePath(); c.fillStyle = i % 2 ? '#f6b23a' : '#ef6a2a'; c.fill();
+    }
+    A.glow(c, HPX, HPY - 6, 70, '255,240,190', .7);
+    c.restore();
+  }
+  if (d > 0) {
+    c.save(); c.globalAlpha *= .86 * d;
+    for (let i = 0; i < 9; i++) { const x = 2370 + i * 44 + Math.sin(t * .4 + i) * 8, y = HPY - 44 + (i % 3) * 14 + Math.cos(t * .3 + i * 2) * 4; A.blob(c, [[x - 20, y, 17], [x, y - 9, 22], [x + 22, y, 17], [x + 4, y + 7, 16]], i % 2 ? '#3a3644' : '#4a4654'); }
+    c.restore();
+  }
+};
+// 가데스 바네아: 북쪽으로 보이는 아모리 족속의 산지 (1:20)
+const kadesh = (c) => {
+  c.beginPath(); c.moveTo(3330, 300); c.quadraticCurveTo(3520, 232, 3700, 262); c.quadraticCurveTo(3900, 196, 4120, 250); c.quadraticCurveTo(4230, 262, 4320, 300); c.closePath(); c.fillStyle = '#a3b274'; c.fill(); c.strokeStyle = 'rgba(40,60,30,.5)'; c.lineWidth = 1.2; c.stroke();
+  c.beginPath(); c.moveTo(3640, 300); c.quadraticCurveTo(3860, 238, 4060, 268); c.quadraticCurveTo(4200, 280, 4280, 300); c.closePath(); c.fillStyle = '#8fa462'; c.fill();
+  for (let i = 0; i < 16; i++) { const x = 3760 + i * 28, y = 284 - Math.sin(i * .6) * 10; A.blob(c, [[x, y, 5], [x + 6, y - 2, 5]], '#5f8a3a'); }
+};
+// 들어갈 땅 (그림 장면): 푸른 땅과 길
+const homeland = (c) => {
+  const g = c.createLinearGradient(2940, 0, 4800, 0); g.addColorStop(0, 'rgba(178,192,128,0)'); g.addColorStop(.06, 'rgba(178,192,128,1)'); g.addColorStop(.94, 'rgba(178,192,128,1)'); g.addColorStop(1, 'rgba(178,192,128,0)');
+  for (const [x, y, rx, ry, col] of [[3330, 300, 260, 84, '#93ad66'], [3880, 300, 330, 108, '#a2b872'], [4420, 300, 280, 78, '#93ad66']]) { c.beginPath(); c.ellipse(x, y, rx, ry, 0, Math.PI, 0); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = 'rgba(40,60,30,.4)'; c.lineWidth = 1; c.stroke(); }
+  c.fillStyle = g; c.fillRect(2940, 300, 1860, H - 300);
+  c.lineJoin = 'round'; c.lineCap = 'round';
+  for (const [w, col] of [[30, 'rgba(120,96,56,.35)'], [26, '#dccb9c']]) {
+    c.beginPath(); c.moveTo(3742, 408); c.lineTo(3790, 496); c.lineTo(3900, 526); c.lineTo(4100, 520); c.lineTo(4222, 474); c.lineTo(4260, 426); c.lineTo(4268, 330);
+    c.strokeStyle = col; c.lineWidth = w; c.stroke();
+  }
+  for (let i = 0; i < 40; i++) { const x = 3360 + (i * 173) % 1100, y = 330 + (i * 97) % 330; A.line(c, x, y, x - 2, y - 7, '#5f8a3a', 1.4); A.line(c, x + 3, y, x + 5, y - 8, '#6f9a44', 1.4); }
+};
+// 광야에 내린 만나 (8:3)
+const manna = (c, a) => { c.save(); c.globalAlpha *= a; for (let i = 0; i < 150; i++) { const x = 4880 + (i * 97) % 640, y = 322 + (i * 53) % 330; A.circ(c, x, y, 1.7, '#fffdf2', 'rgba(120,100,70,.35)', .4); } c.restore(); };
+
+// 기억 장면 / 그림 장면의 화면 색과 이름표
+const tint = (c, S, v) => {
+  if (!S.mem) return;
+  const pic = S.mem === 2;
+  c.fillStyle = pic ? 'rgba(255,250,225,.08)' : 'rgba(112,80,36,.2)'; c.fillRect(v.x - 2, v.y - 2, v.w + 4, v.h + 4);
+  const cx = v.x + v.w / 2, cy = v.y + v.h / 2;
+  const g = c.createRadialGradient(cx, cy, Math.min(v.w, v.h) * .42, cx, cy, Math.max(v.w, v.h) * .74);
+  g.addColorStop(0, pic ? 'rgba(255,250,228,0)' : 'rgba(40,24,8,0)'); g.addColorStop(1, pic ? 'rgba(255,250,228,.85)' : 'rgba(40,24,8,.6)');
+  c.fillStyle = g; c.fillRect(v.x - 2, v.y - 2, v.w + 4, v.h + 4);
+  if (S.memT) {
+    const ph = v.w < 450, fs = ph ? 11.5 : 9.5;
+    c.save(); c.font = `800 ${fs}px "Gowun Dodum", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const tw = c.measureText(S.memT).width + 20, ly = v.y + (ph ? 172 : 74);
+    A.rrect(c, cx - tw / 2, ly - fs, tw, fs * 2, fs, pic ? 'rgba(255,253,246,.94)' : 'rgba(58,36,24,.9)', pic ? '#1f7a72' : '#e0c27a', 1);
+    c.fillStyle = pic ? '#1f5a54' : '#f6e6c0'; c.fillText(S.memT, cx, ly + .5);
+    c.restore();
+  }
+};
+
+// 엔티티 표: 만들기 / 처음 모습으로 되돌리기 (기억 장면이 끝나면 늘 처음 모습으로 돌려놓는다)
+const mkEnts = defs => defs.forEach(d => {
+  const ex = Object.assign({ dir: d.dir || 1 }, d.ex || {}); if (d.vis === false) ex.vis = false;
+  if (d.cast) { if (d.look) ex.o = Object.assign({}, G.look(d.cast), d.look); P(d.id, d.x, d.y, d.cast, ex); }
+  else OB(d.id, d.kind, d.x, d.y, Object.assign({}, d.o || {}), ex);
+});
+const resetEnts = defs => defs.forEach(d => {
+  const e = G.byId[d.id]; if (!e) return;
+  e.mv = null; e.x = d.x; e.y = d.y; e.dir = d.dir || 1; e.vis = d.vis !== false; e.alpha = 1; e.pop = 1; e.emo = null; e.bub = null;
+  e.o = d.cast ? Object.assign({}, G.look(d.cast), d.look || {}) : Object.assign({}, d.o || {});
+});
+
+// 지금: 모압 평지에 모인 새 세대
+const NOW = [
+  { id: 'moses', cast: 'MOSESO', x: MX, y: MY, dir: -1 },
+  { id: 'elz', cast: 'ELEAZAR', x: 772, y: 388, dir: -1 },
+  { id: 'joshua', cast: 'JOSHUA', x: 792, y: 456, dir: -1 },
+  { id: 'caleb', cast: 'CALEB', x: 846, y: 500, dir: -1 },
+  { id: 'elder', cast: 'ELDER', x: 598, y: 398 },
+  { id: 'young', cast: 'YOUNGI', x: 566, y: 474 },
+  { id: 'dad', cast: 'FATHERI', x: 474, y: 502 },
+  { id: 'kid', cast: 'CHILDI', x: 506, y: 514 },
+  { id: 'w1', cast: 'HEBW', x: 428, y: 448 },
+  { id: 'i1', cast: 'ISR', x: 520, y: 432 },
+  { id: 'i2', cast: 'HEB1', x: 396, y: 520 },
+  { id: 'i3', cast: 'HEB2', x: 592, y: 528 },
+  { id: 'i4', cast: 'ISR', x: 350, y: 476, look: { robe: '#5a6a8a' } },
+  { id: 'w2', cast: 'HEBW', x: 452, y: 556, look: { robe: '#6a8a5a' } },
+  { id: 'i5', cast: 'YOUNGI', x: 538, y: 566, look: { robe: '#8a6a5a' } },
+  { id: 'mosesB', cast: 'MOSESO', x: 1200, y: 414, vis: false }
+];
+const CROWD = ['elder', 'young', 'dad', 'kid', 'w1', 'i1', 'i2', 'i3', 'i4', 'w2', 'i5'];
+// 기억: 호렙 산 아래
+const HOREB = [
+  { id: 'hm', cast: 'MOSES', x: 2452, y: 352, dir: -1 },
+  { id: 'h1', cast: 'ISR', x: 2300, y: 374 }, { id: 'h2', cast: 'HEB1', x: 2335, y: 350 }, { id: 'h3', cast: 'HEBW', x: 2270, y: 352 },
+  { id: 'h4', cast: 'HEB2', x: 2368, y: 382 }, { id: 'h5', cast: 'ISR', x: 2250, y: 386, look: { robe: '#5a6a8a' } },
+  { id: 'he1', cast: 'ELDER', x: 2396, y: 356 }, { id: 'he2', cast: 'ELDER', x: 2334, y: 388, look: { robe: '#5a4a5a' } },
+  { id: 'htab', kind: 'e4Tabs', x: 2468, y: 353, o: { glow: true }, vis: false },
+  { id: 'hcalf', kind: 'e4Calf', x: 2205, y: 366, vis: false, ex: { bh: 40 } },
+  { id: 'hshard', kind: 'd1Shards', x: 2424, y: 366, vis: false }
+];
+const HCROWD = ['h1', 'h2', 'h3', 'h4', 'h5', 'he1', 'he2'];
+// 기억: 가데스 바네아
+const KADESH = [
+  { id: 'kt1', kind: 'tent', x: 3470, y: 336, o: { color: '#5a4a3a', w: 1 } }, { id: 'kt2', kind: 'tent', x: 3590, y: 322, o: { color: '#6a4c3a', w: 1.1 } }, { id: 'kt3', kind: 'tent', x: 3400, y: 392, o: { color: '#4b3a2f', w: 1 } },
+  { id: 'km', cast: 'MOSES', x: 3660, y: 362 },
+  { id: 'k1', cast: 'ISR', x: 3574, y: 380 }, { id: 'k2', cast: 'HEB1', x: 3606, y: 352 }, { id: 'k3', cast: 'HEBW', x: 3540, y: 358 }, { id: 'k4', cast: 'HEB2', x: 3618, y: 394 }, { id: 'k5', cast: 'ISR', x: 3520, y: 392, look: { robe: '#7a5a6a' } },
+  { id: 'ks1', cast: 'SPY', x: 4090, y: 372, dir: -1 }, { id: 'ks2', cast: 'SPY', x: 4150, y: 372, dir: -1, look: { robe: '#5a6a5a' } },
+  { id: 'kpole', kind: 'n2Pole', x: 4120, y: 373 },
+  { id: 'kc', cast: 'CALEB', x: 4200, y: 388, dir: -1 }, { id: 'kj', cast: 'JOSHUA', x: 4230, y: 358, dir: -1 }
+];
+// 기억: 광야 사십 년
+const WILD = [
+  { id: 'wpill', kind: 'e3Pillar', x: 5390, y: 350, o: { fire: 0, h: 200 }, ex: { bh: 200 } },
+  { id: 'ww1', cast: 'ISR', x: 5010, y: 372 }, { id: 'ww2', cast: 'HEBW', x: 5052, y: 392 },
+  { id: 'wcar', kind: 'd1Carry', x: 5104, y: 366, ex: { bh: 46 } },
+  { id: 'ww3', cast: 'HEB1', x: 5150, y: 390 }, { id: 'ww4', cast: 'CHILDI', x: 5184, y: 374 }, { id: 'ww5', cast: 'HEB2', x: 4966, y: 388 }
+];
+const WWALK = ['ww1', 'ww2', 'wcar', 'ww3', 'ww4', 'ww5'];
+// 그림: 들어갈 땅의 어느 집 (6:7–12, 20–25; 10:18–19 의 말씀을 옮긴 그림)
+const HOMEP = [
+  { id: 'home', kind: 'd1Home', x: 3720, y: 400, o: { wrote: 0, lamp: 0 }, ex: { solid: 40, bh: 78 } },
+  { id: 'gate', kind: 'd1Gate', x: 4260, y: 420, o: { wrote: 0 }, ex: { bh: 90 } },
+  { id: 'well', kind: 'well', x: 3500, y: 470, ex: { solid: 16, bh: 22 } },
+  { id: 'vine', kind: 'n2Vine', x: 4020, y: 440, ex: { solid: 20, bh: 60 } },
+  { id: 'ol1', kind: 'tree', x: 3420, y: 372, o: { kind: 'olive', size: 1 }, ex: { solid: 9, bh: 78 } },
+  { id: 'ol2', kind: 'tree', x: 4130, y: 404, o: { kind: 'olive', size: .9 }, ex: { solid: 8, bh: 70 } },
+  { id: 'ol3', kind: 'tree', x: 3580, y: 372, o: { kind: 'olive', size: .8 }, ex: { solid: 7, bh: 62 } },
+  { id: 'bed', kind: 'd1Bed', x: 3650, y: 468, vis: false },
+  { id: 'sit', kind: 'd1Sit', x: 3792, y: 436, vis: false, ex: { bh: 34 } },
+  { id: 'fa', cast: 'FATHERI', x: 3800, y: 430, dir: -1 },
+  { id: 'ch', cast: 'CHILDI', x: 3770, y: 440 },
+  { id: 'mo', cast: 'HEBW', x: 3676, y: 420, look: { robe: '#7a6a8a' } },
+  { id: 'mark', kind: 'd1Mark', x: 3830, y: 461, vis: false },
+  { id: 'wid', cast: 'HEBW', x: 4322, y: 446, dir: -1, look: { robe: '#5a5a66', head: '#8a8a92' }, vis: false },
+  { id: 'orp', cast: 'CHILDI', x: 4346, y: 458, dir: -1, look: { robe: '#8a8a6a' }, vis: false },
+  { id: 'soj', cast: 'ISR', x: 4384, y: 440, dir: -1, look: { robe: '#6a5a4a', head: '#b8a888', staff: true }, vis: false }
+];
+
+const mkMap = (o) => {
+  const sc = G.scene({
+    w: W, h: H, hz: HZ, seed: 501, sky: ['#9ccbe6', '#f4e6c0'], ground: '#cbb27e', tuft: 'rgba(96,120,50,.45)', flowers: 0, tufts: 420, pebbles: 240,
+    clouds: [[260, 52, .9], [900, 66, .8], [1500, 48, .9], [3500, 56, .9], [4200, 44, .8], [5100, 60, .9]], sunX: 560,
+    hills: [[2, 30, '#a9b08a', 264, 96], [7, 16, '#b8b98a', 265, 70]],
+    paint(c, S, v, t) {
+      const L = v.x - 20, R = v.x + v.w + 20;
+      if (L < 2060) { river(c, t); jericho(c); pisgah(c); mound(c); }
+      if (R > 1900 && L < 3060) horeb(c, S, t);
+      if (o.kadesh && R > 3300 && L < 4340) kadesh(c);
+      if (o.home && R > 2930 && L < 4810) homeland(c);
+    },
+    paint2(c, S, v, t) { if (S.manna > 0 && v.x + v.w > 4860) manna(c, S.manna); },
+    over2(c, S, v, t) {
+      if (S.glow > 0) A.glow(c, MX, MY - 30, 150, '255,240,190', .55 * S.glow);
+      tint(c, S, v);
+    }
+  });
+  return {
+    w: W, h: H, hz: HZ, top: 300,
+    walk: (x, y, S) => y > 300 && y < 680 && (S.zone ? (x > 3390 && x < 4450) : x < 1440),
+    draw: sc.draw, over: sc.over,
+    setup(S) {
+      [[90, 352, '#4b3a2f'], [226, 340, '#6a4c3a'], [330, 372, '#5a4a3a'], [110, 656, '#5a4a3a'], [960, 664, '#6a4c3a'], [1010, 352, '#4b3a2f']]
+        .forEach(([x, y, col], i) => OB('tn' + i, 'tent', x, y, { color: col, w: 1 + (i % 3) * .1 }, { solid: 30, bh: 40 }));
+      OB('tom', 'tent', 480, 344, { color: '#5a4636', w: 1.5 }, { solid: 36, bh: 48 });
+      OB('cpill', 'e4Pillar', 410, 346, { fire: 0 }, { bh: 170 });
+      OB('pot', 'pot', 286, 600, {}, { bh: 24 });
+      OB('rk', 'rock', 1090, 560, { size: 1.5 }, { solid: 14, bh: 24 });
+      TR('pm0', 40, 326, 'palm', .9); TR('pm1', 912, 322, 'palm', 1);
+      mkEnts(NOW); mkEnts(HOREB); mkEnts(WILD);
+      if (o.kadesh) mkEnts(KADESH);
+      if (o.home) mkEnts(HOMEP);
+      wander(AN('sh0', 'sheep', 200, 590), 34, 10); wander(AN('sh1', 'goat', 1000, 600), 34, 10); wander(AN('sh2', 'sheep', 1150, 640), 34, 10);
+    }
+  };
+};
+
+// 기억 장면(kind 1) / 그림 장면(kind 2)으로 들어가기와 돌아오기
+const toMem = async (x, y, label, kind) => { await G.fadeOut(420); G.S.mem = kind || 1; G.S.memT = label; G.camTo(x, y); G.snapCam(); await G.fadeIn(420); };
+const toNow = async (x, y) => { await G.fadeOut(420); G.S.mem = 0; G.S.memT = ''; G.S.hfire = 0; G.S.hdark = 0; G.S.night = 0; if (G.S.manna) G.S.manna = 0; G.camTo(x == null ? 650 : x, y == null ? 345 : y); G.snapCam(); await G.fadeIn(420); };
+const hush = () => CROWD.forEach(id => G.face(id, 1));
+const stir = (ch, ids) => (ids || CROWD).forEach((id, i) => { if (i % 2 === 0) G.emote(id, ch, 1200 + i * 120); });
+
+// ════════════════════════ 1장 광야 사십 년을 돌아보다 ════════════════════════
+const D1 = {
+  id: 'recall', book: 'deu', num: '1장', title: '광야 사십 년을 돌아보다', range: '신명기 1–4장',
+  summary: '요단 강 저편 모압 평지. 강만 건너면 약속의 땅이다. 백이십 세의 모세가 광야에서 자라난 새 세대를 모아 놓고, 호렙에서 여기까지 걸어온 길을 처음부터 돌아본다.',
+  state: { mem: 0, memT: '', hfire: 0, hdark: 0, glow: 0, night: 0, dusk: 0, zone: 0 },
+  start: { map: 'p', x: 150, y: 600 },
+  maps: { p: mkMap({ kadesh: true }) },
+  intro: async () => {
+    G.camTo(900, 330);
+    await lines(['N', '이것은 모세가 {{요단 저쪽}} 아라바 광야에서 이스라엘 무리에게 선포한 말씀입니다.', '1:1'],
+      ['ME', '강 건너에 종려나무 성읍 여리고가 보인다. 사십 년 광야 길의 끝, 요단 강 가 모압 평지야.', '34:1, 3']);
+    G.camTo(650, 345);
+    await lines(['N', '광야 생활 마흔째 해 열한째 달 첫날, 모세는 여호와께서 맡기신 말씀을 이스라엘 백성에게 모두 전했습니다.', '1:3'],
+      ['V', '때는 모세가 헤스본에 거하는 아모리 왕 시혼을 쳐 죽이고 에드레이에서 아스다롯에 거하는 바산 왕 옥을 쳐 죽인 후라', '1:4'],
+      ['ME', '모세 앞에 모인 사람들은 광야에서 태어나고 자란 새 세대야. 이제 모세의 마지막 말씀을 받아 적자.']);
+    G.camBack();
+  },
+  steps: [
+    // ── 1:1–8 열하룻길과 마흔째 해, 호렙을 떠나라 ──
+    { at: 'moses', label: '듣기', hint: '둔덕 위에 선 모세 앞으로 가서 말씀을 들으세요', go: async () => {
+      G.camTo(650, 345); hush();
+      await lines(['V', '호렙 산에서 세일 산을 지나 가데스 바네아에까지 열하룻 {{길이었더라}}', '1:2'],
+        ['ME', '열하루면 닿는 길. 그런데 지금은 마흔째 해 열한째 달이야.', '1:2–3']);
+      await G.ask('ME', '기록자의 질문 — 호렙에서 가데스 바네아까지는 열하룻길입니다(1:2). 그런데 모세가 이 말씀을 전하는 지금은 몇째 해인가요?', ['둘째 해', '마흔째 해', '열한째 해'], 1,
+        ['ME', '맞아. 열하루면 닿을 길 끝에서 믿지 않아 돌아섰고, 사십 년이 지나서야 다시 그 땅 문턱에 섰어. 모세는 그 까닭부터 돌아보려 해.', '1:2–3; 민 14:33–34']);
+      await lines(['V', '모세가 요단 저편 모압 땅에서 이 율법 {{설명하기를 시작하였더라}}', '1:5'],
+        ['MOSESO', '우리 하나님 여호와께서 {{호렙 산에서}} 우리에게 말씀하여 이르시기를', '1:6']);
+      await toMem(HORX, 296, '모세가 돌아보는 날 · 호렙 산');
+      await lines(['YHWH', '너희가 이 산에서 거한지 오래니 방향을 돌려 진행하여 아모리 족속의 산지로 가고 그 근지 곳곳으로 가고 아라바와 산지와 평지와 남방과 해변과 가나안 족속의 땅과 레바논과 큰 강 유브라데까지 가라', '1:6–7'],
+        ['YHWH', '여호와께서 너희의 열조 {{아브라함과 이삭과 야곱에게}} 맹세하사 그들과 그 후손에게 주리라 하신 땅이 너희 앞에 있으니 들어가서 {{얻을지니라}}', '1:8']);
+      G.face('hm', 1); G.move('hm', 2600, 356, 42);
+      HCROWD.forEach((id, i) => { const e = G.byId[id]; G.move(id, e.x + 130, e.y, 38 + (i % 3) * 3); });
+      await lines(['MOSESO', '때에 내가 너희에게 말하여 이르기를 나는 홀로 너희 짐을 질 수 없도다 너희 하나님 여호와께서 너희를 번성케 하셨으므로 너희가 오늘날 {{하늘의 별 같이}} 많거니와', '1:9–10'],
+        ['MOSESO', '내가 너희 지파의 두령으로 지혜가 있는 유명한 자를 취하여 너희의 어른을 삼되 곧 각 지파를 따라 천부장과 백부장과 오십부장과 십부장과 패장을 삼고', '1:15'],
+        ['MOSESO', '우리 하나님 여호와께서 우리에게 명하신 대로 우리가 호렙 산에서 발행하여 너희의 본바 {{크고 두려운 광야를}} 지나 아모리 족속 산지 길로 가데스 바네아에 이른 때에', '1:19'],
+        ['ME', '그 땅은 처음부터 하나님이 백성 앞에 두신 땅이었어. 조상들에게 맹세하신 대로 주시는 땅. 백성이 할 일은 들어가서 차지하는 것이었지.', '1:8']);
+      await settle(['hm', ...HCROWD], 9000);
+      await toNow();
+      resetEnts(HOREB);
+      G.camBack();
+    } },
+    // ── 1:19–46 가데스 바네아의 정탐과 불신 ──
+    { at: 'caleb', label: '곁에서 듣기', hint: '갈렙 곁으로 가서, 가데스 바네아의 일을 돌아보는 말씀을 들으세요', go: async () => {
+      G.camTo(690, 350);
+      await lines(['MOSESO', '내가 너희에게 이르기를 우리 하나님 여호와께서 우리에게 주신 아모리 족속의 산지에 너희가 이르렀나니 너희 하나님 여호와께서 이 땅을 너희 앞에 두셨은즉 너희 열조의 하나님 여호와께서 너희에게 이르신 대로 올라가서 얻으라 {{두려워 말라 주저하지 말라}} 한즉', '1:20–21']);
+      await toMem(KADX, 318, '모세가 돌아보는 날 · 가데스 바네아');
+      await lines(['MOSESO', '너희가 다 내 앞으로 나아와 말하기를 우리가 사람을 우리 앞서 보내어 우리를 위하여 그 땅을 정탐하고 어느 길로 올라가야 할 것과 어느 성읍으로 들어가야 할 것을 우리에게 회보케 하자 하기에', '1:22'],
+        ['MOSESO', '내가 그 말을 선히 여겨 너희 중에서 매 지파에 한 사람씩 {{열둘을}} 택하매', '1:23']);
+      G.move('ks1', 3720, 372, 70); G.move('kpole', 3750, 373, 70); G.move('ks2', 3780, 372, 70); G.move('kc', 3830, 388, 70); G.move('kj', 3860, 358, 70);
+      await lines(['MOSESO', '그들이 앞으로 가서 산지에 올라 {{에스골 골짜기에}} 이르러 그곳을 정탐하고', '1:24']);
+      await settle(['ks1', 'ks2', 'kpole', 'kc', 'kj'], 12000);
+      ['k1', 'k2', 'k3', 'k4', 'k5'].forEach((id, i) => G.emote(id, '!', 1300 + i * 150));
+      await lines(['MOSESO', '그 땅의 과실을 {{손에 가지고}} 우리에게로 돌아와서 우리에게 회보하여 이르되 우리의 하나님 여호와께서 우리에게 주시는 {{땅이 좋더라}} 하였느니라', '1:25']);
+      [['k1', 3500, 372], ['k2', 3560, 346], ['k3', 3440, 352], ['k4', 3540, 398], ['k5', 3450, 404]].forEach(([id, x, y]) => G.move(id, x, y, 46));
+      await lines(['MOSESO', '그러나 너희가 올라가기를 즐겨 아니하고 너희 하나님 여호와의 명을 거역하여 {{장막 중에서 원망하여}} 이르기를', '1:26–27']);
+      await settle(['k1', 'k2', 'k3', 'k4', 'k5'], 9000);
+      ['k1', 'k3', 'k5'].forEach(id => G.emote(id, 'angry', 1800));
+      await lines(['ISR', '여호와께서 우리를 미워하시는 고로 아모리 족속의 손에 붙여 멸하시려고 우리를 애굽 땅에서 인도하여 내셨도다', '1:27'],
+        ['ISR', '우리가 어디로 갈꼬 우리의 형제들이 우리로 낙심케 하여 말하기를 그 백성은 우리보다 장대하며 그 성읍은 크고 성곽은 하늘에 닿았으며 우리가 또 거기서 아낙 자손을 보았노라 하는도다', '1:28']);
+      G.face('km', -1); await G.move('km', 3630, 366, 40);
+      await lines(['MOSESO', '내가 너희에게 말하기를 그들을 무서워 말라 두려워하지 말라 너희 앞서 행하시는 너희 하나님 여호와께서 애굽에서 너희를 위하여 너희 목전에서 모든 일을 행하신 것 같이 이제도 너희를 위하여 {{싸우실 것이며}}', '1:29–30'],
+        ['MOSESO', '광야에서도 너희가 당하였거니와 {{사람이 자기 아들을 안음 같이}} 너희 하나님 여호와께서 너희의 행로 중에 너희를 안으사 이곳까지 이르게 하셨느니라 하나', '1:31'],
+        ['MOSESO', '이 일에 너희가 너희 하나님 여호와를 {{믿지 아니하였도다}}', '1:32'],
+        ['MOSESO', '그는 너희 앞서 행하시며 장막 칠 곳을 찾으시고 밤에는 불로, 낮에는 구름으로 너희의 행할 길을 지시하신 자니라', '1:33']);
+      await G.ask('ME', '기록자의 질문 — 모세는, 하나님이 광야 길에서 이스라엘을 어떻게 이곳까지 이르게 하셨다고 했나요?', ['대장이 병사를 몰아가듯이', '사람이 자기의 아들을 안는 것 같이', '주인이 종을 부리듯이'], 1,
+        ['ME', '맞아. 아버지가 아들을 안고 가듯 안아서 데려오셨어. 그런 하나님을 눈앞에 두고도 믿지 않았다는 것, 그것이 가데스의 슬픔이야.', '1:31–32']);
+      await lines(['MOSESO', '여호와께서 너희의 말소리를 들으시고 노하사 맹세하여 가라사대', '1:34'],
+        ['YHWH', '이 악한 세대 사람들 중에는 내가 그들의 열조에게 주기로 맹세한 좋은 땅을 볼 자가 하나도 없으리라', '1:35']);
+      G.emote('kc', '!', 1800);
+      await lines(['YHWH', '오직 여분네의 아들 {{갈렙은}} 온전히 여호와를 순종하였은즉 그는 그것을 볼 것이요 그가 밟은 땅을 내가 그와 그의 자손에게 주리라', '1:36'],
+        ['MOSESO', '여호와께서 너희의 연고로 내게도 진노하사', '1:37'], ['MOSESO', '너도 그리로 들어가지 못하리라 너의 종자 눈의 아들 {{여호수아는}} 그리로 들어갈 것이니 너는 그를 담대케 하라', '1:37–38'],
+        ['YHWH', '너희가 사로잡히리라 하던 너희의 {{아이들과}} 당일에 선악을 분변치 못하던 너희 자녀들 그들은 그리로 들어갈 것이라 내가 그 땅을 그들에게 주어 산업이 되게 하리라', '1:39'],
+        ['YHWH', '너희는 내일 돌이켜 홍해 길로 하여 {{광야로}} 들어갈지니라', '민 14:25'],
+        ['MOSESO', '너희가 대답하여 내게 이르기를 우리가 여호와께 범죄하였사오니 우리 하나님께서 우리에게 명하신 대로 우리가 올라가서 싸우리이다 하고 너희가 각각 병기를 띠고 경솔히 산지로 올라가려 할 때에', '1:41'], ['MOSESO', '여호와께서 내게 이르시되 너는 그들에게 이르기를 너희는 올라가지 말라 싸우지도 말라 내가 너희 중에 있지 아니하니', '1:42'],
+        ['MOSESO', '너희가 듣지 아니하고 여호와의 명을 거역하고 천자히 산지로 올라가매 그 산지에 거하는 아모리 족속이 너희를 마주 나와서 벌떼 같이 너희를 쫓아 세일 산에서 쳐서 호르마까지 미친지라 너희가 돌아와서 여호와 앞에서 통곡하나 여호와께서 너희의 소리를 듣지 아니하시며', '1:43–45']);
+      await toNow(690, 350);
+      resetEnts(KADESH);
+      G.emote('kid', '·', 1600); G.emote('young', '·', 1600);
+      await lines(['ME', '그때 "사로잡히리라" 하던 아이들이, 지금 모세 앞에 서 있는 바로 이 사람들이야. 하나님은 그 말씀대로 하셨어.', '1:39']);
+      G.camBack();
+    } },
+    // ── 2:1–3:22 광야 사십 년, 요단 동편까지 (훑기) ──
+    { at: 'young', label: '곁에서 듣기', hint: '새 세대의 젊은이 곁으로 가서, 광야 길을 돌아보는 말씀을 들으세요', go: async () => {
+      G.camTo(650, 345);
+      await lines(['MOSESO', '우리가 회정하여 여호와께서 내게 명하신 대로 홍해 길로 광야에 들어가서 여러날 동안 세일 산을 두루 행하더니', '2:1']);
+      await toMem(WILX, 326, '모세가 돌아보는 날 · 광야 사십 년');
+      WWALK.forEach((id, i) => { const e = G.byId[id]; G.move(id, e.x + 150, e.y, 20 + (i % 3) * 2); });
+      await lines(['MOSESO', '네 하나님 여호와가 너의 하는 모든 일에 네게 복을 주고 네가 이 큰 광야에 두루 행함을 알고', '2:7'],
+        ['MOSESO', '네 하나님 여호와가 이 {{사십 년 동안을}} 너와 함께 하였으므로 {{네게 부족함이 없었느니라}}', '2:7'],
+        ['ME', '믿지 않아 돌아선 길이었는데도, 하나님은 하루도 떠나지 않으셨구나. 구름이 여전히 앞서 가고 있어.', '1:33; 2:7'],
+        ['MOSESO', '가데스 바네아에서 떠나 세렛 시내를 건너기까지 {{삼십팔 년}} 동안이라 이 때에는 그 시대의 모든 군인들이 여호와께서 그들에게 맹세하신 대로 진 중에서 다 멸절되었나니', '2:14']);
+      await settle(WWALK, 12000);
+      await toNow();
+      resetEnts(WILD);
+      await G.skim({ title: '세렛 시내에서 요단 동편까지', ref: '신명기 2:1–3:22', lead: '모세는 요단 동편에 이르기까지 지나온 길을 차례로 돌아보았습니다.',
+        rows: [['에서 자손 (세일)', '"그들과 다투지 말라 그들의 땅은 한 발자국도 너희에게 주지 아니하리니 이는 내가 세일 산을 에서에게 기업으로 주었음이로라" 양식과 물도 돈을 주고 사서 먹고 마셨습니다.', '2:4–6'],
+          ['모압', '"모압을 괴롭게 말라 그와 싸우지도 말라 그 땅을 내가 네게 기업으로 주지 아니하리니 이는 내가 롯 자손에게 아르를 기업으로 주었음이로라"', '2:9'],
+          ['암몬 족속', '"그들을 괴롭게 말라 그들과 다투지도 말라 암몬 족속의 땅은 내가 네게 기업으로 주지 아니하리니 이는 내가 그것을 롯 자손에게 기업으로 주었음이로라"', '2:19'],
+          ['헤스본 왕 시혼', '평화의 말로 지나가기를 청했으나 시혼이 허락하지 않고 싸우러 나왔습니다. 우리 하나님 여호와께서 그를 우리에게 넘기셨습니다.', '2:26–33'],
+          ['바산 왕 옥', '"그를 두려워 말라 내가 그와 그 모든 백성과 그 땅을 네 손에 붙였으니" 옥의 침상은 철 침상으로, 길이가 아홉 규빗, 너비가 네 규빗이었습니다.', '3:2, 11'],
+          ['요단 동편 땅', '르우벤 자손과 갓 자손, 그리고 므낫세 반 지파에게 주었습니다.', '3:12–13'],
+          ['형제들 앞에서', '그 지파의 군인들은 무장하고 형제들보다 앞서 건너가, 형제들도 안식을 얻은 뒤에야 자기 기업으로 돌아오기로 했습니다.', '3:18–20'],
+          ['여호수아에게', '"너희는 그들을 두려워하지 말라 너희 하나님 여호와 그가 너희를 위하여 싸우시리라"', '3:21–22']],
+        end: '주지 않으신 땅은 넘보지 않고, 주신 땅은 두려워하지 않고 받습니다. 땅을 나누어 주시는 분은 여호와이십니다.' });
+      await lines(['ME', '사십 년 전에는 "싸우시리라"는 말씀을 믿지 않았지. 이번에는 그 말씀대로 시혼과 옥의 땅을 받았어. 새 세대는 그것을 자기 눈으로 보았고.', '1:30; 3:21']);
+      G.camBack();
+    } },
+    // ── 3:23–29 모세의 간구와 "그만해도 족하니" ──
+    { at: 'joshua', label: '곁에서 듣기', hint: '여호수아 곁으로 가서, 모세가 털어놓는 기도 이야기를 들으세요', go: async () => {
+      G.camTo(720, 350);
+      await lines(['MOSESO', '때에 내가 여호와께 {{간구하기를}}', '3:23']);
+      const mb = G.byId.mosesB; mb.vis = true; mb.dir = 1; mb.o.bow = 1;
+      await toMem(1250, 322, '모세가 돌아보는 날 · 벳브올 맞은편 골짜기');
+      await lines(['MOSESO', '주 여호와여 주께서 주의 크심과 주의 권능을 주의 종에게 나타내시기를 시작하였사오니 천지간에 무슨 신이 능히 주의 행하신 일 곧 주의 큰 능력으로 행하신 일 같이 행할 수 있으리이까', '3:24'],
+        ['MOSESO', '구하옵나니 {{나로 건너가게 하사}} 요단 저편에 있는 아름다운 땅 아름다운 산과 레바논을 보게 하옵소서', '3:25'],
+        ['ME', '사십 년을 이끌어 온 모세의 소원이야. 저 강 하나만 건너면 되는데.']);
+      G.sfx.holy(); G.spark(1200, 370, 10);
+      await lines(['MOSESO', '여호와께서 너희의 연고로 내게 진노하사 내 말을 듣지 아니하시고 내게 이르시기를', '3:26'],
+        ['YHWH', '{{그만해도 족하니}} 이 일로 다시 내게 말하지 말라', '3:26']);
+      mb.o.bow = 0;
+      await lines(['YHWH', '너는 {{비스가 산 꼭대기에}} 올라가서 눈을 들어 동서 남북을 바라고 네 눈으로 그 땅을 보라 네가 이 요단을 건너지 못할 것임이니라', '3:27'],
+        ['YHWH', '너는 {{여호수아에게}} 명하고 그를 담대케 하며 그를 강경케 하라 그는 이 백성을 거느리고 건너가서 네가 볼 땅을 그들로 기업으로 얻게 하리라', '3:28']);
+      await G.ask('ME', '기록자의 질문 — 건너가게 해 달라는 모세의 간구에, 여호와께서는 무엇이라 하셨나요?', ['"그만해도 족하니 이 일로 다시 내게 말하지 말라"', '"사십 일을 더 구하면 건너게 하리라."', '"여호수아 대신 네가 건너가라."'], 0,
+        ['ME', '맞아. 하나님은 "아니"라고 하셨어. 그래도 그 땅을 눈으로 보게 하시고, 백성을 이끌 여호수아를 세워 주셨지. 모세는 그 대답을 숨기지 않고 백성에게 그대로 전하고 있어.', '3:26–28']);
+      await lines(['NOTE', '민수기는 그 까닭을 알려 줍니다. 가데스의 므리바 물에서 모세와 아론이 여호와를 믿지 아니하고, 그분의 거룩함을 이스라엘 자손의 눈앞에 나타내지 아니했기 때문입니다.', '민 20:12']);
+      await toNow(730, 350);
+      resetEnts(NOW.filter(d => d.id === 'mosesB'));
+      G.face('moses', 1); G.emote('joshua', '!', 1500);
+      await lines(['V', '그때에 우리가 {{벨브올 맞은편 골짜기에}} 거하였었느니라', '3:29'],
+        ['ME', '모세는 건너지 못해도 말씀은 건너간다. 그래서 모세는 지금, 남은 힘을 다해 이 말씀을 새 세대에게 맡기고 있는 거야.']);
+      G.face('moses', -1);
+      G.camBack();
+    } },
+    // ── 4:1–20 가감하지 말라, 호렙의 그날을 잊지 말라, 형상을 만들지 말라 ──
+    { at: 'moses', label: '듣기', hint: '다시 모세 앞으로 가서 규례와 법도를 가르치는 말씀을 들으세요', go: async () => {
+      G.camTo(650, 345); hush();
+      await lines(['MOSESO', '이스라엘아 이제 내가 너희에게 가르치는 규례와 법도를 {{듣고 준행하라}} 그리하면 너희가 살 것이요 너희의 열조의 하나님 여호와께서 너희에게 주시는 땅에 들어가서 그것을 얻게 되리라', '4:1'],
+        ['MOSESO', '내가 너희에게 명하는 말을 너희는 {{가감하지 말고}} 내가 너희에게 명하는 너희 하나님 여호와의 명령을 지키라', '4:2'],
+        ['ME', '더하지도 말고 빼지도 말라. 말씀은 내 마음에 맞게 고쳐 쓰는 것이 아니라, 받은 그대로 듣고 지키는 거야. 받아 적는 나도 마찬가지고.', '4:2'],
+        ['MOSESO', '너희는 지켜 행하라 그리함은 열국 앞에 너희의 지혜요 너희의 지식이라', '4:6'],
+        ['MOSESO', '우리 하나님 여호와께서 우리가 그에게 기도할 때마다 우리에게 {{가까이 하심과}} 같이 그 신의 가까이 함을 얻은 나라가 어디 있느냐', '4:7'],
+        ['MOSESO', '오직 너는 스스로 삼가며 네 마음을 힘써 지키라 두렵건대 네가 그 목도한 일을 {{잊어버릴까 하노라}} 두렵건대 네 생존하는 날 동안에 그 일들이 네 마음 속에서 떠날까 하노라', '4:9']);
+      G.face('dad', 1); G.face('kid', -1); G.emote('dad', '·', 1500);
+      await lines(['MOSESO', '너는 그 일들을 {{네 아들들과 네 손자들에게}} 알게 하라', '4:9'],
+        ['MOSESO', '네가 호렙 산에서 네 하나님 여호와 앞에 섰던 날에', '4:10']);
+      G.face('kid', 1);
+      await toMem(HORX, 296, '모세가 돌아보는 날 · 호렙 산');
+      await lines(['YHWH', '날에 여호와께서 내게 이르시기를 나를 위하여 백성을 모으라 내가 그들에게 내 말을 들려서 그들로 세상에 사는 날 동안 나 경외함을 배우게 하며 {{그 자녀에게 가르치게}} 하려 하노라', '4:10']);
+      G.sfx.holy(); G.tween(G.S, 'hdark', 1, 1400); await G.tween(G.S, 'hfire', 1, 1400);
+      HCROWD.forEach((id, i) => { if (i % 2) G.emote(id, '!', 1500); });
+      await lines(['MOSESO', '너희가 가까이 나아와서 산 아래 서니 그 산에 {{불이 붙어 화염이 충천하고}} 유암과 구름과 흑암이 덮였는데', '4:11'],
+        ['MOSESO', '여호와께서 화염 중에서 너희에게 말씀하시되 {{음성뿐이므로}} 너희가 그 말소리만 듣고 형상은 보지 못하였느니라', '4:12']);
+      await G.show('htab', 450);
+      await lines(['MOSESO', '여호와께서 그 언약을 너희에게 반포하시고 너희로 지키라 명하셨으니 곧 {{십계명이며}} 두 돌판에 친히 쓰신 것이라', '4:13'],
+        ['MOSESO', '여호와께서 호렙 산 화염 중에서 너희에게 말씀하시던 날에 너희가 아무 {{형상도 보지 못하였은즉}} 너희는 깊이 삼가라', '4:15'],
+        ['MOSESO', '두렵건대 스스로 부패하여 자기를 위하여 아무 형상대로든지 {{우상을 새겨 만들되}} 남자의 형상이라든지, 여자의 형상이라든지,', '4:16'], ['MOSESO', '땅 위에 있는 아무 짐승의 형상이라든지, 하늘에 나는 아무 새의 형상이라든지, 땅 위에 기는 아무 곤충의 형상이라든지, 땅 아래 물 속에 있는 아무 어족의 형상이라든지 만들까 하노라', '4:17–18'],
+        ['MOSESO', '또 두렵건대 네가 하늘을 향하여 눈을 들어 일월 성신 하늘 위의 군중 곧 너희 하나님 여호와께서 천하 만민을 위하여 분정하신 것을 보고 미혹하여 그것에 경배하며 섬길까 하노라', '4:19']);
+      await G.ask('ME', '기록자의 질문 — 호렙 산에서 여호와께서 불길 가운데에서 말씀하실 때, 이스라엘은 무엇을 보고 들었나요?', ['빛나는 사람의 모습을 보았다', '말소리만 듣고 형상은 보지 못했다', '아무 소리도 듣지 못했다'], 1,
+        ['ME', '맞아. 그래서 하나님을 어떤 모양으로도 만들어 섬기면 안 돼. 하나님은 눈에 보이는 형상이 아니라 {{말씀}}으로 자기를 알리셨어.', '4:12, 15–16']);
+      await toNow();
+      resetEnts(HOREB);
+      await lines(['MOSESO', '여호와께서 너희를 택하시고 너희를 {{쇠풀무 곧 애굽에서}} 인도하여 내사 자기 기업의 백성을 삼으신 것이 오늘과 같아도', '4:20'],
+        ['ME', '보지 못한 부모 세대의 그날을, 모세는 "네가 그 목도한 일"이라고 말해. 말씀으로 전해 들은 자녀도 그 자리에 선 사람이 되는 거야.', '4:9–10']);
+      G.camBack();
+    } },
+    // ── 4:21–43 여호와는 하나님이시요 다른 신이 없음을 ──
+    { at: 'elder', label: '곁에서 듣기', hint: '장로 곁으로 가서, 돌아보는 말씀의 끝을 들으세요', go: async () => {
+      G.camTo(650, 345); hush();
+      await lines(['MOSESO', '너희는 스스로 삼가서 너희 하나님 여호와께서 너희와 세우신 언약을 잊어버려서 네 하나님 여호와께서 금하신 아무 형상의 우상이든지 조각하지 말라 네 하나님 여호와는 {{소멸하는 불이시요}} 질투하는 하나님이시니라', '4:23–24'],
+        ['MOSESO', '네가 그 땅에서 아들을 낳고 손자를 얻으며 오래 살 때에 만일 스스로 부패하여 무슨 형상의 우상이든지 조각하여 네 하나님 여호와 앞에 악을 행함으로 그의 노를 격발하면', '4:25'], ['MOSESO', '내가 오늘날 천지를 불러 증거를 삼노니 너희가 요단을 건너가서 얻는 땅에서 속히 망할 것이라 너희가 거기서 너희 날이 길지 못하고 전멸될 것이니라 여호와께서 너희를 열국 중에 흩으실 것이요', '4:26–27'],
+        ['MOSESO', '그러나 네가 거기서 네 하나님 여호와를 구하게 되리니 만일 {{마음을 다하고 성품을 다하여}} 그를 구하면 만나리라', '4:29'],
+        ['MOSESO', '네 하나님 여호와는 {{자비하신 하나님이심이라}} 그가 너를 버리지 아니하시며 너를 멸하지 아니하시며 네 열조에게 맹세하신 언약을 잊지 아니하시리라', '4:31'],
+        ['ME', '소멸하는 불이신 하나님, 그리고 자비하신 하나님. 모세는 둘 다 숨기지 않고 말해.', '4:24, 31']);
+      G.tween(G.S, 'glow', 1, 1200);
+      await lines(['MOSESO', '네가 있기 전 하나님이 사람을 세상에 창조하신 날부터 지금까지 지나간 날을 상고하여 보라 하늘 이 끝에서 저 끝까지 {{이런 큰 일이 있었느냐}} 이런 일을 들은 적이 있었느냐', '4:32'],
+        ['MOSESO', '어떤 국민이 불 가운데서 말씀하시는 하나님의 음성을 너처럼 듣고 생존하였었느냐', '4:33'],
+        ['MOSESO', '어떤 신이 와서 시험과 이적과 기사와 전쟁과 {{강한 손과 편 팔과}} 크게 두려운 일로 한 민족을 다른 민족에게서 인도하여 낸 일이 있느냐 이는 다 너희 하나님 여호와께서 애굽에서 너희를 위하여 너희의 목전에서 행하신 일이라', '4:34']);
+      stir('!');
+      await lines(['MOSESO', '이것을 네게 나타내심은 {{여호와는 하나님이시요 그 외에는 다른 신이 없음을}} 네게 알게 하려 하심이니라', '4:35'],
+        ['MOSESO', '여호와께서 네 열조를 {{사랑하신고로}} 그 후손 너를 택하시고 큰 권능으로 친히 인도하여 애굽에서 나오게 하시며', '4:37']);
+      G.sfx.chime(); G.spark(MX, MY - 50, 16);
+      await lines(['MOSESO', '그런즉 너는 오늘날 상천 하지에 {{오직 여호와는 하나님이시요 다른 신이 없는 줄을 알아 명심하고}}', '4:39'],
+        ['MOSESO', '오늘 내가 네게 명하는 여호와의 규례와 명령을 지키라 너와 네 후손이 복을 받아 네 하나님 여호와께서 네게 주시는 땅에서 한 없이 오래 살리라', '4:40'],
+        ['ME', '사십 년을 돌아본 끝에 모세가 내놓은 결론은 하나야. 여호와만 하나님이시다. 그러니 그분의 말씀을 지키라.', '4:39–40']);
+      G.tween(G.S, 'glow', 0, 900);
+      await G.skim({ title: '요단 동편의 도피성 셋', ref: '신명기 4:41–43', lead: '그때에 모세가 요단 이쪽 해 돋는 쪽에서 세 성읍을 구별했습니다. 원한 없이 부지중에 이웃을 죽인 사람이 그리로 피하여 살게 하려는 것입니다 (4:41–42).',
+        rows: [['베셀', '르우벤 지파를 위하여, 광야 평원에 있는 성읍.', '4:43'], ['길르앗 라못', '갓 지파를 위하여.', '4:43'], ['바산 골란', '므낫세 지파를 위하여.', '4:43']],
+        end: '민수기에서 명령하신 도피성 여섯 가운데 요단 동편의 셋입니다 (민 35:14).' });
+      await lines(['V', '모세가 이스라엘 자손에게 선포한 {{율법이}} 이러하니라', '4:44'],
+        ['ME', '돌아보는 말씀은 여기까지. 이제 모세는 호렙에서 받은 언약의 말씀을 새 세대에게 다시 들려주려 해.', '5:1']);
+      G.camBack();
+    } }
+  ],
+  looks: [
+    { id: 'd1-jordan', name: '요단 저쪽', at: [930, 312], lines: [['V', '모세가 {{요단}} 저편 모압 땅에서 이 율법 설명하기를 시작하였더라', '1:5'], ['ME', '신명기는 거의 전부가 이 강 가에서 한 말씀이야. 건너기 전에, 먼저 듣는 거야.']] },
+    { id: 'd1-pillar', name: '앞서 가시는 하나님', at: 'cpill', lines: [['MOSESO', '그는 너희 앞서 행하시며 장막 칠 곳을 찾으시고 {{밤에는 불로, 낮에는 구름으로}} 너희의 행할 길을 지시하신 자니라', '1:33'], ['ME', '길을 찾아 주시고, 머물 곳까지 먼저 살펴 주신 하나님.']] },
+    { id: 'd1-kid', name: '사로잡히리라 하던 아이들', at: 'kid', lines: [['YHWH', '너희가 사로잡히리라 하던 너희의 아이들과 당일에 선악을 분변치 못하던 너희 자녀들 그들은 그리로 들어갈 것이라', '1:39'], ['ME', '부모들은 아이들이 사로잡힐 것이라며 두려워했지. 하나님은 바로 그 아이들에게 땅을 주겠다고 하셨어.', '민 14:31']] },
+    { id: 'd1-near', name: '가까이 계시는 하나님', at: 'tom', lines: [['MOSESO', '우리 하나님 여호와께서 우리가 그에게 기도할 때마다 우리에게 {{가까이 하심과}} 같이 그 신의 가까이 함을 얻은 나라가 어디 있느냐', '4:7'], ['MOSESO', '오늘 내가 너희에게 선포하는 이 율법과 같이 그 규례와 법도가 공의로운 큰 나라가 어디 있느냐', '4:8']] },
+    { id: 'd1-pisgah', name: '비스가 산', at: [1300, 312], lines: [['YHWH', '너는 비스가 산 꼭대기에 올라가서 눈을 들어 동서 남북을 바라고 네 눈으로 그 땅을 보라', '3:27'], ['NOTE', '신명기의 맨 끝에서 모세는 이 말씀대로 느보 산 비스가 꼭대기에 올라, 여호와께서 보이시는 온 땅을 바라봅니다.', '34:1–4']] }
+  ],
+  quiz: [
+    { q: '호렙 산에서 가데스 바네아까지는 며칠 길이었나요?', o: ['사십 일 길', '열하룻길', '사흘 길'], a: 1, why: '"호렙 산에서 세일 산을 지나 가데스 바네아에까지 열하룻 길이었더라"(1:2). 그런데 모세가 이 말씀을 전한 때는 마흔째 해 열한째 달이었습니다(1:3).' },
+    { q: '모세가 "구하옵나니 나로 건너가게 하사" 하고 간구했을 때 여호와께서 하신 말씀은?', o: ['"그만해도 족하니 이 일로 다시 내게 말하지 말라"', '"네 말대로 되리라."', '"백성에게 물어보라."'], a: 0, why: '"그만해도 족하니 이 일로 다시 내게 말하지 말라"(3:26). 그 대신 비스가 산 꼭대기에서 그 땅을 바라보게 하시고, 여호수아를 강하게 하라 하셨습니다(3:27–28).' },
+    { q: '호렙 산 불길 가운데에서 말씀하실 때 이스라엘이 "아무 형상도 보지 못하였은즉", 모세는 무엇을 하지 말라고 했나요?', o: ['산에 다시 오르지 말라', '불을 피우지 말라', '아무 형상대로든지 우상을 새겨 만들지 말라'], a: 2, why: '"너희가 아무 형상도 보지 못하였은즉 너희는 깊이 삼가라"(4:15–16).' }
+  ],
+  verse: { text: '그런즉 너는 오늘날 상천 하지에 오직 여호와는 하나님이시요 다른 신이 없는 줄을 알아 명심하고', ref: '신명기 4:39' }
+};
+
+// ════════════════════════ 2장 이스라엘아 들으라 ════════════════════════
+const picT = t => '모세의 말씀을 옮긴 그림 · ' + t;
+const D2 = {
+  id: 'shema', book: 'deu', num: '2장', title: '이스라엘아 들으라', range: '신명기 5–11장',
+  summary: '모세가 온 이스라엘을 불러, 호렙에서 받은 언약의 말씀을 새 세대에게 다시 들려준다. 그리고 그 모든 말씀의 한가운데에 있는 한마디를 전한다. "이스라엘아 들으라"',
+  state: { mem: 0, memT: '', hfire: 0, hdark: 0, glow: 0, night: 0, dusk: 0, zone: 0, manna: 0 },
+  start: { map: 's', x: 150, y: 600 },
+  maps: { s: mkMap({ home: true }) },
+  intro: async () => {
+    G.camTo(650, 345);
+    await lines(['V', '모세가 {{온 이스라엘을}} 불러 그들에게 이르되', '5:1'],
+      ['MOSESO', '이스라엘아 오늘 내가 너희 귀에 말하는 규례와 법도를 {{듣고 그것을 배우며 지켜 행하라}}', '5:1'],
+      ['ME', '듣고, 배우고, 지켜 행하라. 신명기의 한가운데로 들어간다.']);
+    G.camBack();
+  },
+  steps: [
+    // ── 5장 십계명을 다시 ──
+    { at: 'moses', label: '듣기', hint: '모세 앞으로 가서, 다시 들려주는 언약의 말씀을 들으세요', go: async () => {
+      G.camTo(650, 345); hush();
+      await lines(['MOSESO', '우리 하나님 여호와께서 {{호렙 산에서}} 우리와 언약을 세우셨나니', '5:2'],
+        ['MOSESO', '이 언약은 여호와께서 우리 열조와 세우신 것이 아니요 {{오늘날 여기 살아 있는 우리}} 곧 우리와 세우신 것이라', '5:3'],
+        ['ME', '호렙의 그날, 이 사람들은 어린아이였거나 아직 태어나지도 않았어. 그런데 모세는 "우리와 세우신 것이라"라고 해. 언약은 옛사람들의 것이 아니라 오늘 듣는 이들의 것이야.', '5:3']);
+      G.S.hfire = 1; G.S.hdark = .8;
+      await toMem(HORX, 296, '모세가 돌아보는 날 · 호렙 산');
+      await lines(['MOSESO', '여호와께서 산 위 불 가운데서 너희와 대면하여 말씀하시매', '5:4'],
+        ['MOSESO', '때에 너희가 불을 두려워하여 산에 오르지 못하므로 내가 {{여호와와 너희 중간에 서서}} 여호와의 말씀을 너희에게 전하였노라', '5:5']);
+      G.sfx.holy();
+      await lines(['YHWH', '나는 너를 애굽 땅에서 {{종 되었던 집에서 인도하여 낸}} 너희 하나님 여호와로라', '5:6'],
+        ['ME', '명령보다 먼저 나오는 말씀. "종 되었던 집에서 인도하여 낸 너희 하나님 여호와로라" 계명은 건짐받은 백성에게 주신 거야.', '5:6']);
+      await G.skim({ title: '다시 듣는 열 가지 말씀', ref: '신명기 5:7–21', lead: '여호와께서 산 위 불 가운데에서 온 총회에 이르신 말씀입니다.',
+        rows: [['첫째', '"나 외에는 위하는 신들을 네게 있게 말지니라"', '5:7'],
+          ['둘째', '"너는 자기를 위하여 새긴 우상을 만들지 말고 … 그것들에게 절하지 말며 그것들을 섬기지 말라"', '5:8–9'],
+          ['셋째', '"너는 너의 하나님 여호와의 이름을 망령되이 일컫지 말라"', '5:11'],
+          ['넷째', '"여호와 너의 하나님이 네게 명한 대로 안식일을 지켜 거룩하게 하라"', '5:12'],
+          ['다섯째', '"너는 너의 하나님 여호와의 명한 대로 네 부모를 공경하라"', '5:16'],
+          ['여섯째', '"살인하지 말지니라"', '5:17'],
+          ['일곱째', '"간음하지도 말지니라"', '5:18'],
+          ['여덟째', '"도적질하지도 말지니라"', '5:19'],
+          ['아홉째', '"네 이웃에 대하여 거짓 증거하지도 말지니라"', '5:20'],
+          ['열째', '"네 이웃의 아내를 탐내지도 말지니라" "네 이웃의 집이나 그의 밭이나 그의 남종이나 그의 여종이나 그의 소나 그의 나귀나 무릇 네 이웃의 소유를 탐내지 말지니라"', '5:21']],
+        end: '출애굽기 20장에서 들은 그 말씀을, 약속의 땅 문턱에서 새 세대가 다시 듣습니다.', speed: 420 });
+      await lines(['YHWH', '너는 기억하라 네가 애굽 땅에서 {{종이 되었더니}} 너의 하나님 여호와가 강한 손과 편 팔로 너를 거기서 인도하여 내었나니 그러므로 너의 하나님 여호와가 너를 명하여 {{안식일을 지키라}} 하느니라', '5:15']);
+      await G.ask('ME', '기록자의 질문 — 십계명을 다시 전하면서, 모세는 안식일을 지킬 까닭으로 무엇을 기억하라고 했나요?', ['애굽 땅에서 종이 되었던 너를 여호와께서 인도하여 내셨다', '광야에서 만나가 그쳤다', '성막을 다 지었다'], 0,
+        ['ME', '맞아. 출애굽기에서는 엿새 동안 만드시고 일곱째 날에 쉬신 창조를(출 20:11), 여기서는 종살이에서 건지신 구원을 기억하게 해. 안식일은 지으시고 건지신 하나님을 기억하는 날이야.', '5:15; 출 20:11']);
+      await G.show('htab', 450);
+      await lines(['MOSESO', '여호와께서 이 모든 말씀을 산 위 불 가운데, 구름 가운데, 흑암 가운데서 큰 음성으로 너희 총회에 이르신 후에 {{더 말씀하지 아니하시고}} 그것을 두 돌판에 써서 내게 주셨느니라', '5:22']);
+      G.face('he1', 1); G.face('he2', 1);
+      await Promise.all([G.move('he1', 2420, 358, 40), G.move('he2', 2400, 384, 44)]);
+      await lines(['MOSESO', '너희 지파의 두령과 장로들이 내게 나아와', '5:23'],
+        ['ELDER', '우리 하나님 여호와께서 그 영광과 위엄을 우리에게 보이시매 불 가운데서 나오는 음성을 우리가 들었고 하나님이 사람과 말씀하시되 그 사람이 생존하는 것을 오늘날 우리가 보았나이다', '5:24'],
+        ['ELDER', '당신은 가까이 나아가서 우리 하나님 여호와의 하시는 말씀을 다 듣고 우리 하나님 여호와의 당신에게 이르시는 것을 다 우리에게 전하소서 {{우리가 듣고 행하겠나이다}}', '5:27'],
+        ['YHWH', '이 백성이 네게 말하는 그 말소리를 내가 들은즉 그 말이 다 옳도다', '5:28'],
+        ['YHWH', '다만 그들이 항상 {{이같은 마음을 품어}} 나를 경외하며 나의 모든 명령을 지켜서 그들과 그 자손이 영원히 복받기를 원하노라', '5:29'],
+        ['ME', '하나님이 바라시는 것은 그날 한 번의 대답이 아니라, "항상" 이 마음을 품는 것이구나.', '5:29']);
+      await toNow();
+      resetEnts(HOREB);
+      await lines(['MOSESO', '그런즉 너희 하나님 여호와께서 너희에게 명령하신 대로 너희는 삼가 행하여 {{좌로나 우로나 치우치지 말고}}', '5:32'],
+        ['MOSESO', '너희 하나님 여호와께서 너희에게 명하신 모든 도를 행하라 그리하면 너희가 삶을 얻고 복을 얻어서 너희의 얻은 땅에서 너희의 날이 장구하리라', '5:33']);
+      G.camBack();
+    } },
+    // ── 6:1–9 쉐마 ──
+    { at: 'moses', label: '듣기', hint: '모세 앞에서, 이 책의 한가운데 있는 말씀을 들으세요', go: async () => {
+      G.camTo(650, 345); hush();
+      await lines(['MOSESO', '이는 곧 너희 하나님 여호와께서 너희에게 가르치라 명하신 바 명령과 규례와 법도라', '6:1'],
+        ['MOSESO', '곧 너와 네 아들과 네 손자로 평생에 네 하나님 여호와를 경외하며 내가 너희에게 명한 그 모든 규례와 명령을 지키게 하기 위한 것이며 또 네 날을 장구케 하기 위한 것이라', '6:2']);
+      G.sfx.holy(); await G.tween(G.S, 'glow', 1, 1200);
+      await lines(['MOSESO', '{{이스라엘아 들으라}} 우리 하나님 여호와는 오직 하나인 {{여호와시니}}', '6:4'],
+        ['MOSESO', '너는 {{마음을 다하고 성품을 다하고 힘을 다하여}} 네 하나님 여호와를 {{사랑하라}}', '6:5']);
+      stir('heart');
+      await lines(['NOTE', '"들으라"는 히브리 말로 {{쉐마}}입니다. 그래서 이 말씀을 "쉐마"라고 부릅니다.'],
+        ['ME', '하나님은 한 분뿐이시니, 마음도 나누지 말고 온전히 그분을 사랑하라. 십계명의 첫머리와 같은 말씀이야.', '5:6–7; 6:4–5'],
+        ['MOSESO', '오늘날 내가 네게 명하는 이 말씀을 너는 {{마음에 새기고}}', '6:6'],
+        ['NOTE', '모세는 이어서, 이 말씀을 마음에 새긴 사람의 하루가 어떤 모습일지를 말합니다. 이제 보는 장면은 실제로 있었던 일이 아니라, {{모세의 말씀(6:7–9)을 그림으로 옮긴 것}}입니다.']);
+      G.tween(G.S, 'glow', 0, 600);
+      const px = G.P.x, py = G.P.y;
+      await G.fadeOut(420);
+      G.S.mem = 2; G.S.memT = picT('말씀을 마음에 새긴 집'); G.S.zone = 1;
+      put('P', 3690, 520, 1); G.camBack(); G.snapCam();
+      await G.fadeIn(420);
+      const fa = G.byId.fa, ch = G.byId.ch, home = G.byId.home;
+      const T = [
+        ['집에 앉았을 때', 3792, 462, async () => {
+          fa.vis = false; ch.vis = false; G.byId.sit.vis = true; home.o.lamp = 1; G.sfx.pop();
+          await lines(['MOSESO', '네 자녀에게 {{부지런히 가르치며}}', '6:7'],
+            ['MOSESO', '{{집에 앉았을 때에든지}}', '6:7'],
+            ['ME', '집에 앉아 쉬는 시간. 아버지가 아이와 마주 앉아 그 말씀을 들려준다.']);
+        }],
+        ['길을 갈 때', 3990, 552, async () => {
+          G.byId.sit.vis = false; fa.vis = true; ch.vis = true;
+          put('fa', 3900, 524, 1); put('ch', 3872, 532, 1);
+          G.move('fa', 4086, 520, 34); G.move('ch', 4058, 529, 34);
+          await lines(['MOSESO', '{{길에 행할 때에든지}}', '6:7'],
+            ['ME', '밭으로, 성문으로 걸어가는 길 위에서도. 걸음을 맞추며 그 말씀을 이야기한다.']);
+          await settle(['fa', 'ch'], 9000);
+        }],
+        ['누워 있을 때', 3650, 506, async () => {
+          await G.tween(G.S, 'night', .8, 900);
+          G.byId.bed.vis = true; put('fa', 3662, 461, 1); put('ch', 3674, 475, 1); fa.o.lie = true; ch.o.lie = true;
+          await lines(['MOSESO', '{{누웠을 때에든지}}', '6:7'],
+            ['ME', '하루를 마치고 자리에 누워서도. 잠들기 전 마지막 이야기가 그 말씀이다.']);
+        }],
+        ['일어날 때', 3712, 498, async () => {
+          fa.o.lie = false; ch.o.lie = false; put('fa', 3640, 462, 1); put('ch', 3676, 470, -1);
+          await G.tween(G.S, 'night', 0, 1100);
+          G.byId.bed.vis = false; G.emote('ch', '♪', 1500);
+          await lines(['MOSESO', '{{일어날 때에든지}} 이 말씀을 강론할 것이며', '6:7'],
+            ['ME', '눈을 뜨는 아침에도. 앉고, 걷고, 눕고, 일어나는 하루 전부야.']);
+          G.move('fa', 3830, 460, 60); G.move('ch', 3794, 470, 60);
+          await settle(['fa', 'ch'], 9000); G.face('fa', 1); G.face('ch', 1);
+        }],
+        ['손목과 미간', 3830, 462, async () => {
+          put('fa', 3830, 460, 1); G.byId.mark.vis = true; G.sfx.chime(); G.spark(3834, 440, 8);
+          await lines(['MOSESO', '너는 또 그것을 네 {{손목에 매어 기호를 삼으며 네 미간에 붙여 표를 삼고}}', '6:8'],
+            ['ME', '손이 하는 일에도, 눈이 향하는 곳에도 그 말씀이 늘 함께 있도록.']);
+        }],
+        ['문설주와 바깥 문', 3772, 436, async () => {
+          G.sfx.chime(); await G.tween(home.o, 'wrote', 1, 700);
+          await lines(['MOSESO', '또 네 집 {{문설주와 바깥 문에}} 기록할지니라', '6:9']);
+          G.camTo(4240, 352); G.sfx.chime(); await G.tween(G.byId.gate.o, 'wrote', 1, 700);
+          await lines(['ME', '집을 드나들 때에도, 성읍을 드나들 때에도. 마음에서 시작한 말씀이 집으로, 온 성읍으로 번져 간다.', '6:6–9']);
+          G.camBack();
+        }]
+      ];
+      let k = 0;
+      await G.roam({
+        hint: () => k < T.length ? `모세의 말씀을 따라가 보세요: ${T[k][0]} (${k}/${T.length})` : '',
+        targets: () => k < T.length ? [{ x: T[k][1], y: T[k][2], r: 46, label: T[k][0] + ' 보기', act: async () => {
+          const i = k; k = 99;
+          await G.run(T[i][3]);
+          k = i + 1; G.hud();
+          if (k >= T.length) G.mini.done();
+        } }] : []
+      });
+      await G.fadeOut(420);
+      resetEnts(HOMEP);
+      G.S.mem = 0; G.S.memT = ''; G.S.zone = 0; G.S.night = 0;
+      put('P', px, py); G.camTo(650, 345); G.snapCam();
+      await G.fadeIn(420);
+      await G.ask('ME', '기록자의 질문 — 모세는 이 말씀을 언제 자녀에게 가르치라고 했나요?', ['안식일과 절기에만', '집에 앉았을 때에든지, 길을 갈 때에든지, 누워 있을 때에든지, 일어날 때에든지', '자녀가 스무 살이 된 뒤에'], 1,
+        ['ME', '맞아. 특별한 날에만이 아니라 앉고 걷고 눕고 일어나는 모든 때에. 하나님을 사랑하는 일은 삶 전체에 걸친 일이야.', '6:7']);
+      await lines(['NOTE', '한 율법사가 "율법 중에 어느 계명이 크니이까" 하고 물었을 때, 예수님은 이 말씀으로 대답하셨습니다. "네 마음을 다하고 목숨을 다하고 뜻을 다하여 주 너의 하나님을 사랑하라 하셨으니 이것이 {{크고 첫째 되는 계명이요}}"', '마 22:37–38']);
+      G.camBack();
+    } },
+    // ── 6:10–25 배부를 때 잊지 말라, 아들이 묻거든 ──
+    { at: 'dad', label: '곁에서 듣기', hint: '아이와 함께 선 아버지 곁으로 가서 이어지는 말씀을 들으세요', go: async () => {
+      G.camTo(650, 345);
+      await lines(['MOSESO', '네 하나님 여호와께서 네 열조 아브라함과 이삭과 야곱을 향하여 네게 주리라 맹세하신 땅으로 너로 들어가게 하시고', '6:10']);
+      await toMem(4240, 352, picT('들어갈 땅'), 2);
+      await lines(['MOSESO', '네가 {{건축하지 아니한}} 크고 아름다운 성읍을 얻게 하시며', '6:10']);
+      G.camTo(3740, 350);
+      await lines(['MOSESO', '네가 {{채우지 아니한}} 아름다운 물건이 가득한 집을 얻게 하시며', '6:11']);
+      G.camTo(3540, 392);
+      await lines(['MOSESO', '네가 {{파지 아니한}} 우물을 얻게 하시며', '6:11']);
+      G.camTo(4040, 360);
+      await lines(['MOSESO', '네가 {{심지 아니한}} 포도원과 감람 나무를 얻게 하사 너로 배불리 먹게 하실 때에', '6:11'],
+        ['MOSESO', '너는 조심하여 너를 애굽 땅 종 되었던 집에서 인도하여 내신 {{여호와를 잊지 말고}}', '6:12'],
+        ['ME', '짓지 않은 집, 파지 않은 우물, 심지 않은 포도원. 전부 받은 것이야. 그런데 배부를 때가 오히려 잊기 쉬운 때라고 모세는 미리 일러 줘.', '6:10–12'],
+        ['MOSESO', '네 하나님 여호와를 경외하며 {{섬기며}} 그 이름으로 맹세할 것이니라', '6:13'],
+        ['MOSESO', '너희가 맛사에서 시험한 것 같이 너희의 하나님 여호와를 {{시험하지 말고}}', '6:16'],
+        ['NOTE', '예수님은 광야에서 마귀에게 시험받으실 때 이 말씀들로 대답하셨습니다. "주 너의 하나님을 {{시험치 말라}}", "주 너의 하나님께 경배하고 {{다만 그를 섬기라}}"', '마 4:7, 10']);
+      G.camTo(3770, 366); G.face('fa', -1); G.face('ch', 1); G.emote('ch', '?', 2200);
+      await lines(['MOSESO', '후일에 {{네 아들이 네게 묻기를}} 우리 하나님 여호와의 명하신 증거와 말씀과 규례와 법도가 무슨 뜻이뇨 하거든', '6:20'],
+        ['MOSESO', '너는 네 아들에게 이르기를 우리가 옛적에 애굽에서 {{바로의 종이}} 되었더니 여호와께서 권능의 손으로 우리를 애굽에서 인도하여 내셨나니', '6:21']);
+      G.emote('ch', '!', 1500);
+      await lines(['MOSESO', '우리 열조에게 맹세하신 땅으로 우리에게 주어 들어가게 하시려고 우리를 거기서 인도하여 내시고', '6:23'],
+        ['MOSESO', '여호와께서 우리에게 이 모든 규례를 지키라 명하셨으니 이는 우리로 우리 하나님 여호와를 경외하여 {{항상 복을 누리게}} 하기 위하심이며', '6:24'],
+        ['ME', '"왜 지켜요?" 하는 아이의 물음에 주는 대답은 규칙 풀이가 아니라 이야기야. 종이던 우리를 하나님이 건져 내셨다는 이야기.', '6:20–21']);
+      await toNow();
+      resetEnts(HOMEP);
+      G.face('dad', 1); G.face('kid', -1); G.emote('kid', '?', 1600);
+      await lines(['ME', '모세 앞에 선 아이들도 언젠가 물을 거야. 그날 들려줄 대답을, 부모들은 지금 듣고 있어.', '6:20']);
+      G.face('kid', 1);
+      G.camBack();
+    } },
+    // ── 7장 수효가 많기 때문이 아니니라 ──
+    { at: 'elder', label: '곁에서 듣기', hint: '장로 곁으로 가서, 택하심에 대한 말씀을 들으세요', go: async () => {
+      G.camTo(650, 345); hush();
+      await lines(['MOSESO', '네 하나님 여호와께서 너를 인도하사 네가 가서 얻을 땅으로 들이시고', '7:1'], ['MOSESO', '일곱 족속을 쫓아내실 때에 네 하나님 여호와께서 그들을 네게 붙여 너로 치게 하시리니 그 때에 너는 그들을 진멸할 것이라 그들과 무슨 언약도 말 것이요 그들을 불쌍히 여기지도 말 것이며 또 그들과 혼인하지 말지니', '7:1–3'], ['MOSESO', '다른 신들을 섬기게 하므로', '7:4'],
+        ['MOSESO', '너는 여호와 네 하나님의 {{성민이라}} 네 하나님 여호와께서 지상 만민 중에서 너를 자기 기업의 백성으로 택하셨나니', '7:6'],
+        ['MOSESO', '여호와께서 너희를 기뻐하시고 너희를 택하심은 너희가 다른 민족보다 {{수효가 많은 연고가 아니라}} 너희는 모든 민족 중에 가장 적으니라', '7:7'],
+        ['MOSESO', '여호와께서 다만 너희를 {{사랑하심을}} 인하여 또는 너희 열조에게 하신 맹세를 지키려 하심을 인하여 자기의 권능의 손으로 너희를 인도하여 내시되 너희를 그 종 되었던 집에서 애굽 왕 바로의 손에서 속량하셨나니', '7:8']);
+      await G.ask('ME', '기록자의 질문 — 여호와께서 이스라엘을 택하신 까닭은 무엇인가요?', ['다른 민족보다 수효가 많아서', '다른 민족보다 강하고 의로워서', '다만 사랑하심으로, 또 조상들에게 하신 맹세를 지키시려고'], 2,
+        ['ME', '맞아. 사랑하신 까닭은, 사랑하셨기 때문이야. 내 쪽에 까닭이 없으니 자랑할 것이 없고, 하나님 쪽에 까닭이 있으니 흔들릴 것도 없어.', '7:7–8']);
+      stir('heart');
+      await lines(['MOSESO', '그런즉 너는 알라 오직 네 하나님 여호와는 하나님이시요 {{신실하신 하나님이시라}} 그를 사랑하고 그 계명을 지키는 자에게는 천 대까지 그 언약을 이행하시며 인애를 베푸시되', '7:9'],
+        ['NOTE', '"우리가 사랑함은 그가 {{먼저 우리를 사랑하셨음이라}}"', '요일 4:19'],
+        ['MOSESO', '네가 혹시 심중에 이르기를 이 민족들이 나보다 많으니 내가 어찌 그를 쫓아 낼 수 있으리요 하리라마는', '7:17'],
+        ['MOSESO', '그들을 두려워 말고 네 하나님 여호와께서 바로와 온 애굽에 행하신 것을 {{잘 기억하되}}', '7:18'],
+        ['ME', '사십 년 전 부모들이 넘어진 바로 그 자리야. "그 백성은 우리보다 장대하며" 모세는 그 두려움에 미리 답을 줘. 기억하라.', '1:28; 7:17–18']);
+      G.camBack();
+    } },
+    // ── 8장 사람이 떡으로만 사는 것이 아니요 ──
+    { at: 'young', label: '곁에서 듣기', hint: '새 세대의 젊은이 곁으로 가서, 광야 사십 년의 뜻을 들으세요', go: async () => {
+      G.camTo(650, 345);
+      await lines(['MOSESO', '네 하나님 여호와께서 이 {{사십 년 동안에}} 너로 광야의 길을 걷게 하신 것을 {{기억하라}}', '8:2'],
+        ['MOSESO', '이는 너를 낮추시며 너를 시험하사 네 마음이 어떠한지 그 명령을 지키는지 아니 지키는지 알려 하심이라', '8:2']);
+      G.S.manna = 1;
+      await toMem(WILX, 326, '모세가 돌아보는 날 · 광야 사십 년');
+      WWALK.forEach((id, i) => { const e = G.byId[id]; G.move(id, e.x + 110, e.y, 16 + (i % 3) * 2); });
+      await lines(['MOSESO', '너를 낮추시며 너로 주리게 하시며 또 너도 알지 못하며 네 열조도 알지 못하던 {{만나를}} 네게 먹이신 것은', '8:3'],
+        ['MOSESO', '{{사람이 떡으로만 사는 것이 아니요 여호와의 입에서 나오는 모든 말씀으로 사는 줄을}} 너로 알게 하려 하심이니라', '8:3'],
+        ['NOTE', '사십 일을 금식하신 뒤 주리신 예수님께 시험하는 자가 "이 돌들이 떡덩이가 되게 하라" 했을 때, 예수님은 이 말씀으로 대답하셨습니다. "사람이 떡으로만 살 것이 아니요 하나님의 입으로 나오는 {{모든 말씀으로 살 것이라}}"', '마 4:4'],
+        ['MOSESO', '이 사십 년 동안에 네 {{의복이 해어지지 아니하였고 네 발이 부릍지 아니하였느니라}}', '8:4'],
+        ['MOSESO', '너는 사람이 그 아들을 징계함 같이 네 하나님 여호와께서 너를 징계하시는 줄 마음에 생각하고', '8:5'],
+        ['ME', '아침마다 내린 만나는 배만 채운 것이 아니었어. "오늘도 하나님의 말씀대로 산다"는 것을 날마다 가르친 거야.', '8:3; 출 16:4']);
+      await settle(WWALK, 12000);
+      await G.fadeOut(420);
+      resetEnts(WILD); G.S.manna = 0; G.S.mem = 2; G.S.memT = picT('아름다운 땅'); G.camTo(4000, 350); G.snapCam();
+      await G.fadeIn(420);
+      await lines(['MOSESO', '네 하나님 여호와께서 너를 {{아름다운 땅에}} 이르게 하시나니 그곳은 골짜기에든지 산지에든지 시내와 분천과 샘이 흐르고', '8:7'],
+        ['MOSESO', '밀과 보리의 소산지요 포도와 무화과와 석류와 감람들의 나무와 꿀의 소산지라', '8:8'],
+        ['MOSESO', '네가 먹어서 배불리고 네 하나님 여호와께서 옥토로 네게 주셨음을 인하여 {{그를 찬송하리라}}', '8:10']);
+      G.camTo(3760, 350);
+      await lines(['MOSESO', '네가 먹어서 배불리고 아름다운 집을 짓고 거하게 되며 또 네 우양이 번성하며 네 은금이 증식되며 네 소유가 다 풍부하게 될 때에', '8:12–13'],
+        ['MOSESO', '네 마음이 교만하여 네 하나님 여호와를 {{잊어버릴까}} 하노라', '8:14'],
+        ['MOSESO', '또 두렵건대 네가 마음에 이르기를 {{내 능과 내 손의 힘으로}} 내가 이 재물을 얻었다 할까 하노라', '8:17'],
+        ['MOSESO', '네 하나님 여호와를 기억하라 {{그가 네게 재물 얻을 능을 주셨음이라}}', '8:18']);
+      await toNow();
+      resetEnts(HOMEP);
+      await lines(['ME', '광야에서는 배고픔이 시험이었고, 그 땅에서는 배부름이 시험이 되겠구나. 어느 쪽에서든 길은 같아. 기억하라, 잊지 말라.', '8:2, 11, 18']);
+      G.camBack();
+    } },
+    // ── 9:1–10:11 네 공의 때문이 아니라, 금송아지를 돌아봄 ──
+    { at: 'moses', label: '듣기', hint: '모세 앞으로 가서, 호렙에서 있었던 부끄러운 일을 돌아보는 말씀을 들으세요', go: async () => {
+      G.camTo(650, 345); hush();
+      await lines(['MOSESO', '네 하나님 여호와께서 그들을 네 앞에서 쫓아내신 후에 네가 심중에 이르기를 나의 {{의로움을}} 인하여 여호와께서 나를 이 땅으로 인도하여 들여서 그것을 얻게 하셨다 하지 말라', '9:4'],
+        ['MOSESO', '네가 가서 그 땅을 얻음은 너의 의로움을 인함도 아니며 네 마음이 정직함을 인함도 아니요 이 민족들의 악함을 인하여 네 하나님 여호와께서 그들을 네 앞에서 쫓아내심이라 여호와께서 이같이 하심은 네 열조 아브라함과 이삭과 야곱에게 하신 {{맹세를 이루려}} 하심이니라', '9:5'],
+        ['MOSESO', '그러므로 네가 알 것은 네 하나님 여호와께서 네게 이 아름다운 땅을 기업으로 주신 것이 네 의로움을 인함이 아니니라 너는 {{목이 곧은 백성이니라}}', '9:6'],
+        ['MOSESO', '너는 광야에서 네 하나님 여호와를 격노케 하던 일을 {{잊지 말고 기억하라}}', '9:7']);
+      G.S.hfire = .9; G.S.hdark = .5;
+      const hm = G.byId.hm;
+      put('hm', 2606, 330, -1); G.byId.htab.vis = true; put('htab', 2594, 331); G.byId.hcalf.vis = true;
+      HCROWD.forEach(id => G.face(id, -1));
+      await toMem(2372, 296, '모세가 돌아보는 날 · 호렙 산');
+      await lines(['MOSESO', '때에 내가 돌판들 곧 여호와께서 너희와 세우신 언약의 돌판들을 받으려고 산에 올라가서 {{사십 주야를}} 산에 거하며 떡도 먹지 아니하고 물도 마시지 아니하였더니', '9:9'],
+        ['MOSESO', '여호와께서 두 돌판을 네게 주셨나니 그 판의 글은 하나님이 친수로 기록하신 것이요', '9:10'],
+        ['YHWH', '일어나 여기서 속히 내려가라 네가 애굽에서 인도하여 낸 내 백성이 스스로 부패하여 내가 그들에게 명한 도를 속히 떠나 자기를 위하여 {{우상을 부어 만들었느니라}}', '9:12']);
+      await Promise.all([G.move('hm', 2470, 352, 50), G.move('htab', 2458, 353, 50)]);
+      await lines(['MOSESO', '내가 돌이켜 산에서 내려 오는데 산에는 불이 붙었고 언약의 두 돌판은 내 손에 있었느니라', '9:15'],
+        ['MOSESO', '내가 본즉 너희가 너희 하나님 여호와께 범죄하여 자기를 위하여 {{송아지를 부어 만들어서}} 급속히 여호와의 명하신 도를 떠났기로', '9:16']);
+      G.emote('hm', 'tear', 1600);
+      await Promise.all([G.tween(G.byId.htab, 'x', 2424, 260), G.tween(G.byId.htab, 'y', 366, 260)]);
+      G.byId.htab.vis = false; G.byId.hshard.vis = true; G.sfx.pop(); G.spark(2424, 360, 12, '200,190,170');
+      HCROWD.forEach((id, i) => { G.face(id, 1); if (i % 2 === 0) G.emote(id, '!', 1500); });
+      await lines(['MOSESO', '내가 그 두 돌판을 내 두 손에서 들어 던져 너희의 목전에서 {{깨뜨렸었노라}}', '9:17']);
+      hm.dir = 1; hm.o.bow = 1.05;
+      await G.tween(G.S, 'night', .7, 700); await G.tween(G.S, 'night', 0, 700); await G.tween(G.S, 'night', .7, 700);
+      await lines(['MOSESO', '그리고 내가 전과 같이 사십 주야를 {{여호와 앞에 엎드려서}} 떡도 먹지 아니하고 물도 마시지 아니하였으니 이는 너희가 여호와의 목전에 악을 행하여 그를 격노케 하여 크게 죄를 얻었음이라', '9:18'],
+        ['MOSESO', '여호와께서 심히 분노하사 너희를 멸하려 하셨으므로 내가 두려워 하였었노라 그러나 여호와께서 그 때에도 {{내 말을 들으셨고}}', '9:19'],
+        ['MOSESO', '여호와께서 또 아론에게 진노하사 그를 멸하려 하셨으므로 내가 그 때에도 아론을 위하여 기도하고', '9:20']);
+      G.tween(G.S, 'night', 0, 700); G.hide('hcalf', 700);
+      await lines(['MOSESO', '너희의 죄 곧 너희의 만든 송아지를 취하여 불살라 찧고 티끌 같이 가늘게 갈아 그 가루를 산에서 흘러내리는 시내에 뿌렸었느니라', '9:21'],
+        ['MOSESO', '여호와께 간구하여 가로되 주 여호와여 주께서 큰 위엄으로 속하시고 강한 손으로 애굽에서 인도하여 내신 {{주의 백성 곧 주의 기업을}} 멸하지 마옵소서', '9:26'],
+        ['MOSESO', '주의 종 {{아브라함과 이삭과 야곱을 생각하사}} 이 백성의 강퍅과 악과 죄를 보지 마옵소서', '9:27'],
+        ['ME', '모세는 백성의 잘한 것을 하나도 내세우지 않아. 내세울 것이 없으니까. 오직 하나님의 약속과 하나님의 이름에 기대어 구해.', '9:27–29']);
+      hm.o.bow = 0; hm.dir = -1; G.byId.hshard.vis = false;
+      put('htab', 2458, 353); await G.show('htab', 450);
+      await lines(['MOSESO', '때에 여호와께서 내게 이르시기를 너는 처음과 같은 두 돌판을 다듬어 가지고 산에 올라 내게로 나아오고 또 나무궤 하나를 만들라', '10:1'],
+        ['MOSESO', '여호와께서 그 총회 날에 산 위 불 가운데서 너희에게 이르신 {{십계명을}} 처음과 같이 그 판에 쓰시고 그것을 내게 주시기로 내가 돌이켜 산에서 내려와서 여호와께서 내게 명하신 대로 그 판을 내가 만든 궤에 넣었더니 지금까지 있느니라', '10:4–5'],
+        ['MOSESO', '때에도 여호와께서 내 말을 들으사 너를 참아 {{멸하지 아니하시고}}', '10:10'],
+        ['NOTE', '죄지은 백성을 위해 하나님 앞에 엎드려 구한 모세처럼, 예수 그리스도는 자기를 힘입어 하나님께 나아가는 자들을 위하여 항상 살아 계셔서 {{간구하시는}} 분입니다.', '히 7:25']);
+      await toNow();
+      resetEnts(HOREB);
+      await G.ask('ME', '기록자의 질문 — 모세는 이스라엘이 그 아름다운 땅을 차지하게 되는 까닭을 무엇이라고 했나요?', ['이스라엘의 공의와 정직한 마음 때문이다', '네 공의 때문이 아니요, 조상들에게 하신 맹세를 이루시려는 것이다', '광야에서 한 번도 원망하지 않았기 때문이다'], 1,
+        ['ME', '맞아. "너는 목이 곧은 백성이니라" 금송아지를 만든 백성이 그 땅에 들어가는 것은, 처음부터 끝까지 하나님의 약속과 참으심 덕분이야.', '9:5–6; 10:10']);
+      G.camBack();
+    } },
+    // ── 10:12–11:32 네게 요구하시는 것이 무엇이냐, 복과 저주 ──
+    { at: 'joshua', label: '곁에서 듣기', hint: '여호수아 곁으로 가서, 이 말씀의 맺음을 들으세요', go: async () => {
+      G.camTo(690, 350); hush();
+      await lines(['MOSESO', '이스라엘아 네 하나님 여호와께서 {{네게 요구하시는 것이 무엇이냐}}', '10:12'],
+        ['MOSESO', '곧 네 하나님 여호와를 {{경외하여}} 그 모든 도를 행하고 그를 {{사랑하며}} 마음을 다하고 성품을 다하여 네 하나님 여호와를 {{섬기고}}', '10:12'],
+        ['MOSESO', '내가 오늘날 {{네 행복을 위하여}} 네게 명하는 여호와의 명령과 규례를 지킬 것이 아니냐', '10:13'],
+        ['ME', '경외하고, 사랑하고, 섬기고, 지키는 것. 그런데 그 명령은 "네 행복을 위하여" 주신 것이래.', '10:12–13'],
+        ['MOSESO', '하늘과 모든 하늘의 하늘과 땅과 그 위의 만물은 본래 네 하나님 여호와께 속한 것이로되 여호와께서 오직 네 열조를 기뻐하시고 그들을 사랑하사 그 후손 너희를 만민 중에서 택하셨음이 오늘날과 같으니라', '10:14–15'],
+        ['MOSESO', '너희의 하나님 여호와는 {{신의 신이시며 주의 주시요}} 크고 능하시며 두려우신 하나님 이시라 사람을 외모로 보지 아니하시며 뇌물을 받지 아니하시고', '10:17']);
+      ['wid', 'orp', 'soj'].forEach(id => { G.byId[id].vis = true; });
+      put('fa', 4236, 452, 1); put('ch', 4208, 462, 1);
+      await toMem(4290, 374, picT('성문 곁의 고아와 과부와 나그네'), 2);
+      await lines(['MOSESO', '{{고아와 과부를 위하여 신원하시며 나그네를}} 사랑하사 그에게 식물과 의복을 주시나니', '10:18'],
+        ['MOSESO', '너희는 {{나그네를 사랑하라}} 전에 너희도 애굽 땅에서 나그네 되었었음이니라', '10:19']);
+      await G.move('fa', 4284, 450, 36); G.emote('fa', 'heart', 1600); G.emote('soj', '·', 1600);
+      await lines(['ME', '가장 높으신 분이 가장 낮은 자리에 있는 사람들을 돌보신다. 그러니 그분의 백성도 그렇게 해야 해. 우리도 나그네였으니까.', '10:17–19']);
+      await toNow(690, 350);
+      resetEnts(HOMEP);
+      await lines(['MOSESO', '이러므로 너희는 나의 이 말을 너희 {{마음과 뜻에 두고}} 또 그것으로 너희 손목에 매어 기호를 삼고 너희 미간에 붙여 표를 삼으며', '11:18'],
+        ['MOSESO', '또 그것을 너희의 자녀에게 가르치며 집에 앉았을 때에든지, 길에 행할 때에든지, 누웠을 때에든지, 일어날 때에든지 이 말씀을 강론하고 또 네 집 문설주와 바깥 문에 기록하라', '11:19–20'],
+        ['ME', '쉐마에서 들은 말씀을 모세가 한 번 더 되풀이한다. 그만큼 잊기 쉽고, 그만큼 중요하다는 뜻이야.', '6:6–9'],
+        ['MOSESO', '그리하면 여호와께서 너희 열조에게 주리라고 맹세하신 땅에서 너희의 날과 너희 자녀의 날이 많아서 하늘이 땅을 덮는 날의 장구함 같으리라', '11:21']);
+      G.tween(G.S, 'glow', 1, 1000);
+      await lines(['MOSESO', '내가 오늘날 {{복과 저주를}} 너희 앞에 두나니', '11:26'],
+        ['MOSESO', '너희가 만일 내가 오늘날 너희에게 명하는 너희 하나님 여호와의 명령을 {{들으면 복이}} 될 것이요', '11:27'],
+        ['MOSESO', '너희가 만일 내가 오늘날 너희에게 명하는 도에서 돌이켜 떠나 너희 하나님 여호와의 명령을 듣지 아니하고 본래 알지 못하던 다른 신들을 좇으면 {{저주를}} 받으리라', '11:28']);
+      await G.ask('ME', '기록자의 질문 — 모세는 "오늘" 백성 앞에 무엇을 두었나요?', ['복과 저주', '금과 은', '칼과 방패'], 0,
+        ['ME', '맞아. 여호와의 명령을 들으면 복, 떠나서 다른 신들을 따르면 저주. 말씀 앞에서는 "나중에"도 "가운데 길"도 없어. 오늘 들어야 해.', '11:26–28']);
+      G.tween(G.S, 'glow', 0, 900);
+      await lines(['MOSESO', '네 하나님 여호와께서 네가 가서 얻을 땅으로 너를 인도하여 들이실 때에 너는 {{그리심 산에서 축복을 선포하고 에발 산에서}} 저주를 선포하라', '11:29'],
+        ['MOSESO', '내가 오늘날 너희 앞에 베푸는 모든 규례와 법도를 너희는 {{지켜 행할지니라}}', '11:32'],
+        ['ME', '들으라, 사랑하라, 기억하라, 가르치라. 이 장에서 받아 적은 말씀은 모두 한 곳으로 모인다. "마음을 다하고 성품을 다하고 힘을 다하여 네 하나님 여호와를 사랑하라"', '6:5']);
+      G.camBack();
+    } }
+  ],
+  looks: [
+    { id: 'd1-ark', name: '궤 안의 두 돌판', at: 'tom', lines: [['MOSESO', '내가 돌이켜 산에서 내려와서 여호와께서 내게 명하신 대로 그 판을 내가 만든 {{궤에 넣었더니 지금까지 있느니라}}', '10:5'], ['ME', '깨뜨려진 첫 돌판 뒤에도 하나님은 같은 말씀을 다시 써 주셨어. 그 돌판이 지금 저 회막 안 궤 속에 있어.', '10:2, 4']] },
+    { id: 'd1-levi', name: '레위 지파의 일', at: 'elz', lines: [['MOSESO', '아론이 거기서 죽고 거기 장사되었고 그 아들 {{엘르아살이}} 그를 이어 제사장의 직임을 행하였으며', '10:6'], ['MOSESO', '그 때에 여호와께서 레위 지파를 구별하여 여호와의 언약 궤를 메이며 여호와 앞에 서서 그를 섬기며 또 여호와의 이름으로 축복하게 하셨고 그 일은 오늘날까지 이르느니라', '10:8'], ['MOSESO', '레위는 그 형제 중에 분깃이 없으며 기업이 없고 네 하나님 여호와께서 그에게 말씀하심 같이 {{여호와가 그의 기업이시니라}}', '10:9']] },
+    { id: 'd1-manna', name: '마침내 복을 주시려고', at: 'pot', lines: [['MOSESO', '네 열조도 알지 못하던 만나를 광야에서 네게 먹이셨나니 이는 다 너를 낮추시며 너를 시험하사 {{마침내 네게 복을 주려}} 하심이었느니라', '8:16'], ['ME', '낮추심도 시험하심도, 끝은 복이야.']] },
+    { id: 'd1-stars', name: '칠십 인에서 하늘의 별같이', at: 'w2', lines: [['MOSESO', '애굽에 내려간 네 열조가 겨우 {{칠십 인이었으나}} 이제는 네 하나님 여호와께서 너를 {{하늘의 별 같이}} 많게 하셨느니라', '10:22'], ['ME', '아브라함에게 "하늘을 우러러 뭇별을 셀 수 있나 보라" 하신 약속이, 이 평지에 가득 서 있어.', '창 15:5']] },
+    { id: 'd1-land', name: '여호와께서 돌보아 주시는 땅', at: [930, 312], lines: [['MOSESO', '너희가 건너가서 얻을 땅은 산과 골짜기가 있어서 하늘에서 내리는 비를 흡수하는 땅이요', '11:11'], ['MOSESO', '네 하나님 여호와께서 {{권고하시는 땅이라}} 세초부터 세말까지 네 하나님 여호와의 눈이 항상 그 위에 있느니라', '11:12']] },
+    { id: 'd1-heart', name: '마음에 할례를', at: 'i3', lines: [['MOSESO', '그러므로 너희는 {{마음에 할례를 행하고}} 다시는 목을 곧게 하지말라', '10:16'], ['ME', '몸의 표보다 마음. 하나님이 찾으시는 것은 굽힐 줄 아는 마음이야.', '10:12']] }
+  ],
+  quiz: [
+    { q: '"이스라엘아 들으라 우리 하나님 여호와는 오직 하나인 여호와시니 너는 마음을 다하고 성품을 다하고 ( )을 다하여 네 하나님 여호와를 사랑하라" 빈칸에 들어갈 말은?', o: ['힘', '재물', '시간'], a: 0, why: '"너는 마음을 다하고 성품을 다하고 힘을 다하여 네 하나님 여호와를 사랑하라"(6:5). 예수님은 이것을 크고 첫째 되는 계명이라 하셨습니다(마 22:37–38).' },
+    { q: '여호와께서 광야에서 만나를 먹이신 것은 무엇을 알게 하려 하심이었나요?', o: ['광야에도 먹을 것이 많다는 것', '사람이 떡으로만 사는 것이 아니요 여호와의 입에서 나오는 모든 말씀으로 사는 줄', '애굽의 음식이 더 좋았다는 것'], a: 1, why: '"사람이 떡으로만 사는 것이 아니요 여호와의 입에서 나오는 모든 말씀으로 사는 줄을 너로 알게 하려 하심이니라"(8:3). 예수님은 시험받으실 때 이 말씀으로 대답하셨습니다(마 4:4).' },
+    { q: '여호와께서 이스라엘을 기뻐하시고 택하신 것은 무엇 때문이라고 했나요?', o: ['다른 민족보다 수효가 많기 때문', '이스라엘의 공의로움 때문', '다만 사랑하심으로, 또 조상들에게 하신 맹세를 지키려 하심으로'], a: 2, why: '"너희가 다른 민족보다 수효가 많은 연고가 아니라" … "여호와께서 다만 너희를 사랑하심을 인하여"(7:7–8).' }
+  ],
+  verse: { text: '이스라엘아 들으라 우리 하나님 여호와는 오직 하나인 여호와시니 너는 마음을 다하고 성품을 다하고 힘을 다하여 네 하나님 여호와를 사랑하라', ref: '신명기 6:4–5' }
+};
+
+G.CH.push(D1, D2);
+
+})();

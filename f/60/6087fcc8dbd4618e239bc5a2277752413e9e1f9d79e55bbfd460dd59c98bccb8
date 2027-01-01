@@ -1,0 +1,730 @@
+// 출애굽기 1장(모세의 출생과 미디안), 2장(불붙은 떨기나무)
+(() => {
+const A = window.ART, G = window.G;
+const { P_: P, AN, OB, TR, wander, idle, setLook, vis } = G;
+const lines = (...l) => G.say(...l);
+const { SK, SK2, SKE, SKM } = G.EXO;
+
+Object.assign(G.CAST, {
+  E1_MAID: { name: '바로의 딸의 시녀', look: { female: true, robe: '#efe6d0', head: '#efe6d0', band: '#3a7a9a', skin: SKE } },
+  E1_REUEL: { name: '미디안 제사장 르우엘', look: G.CAST.JETHRO.look }, // 2:18. 3:1에서는 이드로
+  E1_DAUS: { name: '르우엘의 딸들', look: G.CAST.DAUS.look },
+  E1_GERSH: { name: '게르솜', look: { age: 'child', robe: '#8a6a4a', hair: '#3b2414', skin: SK2 } },
+  E1_ELI: { name: '엘리에셀', look: { age: 'child', robe: '#6a7a5a', hair: '#3b2414', skin: SK2 } }
+});
+
+// ───────── 그림 ─────────
+A.e1Basket = (c, o, t) => { // 갈대 상자 (테바): 역청과 나무 진을 칠함
+  const bob = o.float ? Math.sin(t * 1.8) * 1.2 : 0;
+  if (o.float) { c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1; c.beginPath(); c.ellipse(0, 1, 20 + Math.sin(t * 2) * 2, 4, 0, 0, A.TAU); c.stroke(); }
+  else A.ell(c, 0, 0, 16, 3.5, 'rgba(30,15,5,.22)');
+  c.save(); c.translate(0, bob);
+  A.rrect(c, -15, -11, 30, 11, 5, '#b8924f', A.INK, 1.1);
+  for (let i = -11; i <= 11; i += 4) A.line(c, i, -10, i + 1.5, -1, 'rgba(90,60,20,.55)', 1);
+  A.line(c, -14, -6, 14, -6, 'rgba(90,60,20,.45)', 1);
+  A.rect(c, -15, -12, 30, 2.4, '#2e2218', A.INK, .6); // 역청 칠한 가장자리
+  if (o.open) {
+    if (o.baby) { A.circ(c, -3, -13, 4.2, '#d6a072', A.INK, .9); A.ell(c, 4, -12, 7, 3.4, '#f6f2e6', A.INK, .8); }
+  } else A.ell(c, 0, -13, 15, 4.5, '#a8823f', A.INK, 1);
+  c.restore();
+};
+A.e1Reeds = (c, o, t) => { // 나일 강가 갈대(파피루스)
+  const n = o.n || 6, s = o.size || 1;
+  for (let i = 0; i < n; i++) {
+    const x = (i - n / 2) * 5 * s, h = (34 + (i * 7) % 13) * s, sw = Math.sin(t * 1.3 + i) * 2.5;
+    c.strokeStyle = '#4e7a32'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x, 0); c.quadraticCurveTo(x + sw * .3, -h * .6, x + sw, -h); c.stroke();
+    for (let k = -2; k <= 2; k++) A.line(c, x + sw, -h, x + sw + k * 3, -h - 6 + Math.abs(k), '#6a9a3e', 1);
+  }
+};
+A.e1Shoes = c => { for (const x of [-4, 4]) A.ell(c, x, -1, 3.2, 1.8, '#8a5a30', A.INK, .7); }; // 벗어 놓은 신 (3:5)
+A.e1Bush = (c, o, t) => { // 가시떨기나무: 불이 붙어도 타 없어지지 않는다 (3:2)
+  const f = o.fire || 0;
+  if (f > 0) A.glow(c, 0, -20, 70 * f, '255,180,70', .55 * f);
+  A.ell(c, 2, 0, 20, 5, 'rgba(30,15,5,.22)');
+  for (let i = -14; i <= 14; i += 4) A.line(c, i * .6, -2, i, -20 - Math.abs(i) * .2, '#6a4a2a', 1.3);
+  A.blob(c, [[-11, -10, 8], [0, -16, 10], [11, -10, 8], [0, -7, 9], [-5, -20, 6], [6, -21, 6]], '#4f7f3a', A.INK, 1.1);
+  A.blob(c, [[-8, -14, 3.5], [1, -20, 4], [8, -13, 3]], '#6a9a4a');
+  for (let i = -12; i <= 12; i += 6) { A.line(c, i, -14, i + 3, -18, '#3a2a1a', .8); A.line(c, i + 2, -8, i - 1, -11, '#3a2a1a', .8); }
+  if (f > 0) {
+    c.save(); c.globalAlpha = Math.min(1, f * 1.3);
+    for (let i = 0; i < 7; i++) {
+      const x = -15 + i * 5, h = (18 + 10 * Math.sin(t * 9 + i * 1.7) + (i % 3) * 5) * f, w = 4 + (i % 2) * 1.5;
+      c.beginPath(); c.moveTo(x - w, -10); c.quadraticCurveTo(x - w, -10 - h * .6, x + Math.sin(t * 7 + i) * 2, -14 - h); c.quadraticCurveTo(x + w, -10 - h * .6, x + w, -10); c.closePath();
+      c.fillStyle = i % 2 ? 'rgba(255,150,40,.85)' : 'rgba(255,210,90,.9)'; c.fill();
+    }
+    A.glow(c, 0, -22, 16, '255,250,220', .8 * f);
+    c.restore();
+  }
+};
+A.e1Trough = (c, o) => { // 돌 구유
+  A.ell(c, 0, 0, 26, 5, 'rgba(30,15,5,.22)');
+  A.rrect(c, -24, -11, 48, 11, 3, '#9a9184', A.INK, 1.1);
+  A.rect(c, -20, -10, 40, 4, '#5a5248');
+  const w = o.water || 0;
+  if (w > 0) A.rect(c, -20, -10, 40, 4, `rgba(80,160,220,${.35 + .6 * w})`);
+};
+A.e1Puddle = (c, o) => { // 땅에 부은 나일 강 물 → 피 (4:9, 4:30)
+  const col = A.lerpHex('#4a8ac4', '#9a1a1a', o.blood || 0);
+  A.ell(c, 0, -1, 22, 6, col, 'rgba(40,20,10,.5)', 1); A.ell(c, -6, -2, 7, 2, 'rgba(255,255,255,.25)');
+};
+A.e1Mortar = (c) => { // 흙 이기는 웅덩이 (1:14)
+  A.ell(c, 0, -2, 30, 10, '#8a5a34', A.INK, 1.2); A.ell(c, 0, -2, 24, 7, '#6a4228');
+  for (let i = -16; i <= 16; i += 6) A.line(c, i, -4, i + 5, -1, '#d8b860', 1);
+};
+
+// ───────── 애굽 지도 (1장·2장 함께 씀) ─────────
+// extra(S): 장마다 다른 사람들
+// ───────── 호렙 가축 우리 (그림만, solid 없음: 통행을 막지 않음) ─────────
+A.e1Fence = (c, o) => {
+  const rail = (x1, y1, x2, y2) => {
+    for (const h of [9, 19]) {
+      A.line(c, x1, y1 - h, x2, y2 - h, '#5a3a1e', 5);
+      A.line(c, x1, y1 - h, x2, y2 - h, '#a5784a', 3);
+    }
+  };
+  const post = (x, y) => A.rect(c, x - 3, y - 25, 6, 26, '#8a5c34', A.INK, 1);
+  if (o && o.front) { // 앞 울타리: 가운데 입구(기둥 안쪽 폭 54)
+    rail(-76, 0, -30, 0); rail(30, 0, 76, 0);
+    for (const x of [-76, -53, -30, 30, 53, 76]) post(x, 0);
+  } else { // 뒤 울타리와 양옆
+    rail(-66, 0, -71, 43); rail(-71, 43, -76, 87);
+    rail(66, 0, 71, 43); rail(71, 43, 76, 87);
+    rail(-66, 0, 66, 0);
+    for (const x of [-66, -33, 0, 33, 66]) post(x, 0);
+    post(-71, 43); post(71, 43);
+  }
+};
+function e1Pens() {
+  [['sheep', 620], ['goat', 818]].forEach(([kind, x]) => {
+    OB('pen_' + kind + '_back', 'e1Fence', x, 500, { front: false }, { bh: 28 });
+    OB('pen_' + kind + '_front', 'e1Fence', x, 587, { front: true }, { bh: 28 });
+    wander(AN('pen_' + kind + '0', kind, x - 26, 540), 14, 12);
+    wander(AN('pen_' + kind + '1', kind, x + 26, 560), 14, 12);
+  });
+}
+
+function makeEgypt(extra) {
+  const W = 2200, H = 760, HZ = 210, RIV = 1550;
+  const sc = G.scene({
+    w: W, h: H, hz: HZ, seed: 111, sky: ['#8cc0e4', '#f6e6c0'], ground: '#dcc086', tuft: 'rgba(110,100,40,.45)', flowers: 0, tufts: 220, pebbles: 120,
+    clouds: [[260, 70, .9], [980, 60, 1], [1760, 80, .8]], sunX: 1150,
+    hills: [[4, 14, '#e6cf9c', 113, 90]],
+    back(c) { for (const [x, w, h] of [[640, 170, 92], [820, 120, 64], [2000, 150, 80]]) { c.save(); c.translate(x, HZ + 2); A.pyramid(c, { w, h }); c.restore(); } },
+    paint(c, S, v, t) {
+      // 왕궁 바닥
+      G.egCourt(c, 1330, 332, 440, 116, 158, 26);
+      // 벽돌 마당
+      c.fillStyle = 'rgba(170,110,60,.22)'; c.beginPath(); c.ellipse(520, 530, 300, 110, 0, 0, A.TAU); c.fill();
+      for (let i = 0; i < 8; i++) A.rect(c, 330 + i * 20, 640, 16, 8, 'rgba(180,110,60,.7)', A.INK, .6);
+      // 밭 (1:14 "농사의 여러 가지 일")
+      c.fillStyle = 'rgba(150,150,60,.35)'; c.fillRect(640, 580, 220, 90);
+      for (let y = 590; y < 668; y += 12) A.line(c, 646, y, 854, y, 'rgba(90,100,30,.35)', 1.2);
+      // 나일 강
+      const n = c.createLinearGradient(0, HZ, 0, 368); n.addColorStop(0, '#5a9ac0'); n.addColorStop(1, '#2f6f9a');
+      A.poly(c, [RIV + 70, HZ, W + 40, HZ, W + 40, 360, RIV - 10, 360], '#c8b47a');
+      c.fillStyle = n; c.beginPath(); c.moveTo(RIV + 80, HZ); c.lineTo(W + 40, HZ); c.lineTo(W + 40, 354); c.lineTo(RIV + 6, 354); c.closePath(); c.fill();
+      c.save(); c.beginPath(); c.moveTo(RIV + 80, HZ); c.lineTo(W + 40, HZ); c.lineTo(W + 40, 354); c.lineTo(RIV + 6, 354); c.closePath(); c.clip();
+      A.waves(c, v, HZ + 10, 356, 'rgba(255,255,255,.3)', t, 22); c.restore();
+      // 길
+      c.strokeStyle = 'rgba(235,215,170,.6)'; c.lineWidth = 26; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(300, 420); c.quadraticCurveTo(900, 520, 1300, 470); c.lineTo(2150, 440); c.stroke();
+    }
+  });
+  const M = {
+    w: W, h: H, hz: HZ, top: HZ + 70,
+    walk: (x, y) => y > HZ + 80 && !(x > RIV - 10 && y < 378) && !(x > 1112 && x < 1548 && y < 350),
+    draw: sc.draw, over: sc.over,
+    setup(S) {
+      // 국고성 비돔과 라암셋 (1:11)
+      OB('city1', 'house', 140, 310, { w: 118, h: 66, color: '#c8a878', houseStyle: 'p_house3' }, { solid: 40, bh: 76 });
+      OB('city2', 'house', 270, 296, { w: 112, h: 78, color: '#d2b080', houseStyle: 'p_house2' }, { solid: 34, bh: 88 });
+      OB('city3', 'house', 390, 312, { w: 106, h: 64, color: '#c0a070', houseStyle: 'p_house' }, { solid: 30, bh: 72 });
+      OB('mpit', 'e1Mortar', 330, 520, {}, { bh: 16 });
+      OB('kiln', 'kiln', 470, 430, {}, { solid: 20, bh: 46 });
+      OB('brk1', 'bricks', 580, 470, { rows: 3 }, { solid: 14, bh: 26 });
+      OB('brk2', 'bricks', 430, 600, { rows: 2 }, { solid: 14, bh: 22 });
+      [[680, 610], [730, 640], [790, 612], [830, 650]].forEach(([x, y], i) => OB('sf' + i, 'sheaf', x, y, {}, { bh: 30 }));
+      OB('hh1', 'house', 930, 350, { w: 98, h: 54, color: '#b89a70', houseStyle: 'p_house2' }, { solid: 30, bh: 64 });
+      OB('hh2', 'house', 1040, 345, { w: 94, h: 52, color: '#a88a64', houseStyle: 'p_house' }, { solid: 28, bh: 62 });
+      OB('palace', 'egPalace', 1330, 336, { hw: 206 }, { bh: 66 }); // 바로의 궁. 바로는 궁 안(지도 p)에 있다
+      P('gd1', 1272, 386, 'GUARD'); P('gd2', 1388, 386, 'GUARD', { dir: -1 });
+      [[1660, 364, 6], [1760, 364, 7], [1850, 362, 5], [1980, 364, 6], [2100, 362, 5]].forEach(([x, y, n], i) => OB('rd' + i, 'e1Reeds', x, y, { n }, { bh: 30 }));
+      TR('pm1', 860, 360, 'palm', 1); TR('pm2', 1500, 600, 'palm', 1.05); TR('pm3', 2140, 520, 'palm', 1); TR('pm4', 60, 560, 'palm', .95);
+      // 일하는 히브리 사람들
+      P('w1', 350, 505, 'HEB1'); P('w2', 560, 495, 'HEB2', { dir: -1 }); P('w3', 700, 625, 'HEB1', { o: Object.assign({}, G.look('HEB1'), { robe: '#7a6a8a' }) });
+      P('w4', 400, 560, 'HEB2', { o: Object.assign({}, G.look('HEB2'), { robe: '#9a6a4a' }) });
+      if (extra) extra(S);
+      const s0 = G.sid;
+      const loop = async (id, a, b, carry) => {
+        await G.wait(300 + Math.random() * 900);
+        while (G.S.work && s0 === G.sid && G.map === M) {
+          await G.move(id, a[0], a[1], 34); const e = G.byId[id]; if (e && carry) e.o.wood = true;
+          await G.move(id, b[0], b[1], 30); if (G.byId[id]) G.byId[id].o.wood = false;
+          await G.wait(700);
+        }
+      };
+      if (S.work) { loop('w1', [350, 505], [445, 455]); loop('w2', [560, 495], [300, 360], true); loop('w3', [700, 625], [800, 600]); }
+      M.loop = loop;
+    }
+  };
+  return M;
+}
+const startWork = () => { const M = G.map; if (!M.loop) return; M.loop('w1', [350, 505], [445, 455]); M.loop('w2', [560, 495], [300, 360], true); M.loop('w3', [700, 625], [800, 600]); };
+
+// ════════════════════════ 1장 물에서 건진 아이 ════════════════════════
+const E1 = {
+  id: 'moses', book: 'exo', num: '1장', title: '물에서 건진 아이', range: '출애굽기 1장–2장',
+  summary: '요셉이 죽고 오랜 세월이 흘렀다. 애굽에서 크게 불어난 이스라엘 자손 위로 요셉을 알지 못하는 새 왕이 일어났다.',
+  state: { work: 0, grown: 0, wed: 0, night: 0 },
+  start: { map: 'e', x: 1180, y: 590 },
+  maps: {
+    e: makeEgypt(S => {
+      P('tk', 610, 520, 'TASK', { dir: -1, vis: false });
+      P('amram', 1000, 410, 'AMRAM'); P('mother', 1060, 420, 'MOTHER'); P('sister', 1100, 432, 'SISTER', { dir: -1 });
+      P('midw1', 1190, 470, 'MIDW1', { dir: -1 }); P('midw2', 1225, 484, 'MIDW2', { dir: -1 });
+      OB('basket', 'e1Basket', 1790, 352, { baby: true, float: true }, { bh: 16, vis: false });
+      P('pdau', 2150, 430, 'PDAU', { dir: -1, vis: false });
+      P('maid1', 2180, 450, 'E1_MAID', { dir: -1, vis: false }); P('maid2', 2190, 412, 'E1_MAID', { dir: -1, vis: false, o: Object.assign({}, G.look('E1_MAID'), { band: '#c8402a' }) });
+      P('mosesp', 640, 560, 'MOSESP', { vis: false });
+      P('egy', 740, 556, 'EGY', { dir: -1, vis: false }); P('heb', 770, 566, 'HEB1', { dir: -1, vis: false }); P('heb2', 700, 610, 'HEB2', { vis: false });
+    }),
+    // 바로의 궁전 안 (1:8–22)
+    p: G.lateMap(() => G.egHall(() => {
+      P('pharaoh', 566, 342, 'PHARAOHX', { dir: -1 });
+      P('hg1', 452, 404, 'GUARD'); P('hg2', 686, 404, 'GUARD', { dir: -1 });
+      P('sv1', 716, 432, 'E2_SRV', { dir: -1 }); P('of1', 384, 426, 'EGY'); P('of2', 344, 412, 'EGY');
+      P('tk', 420, 446, 'TASK', { vis: false });
+      P('midw1', 236, 440, 'MIDW1', { vis: false }); P('midw2', 206, 452, 'MIDW2', { vis: false });
+    })),
+    m: (() => {
+      const W = 1400, H = 720, HZ = 200;
+      const sc = G.scene({
+        w: W, h: H, hz: HZ, seed: 121, sky: ['#a8cce0', '#f2dcb4'], ground: '#d2b07a', tuft: 'rgba(100,90,40,.5)', flowers: 6, tufts: 200, pebbles: 140,
+        clouds: [[200, 70, .8], [900, 60, 1]], sunX: 1100, moonX: 300,
+        hills: [[2, 50, '#b8926a', 123, 80], [10, 30, '#c8a678', 124, 60]],
+        paint(c) {
+          c.strokeStyle = 'rgba(230,205,160,.65)'; c.lineWidth = 24; c.lineCap = 'round';
+          c.beginPath(); c.moveTo(0, 560); c.quadraticCurveTo(500, 520, 760, 470); c.quadraticCurveTo(1000, 430, 1400, 420); c.stroke();
+          c.fillStyle = 'rgba(120,140,70,.22)'; c.beginPath(); c.ellipse(760, 500, 200, 70, 0, 0, A.TAU); c.fill();
+        }
+      });
+      return {
+        w: W, h: H, hz: HZ, top: HZ + 60,
+        walk: (x, y) => y > HZ + 80,
+        draw: sc.draw, over: sc.over,
+        setup(S) {
+          OB('tent', 'tent', 240, 320, { color: '#5a4a6a', w: 1.55 }, { solid: 36, bh: 58 });
+          P('reuel', 300, 372, 'E1_REUEL');
+          P('gersh', 330, 398, 'E1_GERSH', { vis: false });
+          OB('well', 'well', 760, 430, {}, { solid: 18, bh: 20 });
+          OB('t1', 'e1Trough', 680, 500, { water: 0 }, { solid: 16, bh: 14 }); OB('t2', 'e1Trough', 840, 500, { water: 0 }, { solid: 16, bh: 14 });
+          const dc = ['#4a7a8a', '#7a5a8a', '#8a5a5a', '#5a7a5a', '#9a7a4a', '#6a6a9a', '#8a6a7a'];
+          [[700, 445], [728, 472], [795, 470], [822, 444], [650, 540], [760, 548], [872, 540]].forEach(([x, y], i) => P('d' + i, x, y, i ? 'DAUS' : 'ZIPP', i ? { dir: i % 2 ? 1 : -1, o: Object.assign({}, G.look('DAUS'), { robe: dc[i] }) } : {}));
+          for (let i = 0; i < 8; i++) wander(AN('fl' + i, i % 3 === 2 ? 'goat' : 'sheep', 640 + (i % 4) * 60, 590 + Math.floor(i / 4) * 40), 40, 12);
+          P('sp1', 1060, 450, 'SHEP', { dir: -1 }); P('sp2', 1110, 500, 'SHEP', { dir: -1, o: Object.assign({}, G.look('SHEP'), { robe: '#5a4a3a' }) });
+          P('moses', 590, 468, S.wed ? 'MOSESM' : 'MOSESP');
+          OB('rock', 'rock', 1220, 360, { size: 1.8, color: '#a88a6a' }, { solid: 22, bh: 34 });
+          TR('pa', 80, 380, 'palm', 1); TR('pb', 470, 320, 'palm', .9); TR('pc', 1330, 600, 'palm', 1);
+          OB('bu1', 'bush', 1000, 640, { thorn: true, color: '#6a7a3a' }, { bh: 18 }); OB('bu2', 'bush', 160, 600, { thorn: true, color: '#6a7a3a' }, { bh: 18 });
+        }
+      };
+    })()
+  },
+  intro: async () => {
+    await G.skim({ title: '애굽으로 내려간 야곱의 아들들', ref: '출애굽기 1:1–5', lead: '출애굽기는 창세기의 끝, 야곱의 가족이 애굽으로 내려간 이야기에서 시작합니다.',
+      rows: [['레아의 아들들', '르우벤, 시므온, 레위, 유다, 잇사갈, 스불론', '1:2–3'], ['라헬의 아들', '베냐민 (요셉은 이미 애굽에 있었습니다)', '1:3, 5'],
+        ['빌하의 아들들', '단, 납달리', '1:4'], ['실바의 아들들', '갓, 아셀', '1:4'], ['모두 칠십 명', '야곱의 허리에서 나온 사람이 모두 칠십 명이었습니다.', '1:5; 창 46:27']],
+      end: '요셉과 그의 형제들과 그 시대 사람들은 다 죽었습니다(1:6).' });
+    await lines(['N', '그래도 이스라엘 백성은 자꾸만 늘어나고 강해져, 온 땅에 가득해졌습니다.', '1:7'],
+      ['NOTE', '하나님이 아브라함에게 "하늘을 우러러 뭇별을 셀 수 있나 보라 또 그에게 이르시되 네 자손이 이와 같으리라" 하신 약속(창 15:5)이 애굽 땅에서 이루어지고 있었습니다.']);
+    G.camTo(1330, 330); await G.wait(700);
+    await lines(['ME', '여기는 애굽이야. 저기 왕궁에 새 왕이 앉아 있어. 가까이 가 보자.']);
+    G.camBack();
+  },
+  steps: [
+    { map: 'e', at: 'palace', label: '궁으로 들어가기', hint: '새 왕이 있는 바로의 궁으로 가 보세요', go: async () => {
+      G.art('e3_palace'); G.camTo(1330, 300); await G.wait(800);
+      G.sfx.soft(); await G.fadeOut(600); G.loadMap('p', 250, 446); await G.fadeIn(700);
+      await G.roam({ hint: () => '보좌의 새 왕(바로)에게 가 보세요', targets: () => { const e = G.byId.pharaoh; return e ? [{ x: 566, y: 404, e, r: 60, label: '듣기', act: async () => { G.mini.done(); } }] : []; } });
+      G.camTo(500, 400);
+      await lines(['V', '요셉을 알지 못하는 {{새 왕이}} 일어나서 애굽을 다스리더니', '1:8'],
+        ['PHARAOHX', '이 백성 이스라엘 자손이 우리보다 많고 강하도다 자 우리가 그들에게 대하여 지혜롭게 하자', '1:9–10'],
+        ['PHARAOHX', '두렵건대 그들이 더 많게 되면 전쟁이 일어날 때에 우리 대적과 합하여 우리와 싸우고 이 땅에서 갈까 하노라', '1:10']);
+      await G.show('tk', 400); G.move('tk', 200, 450, 80); await G.wait(900);
+      await G.fadeOut(600); G.loadMap('e', 1330, 452); Object.assign(G.byId.tk, { x: 1240, y: 452, vis: true }); G.snapCam(); await G.fadeIn(700);
+      G.move('tk', 610, 520, 70);
+      await lines(['N', '애굽 사람들은 감독을 두어 힘든 일을 시키며 이스라엘 자손을 괴롭혔습니다. 그렇게 해서 곡식과 물건을 쌓아 두는 성 비돔과 라암셋이 세워졌습니다.', '1:11'],
+        ['NOTE', '하나님은 오래전에 아브라함에게 "네 자손이 이방에서 객이 되어 그들을 섬기겠고 그들은 사백 년 동안 네 자손을 괴롭게 하리니" 하고 미리 말씀하셨습니다.', '창 15:13']);
+      G.S.work = 1; startWork();
+      await lines(['ME', '서쪽 벽돌 마당에서 일이 시작됐어. 가서 지켜보자.']);
+    } },
+    { map: 'e', at: 'tk', label: '지켜보기', hint: '서쪽 벽돌 마당의 감독에게 가 보세요', go: async () => {
+      await lines(['N', '감독들이 쉴 틈을 주지 않고 하루 몫의 일을 재촉했습니다.'], ['N', '애굽 사람들은 이스라엘 자손을 몹시 혹독하게 부렸습니다.', '1:13'],
+        ['ME', '히브리 사람들이 하는 일을 하나씩 살펴보자.']);
+      const sites = [
+        ['mpit', '흙 이기기', [['N', '먼저 흙을 이기는 고된 일이었습니다.', '1:14'], ['ME', '진흙에 짚을 섞어 발로 이기고 있어. 하루 종일….']]],
+        ['kiln', '벽돌 굽기', [['N', '벽돌을 굽는 일도 시켰습니다.', '1:14'], ['NOTE', '바벨에서 사람들이 스스로 이름을 내려고 구운 벽돌(창 11:3)을, 이제 하나님의 백성이 종이 되어 굽고 있습니다.']]],
+        ['sf1', '밭일', [['N', '밭에서 하는 온갖 농사일까지 맡겼습니다. 어느 것 하나 쉬운 일이 없었습니다.', '1:14']]]
+      ];
+      const done = new Set(); let k = 0;
+      await G.roam({
+        hint: () => `이스라엘 자손이 하는 일을 살펴보세요 (${k}/3)`,
+        targets: () => sites.filter(([id]) => !done.has(id)).map(([id, label, ls]) => { const e = G.byId[id]; return { x: e.x, y: e.y, e, r: 46, label, act: async () => {
+          done.add(id);
+          await G.run(async () => { G.emote(id === 'sf1' ? 'w3' : id === 'kiln' ? 'w1' : 'w4', 'tear', 1800); await lines(...ls); });
+          k++; G.hud(); if (k >= 3) G.mini.done();
+        } }; })
+      });
+      await lines(['N', '하지만 괴롭힐수록 이스라엘 자손은 더 많아지고 더 널리 퍼졌습니다. 애굽 사람들의 걱정은 커져만 갔습니다.', '1:12'],
+        ['ME', '괴롭힐수록 더 많아지다니…. 왕이 또 다른 명령을 내리려나 봐. 히브리 사람의 집 쪽으로 가 보자.']);
+    } },
+    { map: 'e', at: 'midw1', label: '듣기', hint: '히브리 사람들의 집 곁에 있는 산파들에게 가 보세요', go: async () => {
+      await lines(['V', '애굽 왕이 히브리 산파 {{십브라라 하는 자와 부아라}} 하는 자에게 일러', '1:15']);
+      G.art('e3_palace'); G.move('midw1', 1300, 420, 80); G.move('midw2', 1340, 430, 80); await G.wait(1200);
+      await G.fadeOut(600); G.loadMap('p', 300, 470); vis('midw1'); vis('midw2'); G.camTo(500, 400); G.snapCam(); await G.fadeIn(700);
+      G.move('midw2', 476, 432, 90); await G.move('midw1', 524, 412, 90);
+      G.face('midw1', 1); G.face('midw2', 1);
+      await lines(['PHARAOHX', '너희는 히브리 여인을 위하여 조산할 때에 살펴서 남자여든 죽이고 여자여든 그는 살게 두라', '1:16']);
+      G.emote('midw1', '?', 1600); G.emote('midw2', '?', 1600);
+      await lines(['V', '그러나 산파들이 {{하나님을 두려워하여}} 애굽 왕의 명을 어기고 남자를 살린지라', '1:17']);
+      await G.ask('ME', '기록자의 질문 — 산파들은 왜 왕의 명령을 따르지 않았나요?', ['왕을 미워해서', '하나님을 두려워해서', '명령을 잘못 들어서'], 1,
+        ['ME', '맞아. 산파들은 땅의 왕보다 {{하나님을 더 두려워했어}}. 그래서 아기들을 살렸지.', '1:17']);
+      await lines(['PHARAOHX', '너희가 어찌 이같이 하여 남자를 살렸느냐', '1:18'],
+        ['MIDW1', '히브리 여인은 애굽 여인과 같지 아니하고 건장하여 산파가 그들에게 이르기 전에 해산하였더이다', '1:19'],
+        ['V', '하나님이 그 산파들에게 은혜를 베푸시니라 백성은 생육이 번성하고 심히 강대하며 산파는 하나님을 경외하였으므로 하나님이 {{그들의 집을}} 왕성케 하신지라', '1:20–21']);
+      G.move('midw1', 236, 440, 80); G.move('midw2', 206, 452, 80);
+      G.sfx.bad();
+      await lines(['N', '그러자 바로가 그의 모든 백성에게 명령하였습니다.', '1:22'],
+        ['PHARAOHX', '남자가 나거든 너희는 그를 {{하수에 던지고}} 여자여든 살리라', '1:22']);
+      await G.fadeOut(600); G.loadMap('e', 1200, 520); G.byId.tk.vis = true; G.camBack(); G.snapCam(); await G.fadeIn(700);
+      await lines(['ME', '이제 히브리 사람의 집마다 두려움이 가득하겠어…. 저 집에 가 보자.']);
+      G.camBack();
+    } },
+    { map: 'e', at: 'mother', label: '지켜보기', hint: '히브리 사람의 집에 사는 여인에게 가 보세요', go: async () => {
+      await lines(['V', '레위 족속 중 한 사람이 가서 레위 여자에게 장가 들었더니', '2:1'],
+        ['N', '여인은 아들을 낳았습니다. 아기가 아름다운 것을 보고, 석 달 동안 몰래 숨겨 길렀습니다.', '2:2'],
+        ['NOTE', '6장의 족보는 이 부모의 이름이 아므람과 요게벳이라고 알려 줍니다(6:20). 히브리서는 그들이 {{믿음으로}} 왕의 명령을 무서워하지 않았다고 말합니다.', '히 11:23'],
+        ['V', '더 숨길 수 없이 되매 그를 위하여 {{갈 상자를}} 가져다가 역청과 나무 진을 칠하고 아이를 거기 담아 하숫가 갈대 사이에 두고', '2:3']);
+      const m = G.byId.mother, b = G.byId.basket;
+      b.o.float = false; b.o.open = false; b.x = m.x + 14; b.y = m.y + 2; b.vis = true; b.follow = { id: 'mother', dx: 14, dy: 2 };
+      G.emote('mother', 'tear', 2200);
+      G.camTo(1500, 420);
+      await G.path('mother', [[1110, 512], [1540, 512], [1700, 440], [1778, 392]], 64);
+      b.follow = null; b.o.float = true;
+      await G.move('basket', 1790, 352, 22);
+      G.emote('mother', 'tear', 2000); await G.wait(1200);
+      const home = async () => { for (const [x, y] of [[1700, 440], [1540, 512], [1110, 512], [1060, 420]]) { if (G.byId.mother !== m || m.called) return; await G.move('mother', x, y, 60); } }; home(); // 궁 마당을 피해 아랫길로 돌아간다
+      G.path('sister', [[1130, 500], [1530, 500], [1628, 436]], 64);
+      await lines(['N', '아기의 누나는 멀찍이 서서 아기가 어떻게 될지 지켜보았습니다.', '2:4']);
+      G.camBack();
+    } },
+    { map: 'e', at: [1650, 446], auto: true, r: 70, hint: '멀리 서서 지켜보는 누이 곁으로 가 보세요', go: async () => {
+      G.camTo(1820, 400);
+      await G.until(() => { const e = G.byId.sister; return !e.mv && e.x > 1615; });
+      G.face('sister', 1);
+      ['pdau', 'maid1', 'maid2'].forEach(id => { G.byId[id].vis = true; });
+      G.move('pdau', 1880, 392, 45); G.move('maid1', 1930, 412, 45); G.move('maid2', 1965, 425, 45);
+      await G.until(idle('pdau'));
+      await lines(['N', '그때 바로의 딸이 몸을 씻으러 강으로 내려왔습니다. 시녀들은 강가를 걷고 있었습니다.', '2:5'],
+        ['V', '그가 갈대 사이에 상자를 보고 시녀를 보내어 가져다가', '2:5']);
+      await G.move('maid1', 1808, 390, 50);
+      const b = G.byId.basket; b.o.float = false;
+      await G.move('basket', 1812, 398, 30);
+      G.face('pdau', -1);
+      await G.move('maid1', 1850, 404, 50); G.move('basket', 1860, 406, 30);
+      b.o.open = true; G.sfx.soft(); G.emote('basket', 'tear', 2600); G.emote('pdau', 'heart', 2200);
+      await lines(['N', '상자를 여니 아기가 울고 있었습니다. 바로의 딸은 아기를 가엾게 여겼습니다.', '2:6'],
+        ['PDAU', '이는 히브리 사람의 아이로다', '2:6']);
+      await G.move('sister', 1830, 420, 60);
+      await lines(['SISTER', '내가 가서 히브리 여인 중에서 유모를 불러다가 당신을 위하여 이 아이를 젖 먹이게 하리이까', '2:7'],
+        ['PDAU', '가라', '2:8']);
+      await G.move('sister', 1560, 446, 90);
+      const m = G.byId.mother; m.called = true; m.mv = null; m.x = 1500; m.y = 450;
+      G.move('sister', 1826, 424, 70); await G.move('mother', 1846, 432, 70);
+      G.face('mother', 1);
+      await lines(['V', '가라 그 소녀가 가서 {{아이의 어미를}} 불러오니', '2:8'],
+        ['PDAU', '이 아이를 데려다가 나를 위하여 젖을 먹이라 내가 그 삯을 주리라', '2:9']);
+      b.vis = false; G.emote('mother', 'heart', 2400); G.sfx.good();
+      await lines(['V', '여인이 아이를 데려다가 젖을 먹이더니', '2:9'],
+        ['ME', '강에 띄워 보낸 아기를, 어머니가 다시 품에 안았어. 삯까지 받으면서….'],
+        ['N', '아기가 자라자 어머니는 아이를 바로의 딸에게 데려갔고, 아이는 그 딸의 아들이 되었습니다.', '2:10'],
+        ['PDAU', '이는 내가 그를 물에서 건져내었음이라', '2:10'],
+        ['N', '바로의 딸은 아이의 이름을 모세라고 지었습니다.', '2:10']);
+      await G.ask('ME', '기록자의 질문 — "모세"라는 이름에는 어떤 뜻이 담겨 있나요?', ['물에서 건져 냄', '왕의 아들', '하나님이 들으심'], 0,
+        ['ME', '맞아. 바로의 딸은 "내가 그를 {{물에서 건져내었음이라}}" 하며 이름을 지었어. 아기들을 강에 던지라던 나일 강에서, 하나님은 한 아기를 건지셨어.', '2:10']);
+      await lines(['NOTE', '이 누이의 이름은 여기에 나오지 않지만, 성경은 뒤에서 모세의 누이를 {{미리암}}이라고 부릅니다.', '15:20; 민 26:59']);
+      await G.fadeOut(700);
+      ['pdau', 'maid1', 'maid2'].forEach(id => { const e = G.byId[id]; e.mv = null; e.vis = false; });
+      Object.assign(G.byId.sister, { x: 1100, y: 432, mv: null, dir: -1 }); Object.assign(G.byId.mother, { x: 1060, y: 420, mv: null });
+      ['mosesp', 'egy', 'heb', 'heb2'].forEach(vis);
+      G.S.grown = 1;
+      G.P.x = 820; G.P.y = 620; G.P.goal = null; G.camBack(); G.snapCam();
+      await G.fadeIn(700);
+      await lines(['ME', '세월이 흘렀어. 왕궁에서 자란 아이가 어른이 되었어.'],
+        ['NOTE', '스데반은 모세가 애굽 사람의 모든 지혜를 배웠고, 나이가 {{사십}}이 되었을 때 자기 형제들을 돌볼 생각이 났다고 말합니다.', '행 7:22–23']);
+    } },
+    { map: 'e', at: 'mosesp', label: '지켜보기', hint: '벽돌 마당에 나온 모세에게 가 보세요', go: async () => {
+      await lines(['V', '모세가 장성한 후에 한번은 자기 형제들에게 나가서 그 고역함을 보더니 어떤 애굽 사람이 어떤 히브리 사람 곧 자기 형제를 {{치는 것을}} 본지라', '2:11']);
+      G.emote('egy', 'angry', 2200); G.emote('heb', 'tear', 2200); G.faceTo('mosesp', 'egy');
+      await lines(['N', '모세는 애굽 사람 하나가 자기 동족인 히브리 사람을 때리는 것을 보았습니다.', '2:11']);
+      await G.fadeOut(500);
+      Object.assign(G.byId.egy, { vis: false }); Object.assign(G.byId.heb, { x: 820, y: 600 });
+      await G.fadeIn(500);
+      await lines(['N', '모세는 둘레를 살펴 아무도 없는 것을 보고, 그 애굽 사람을 쳐 죽여 모래 속에 묻었습니다.', '2:12'],
+        ['NOTE', '스데반은 "저는 그 형제들이 하나님께서 자기의 손을 빌어 구원하여 주시는 것을 깨달으리라고 생각하였으나 저희가 깨닫지 못하였더라"고 말합니다.', '행 7:25']);
+      Object.assign(G.byId.heb, { x: 740, y: 560, dir: 1 }); Object.assign(G.byId.heb2, { x: 790, y: 566, dir: -1 });
+      G.emote('heb', 'angry', 2000); G.emote('heb2', 'angry', 2000);
+      await lines(['V', '이튿날 다시 나가니 두 히브리 사람이 서로 싸우는지라 그 그른 자에게 이르되', '2:13'],
+        ['MOSESP', '네가 어찌하여 동포를 치느냐', '2:13'],
+        ['HEB2', '누가 너로 우리의 주재와 법관을 삼았느냐 네가 애굽 사람을 죽임 같이 나도 죽이려느냐', '2:14']);
+      G.emote('mosesp', '!', 1800);
+      await lines(['MOSESP', '일이 탄로되었도다', '2:14'],
+        ['V', '모세가 두려워하여 가로되 일이 탄로되었도다 바로가 이 일을 듣고 {{모세를 죽이고자}} 하여 찾은지라 모세가 바로의 낯을 피하여 {{미디안 땅에}} 머물며 하루는 우물 곁에 앉았더라', '2:14–15'],
+        ['NOTE', '히브리서는 이렇게 말합니다. "믿음으로 모세는 장성하여 바로의 공주의 아들이라 칭함을 거절하고 도리어 하나님의 백성과 함께 고난 받기를 잠시 죄악의 낙을 누리는 것보다 더 좋아하고"', '히 11:24–25']);
+      G.move('mosesp', 1100, 640, 90);
+      await G.wait(1200);
+      await G.fadeOut(800);
+      G.S.work = 0;
+      G.loadMap('m', 130, 560);
+      await G.fadeIn(800);
+      await lines(['ME', '모세를 따라 동쪽 광야 너머 미디안 땅까지 왔어. 저기 우물 곁에 모세가 앉아 있어.']);
+    } },
+    { map: 'm', at: 'moses', label: '지켜보기', hint: '우물 곁의 모세에게 가 보세요', go: async () => {
+      await lines(['N', '모세는 미디안 땅에 머물렀습니다. 하루는 {{우물 곁에}} 앉아 있었습니다.', '2:15'],
+        ['V', '미디안 제사장에게 {{일곱 딸이}} 있더니 그들이 와서 물을 길어 구유에 채우고 그 아비의 양무리에게 먹이려 하는데', '2:16']);
+      G.tween(G.byId.t1.o, 'water', .4, 1500); await G.tween(G.byId.t2.o, 'water', .3, 1500);
+      G.move('sp1', 830, 450, 80); await G.move('sp2', 880, 476, 80);
+      G.emote('sp1', 'angry', 2000); G.emote('sp2', 'angry', 2000);
+      [[0, 560, 430], [1, 580, 470], [2, 610, 500], [3, 540, 470], [4, 560, 520], [5, 610, 545], [6, 520, 500]].forEach(([i, x, y]) => { G.move('d' + i, x, y, 90); G.emote('d' + i, '?', 1400); });
+      G.camTo(740, 440);
+      await lines(['V', '{{목자들이 와서}} 그들을 쫓는지라', '2:17']);
+      await G.move('moses', 700, 456, 70);
+      G.faceTo('moses', 'sp1');
+      await lines(['V', '모세가 일어나 {{그들을 도와}} 그 양무리에게 먹이니라', '2:17']);
+      G.move('sp1', 1260, 430, 80); await G.move('sp2', 1300, 480, 80);
+      G.camBack();
+      let k = 0; const done = new Set();
+      await G.roam({
+        hint: () => `모세가 물을 채우는 구유로 가서 지켜보세요 (${k}/2)`,
+        targets: () => ['t1', 't2'].filter(id => !done.has(id)).map(id => { const e = G.byId[id]; return { x: e.x, y: e.y + 16, e, r: 46, label: '지켜보기', act: async () => {
+          done.add(id);
+          await G.run(async () => {
+            await G.move('moses', 760, 452, 80);
+            G.sfx.soft();
+            await G.move('moses', e.x + 4, e.y - 22, 70);
+            await G.tween(e.o, 'water', 1, 900); G.spark(e.x, e.y - 10, 10, '170,220,255');
+            const fl = id === 't1' ? ['fl0', 'fl1', 'fl4'] : ['fl2', 'fl3', 'fl5'];
+            fl.forEach((f, i) => { const a = G.byId[f]; a.wander = null; G.move(f, e.x - 26 + i * 26, e.y + 22, 30); });
+            await lines(['ME', k ? '두 구유가 다 찼어. 양 떼가 물을 마시고 있어.' : '모세가 우물에서 물을 길어 구유를 채웠어. 양들이 모여들어.']);
+          });
+          k++; G.hud(); if (k >= 2) G.mini.done();
+        } }; })
+      });
+      await lines(['N', '모세는 그 양 떼에게 물을 먹여 주었습니다.', '2:17'],
+        ['ME', '딸들이 아버지에게 서둘러 돌아가. 장막으로 따라가 보자.']);
+      ['fl0', 'fl1', 'fl2', 'fl3', 'fl4', 'fl5'].forEach(f => wander(G.byId[f], 30, 10));
+      [[0, 360, 400], [1, 390, 420], [2, 420, 400], [3, 450, 430], [4, 380, 450], [5, 420, 460], [6, 460, 470]].forEach(([i, x, y]) => G.move('d' + i, x, y, 80));
+    } },
+    { map: 'm', at: 'reuel', label: '듣기', hint: '장막 앞의 미디안 제사장 르우엘에게 가 보세요', go: async () => {
+      await G.until(idle('d6'));
+      ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6'].forEach(id => G.face(id, -1));
+      await lines(['E1_REUEL', '너희가 오늘은 어찌하여 이같이 속히 돌아오느냐', '2:18'],
+        ['E1_DAUS', '{{한 애굽 사람이}} 우리를 목자들의 손에서 건져내고 우리를 위하여 물을 길어 양무리에게 먹였나이다', '2:19'],
+        ['ME', '"애굽 사람"…. 모세의 옷차림이 애굽 왕궁 사람 같았나 봐.'],
+        ['E1_REUEL', '그 사람이 어디 있느냐 너희가 어찌하여 그 사람을 버리고 왔느냐 그를 청하여 {{음식으로 대접하라}}', '2:20']);
+      await G.move('d1', 700, 470, 110);
+      G.move('d1', 400, 430, 80); await G.move('moses', 360, 412, 80);
+      G.faceTo('moses', 'reuel');
+      await lines(['N', '모세는 그 집에 머물러 살기로 했고, 르우엘은 딸 십보라를 모세에게 아내로 주었습니다.', '2:21']);
+      await G.fadeOut(600);
+      setLook('moses', 'MOSESM'); G.S.wed = 1;
+      Object.assign(G.byId.d0, { x: 390, y: 400, dir: -1 }); vis('gersh');
+      await G.fadeIn(600);
+      G.emote('d0', 'heart', 2200);
+      await lines(['N', '십보라가 아들을 낳자 모세는 그 이름을 {{게르솜}}이라 하였습니다.', '2:22'],
+        ['MOSESM', '내가 타국에서 객이 되었음이라', '2:22'],
+        ['NOTE', '게르솜이라는 이름은 "그곳의 나그네"라는 말과 소리가 비슷합니다. 미디안 제사장 르우엘은 3장부터 {{이드로}}라고도 불립니다.', '3:1; 18:1'],
+        ['ME', '왕궁의 왕자가 광야의 목자가 되었어. 하지만 애굽의 형제들은…? 동쪽 큰 바위에 올라 멀리 바라보자.']);
+    } },
+    { map: 'm', at: 'rock', label: '바라보기', hint: '동쪽 큰 바위로 가서 애굽 쪽을 바라보세요', go: async () => {
+      G.camTo(1150, 330); await G.tween(G.S, 'night', 1, 2200);
+      await lines(['ME', '여러 해가 흘렀어. 별이 가득한 밤이야.'],
+        ['V', '여러 해 후에 {{애굽 왕은 죽었고}}', '2:23'],
+        ['N', '이스라엘 자손은 고된 일에 시달리며 신음하고 부르짖었습니다. 그 소리가 하나님께 닿았습니다.', '2:23']);
+      G.sfx.holy();
+      for (let i = 0; i < 4; i++) { G.spark(1060 + i * 30, 230 + (i % 2) * 20, 10, '255,240,190'); await G.wait(350); }
+      await lines(['V', '하나님이 그 {{고통 소리를 들으시고}}', '2:24'],
+        ['V', '아브라함과 이삭과 야곱에게 세운 {{그 언약을 기억하사}}', '2:24'],
+        ['N', '하나님은 이스라엘 자손의 형편을 아시고 마음에 두셨습니다.', '2:25']);
+      await G.ask('ME', '기록자의 질문 — 하나님은 누구와 맺으신 언약을 기억하셨나요?', ['노아와 맺은 무지개 언약', '아브라함과 이삭과 야곱에게 세우신 언약', '애굽 왕과 맺은 약속'], 1,
+        ['ME', '맞아. 창세기에서 하나님은 아브라함에게 "그 섬기는 나라를 내가 징치할지며 그 후에 네 자손이 {{큰 재물을 이끌고 나오리라}}" 하셨어.', '창 15:14']);
+      await lines(['NOTE', '요셉도 죽기 전에 형제들에게 "하나님이 너희를 권고하시고 너희를 이 땅에서 인도하여 내사 아브라함과 이삭과 야곱에게 맹세하신 땅에 이르게 하시리라" 하였습니다.', '창 50:24'],
+        ['ME', '하나님은 들으시고, 기억하시고, 돌보셨어. 이제 하나님이 움직이실 거야.']);
+      G.camBack();
+    } }
+  ],
+  looks: [
+    { id: 'e1-cities', name: '국고성 비돔과 라암셋', at: 'city2', map: 'e', lines: [['V', '바로를 위하여 국고성 비돔과 라암셋을 건축하게 하니라', '1:11'], ['NOTE', '"국고성"은 곡식과 물자를 쌓아 두는 창고 도시입니다. 훗날 이스라엘 자손은 바로 이 {{라암셋}}에서 출발하여 애굽을 떠납니다.', '12:37']] },
+    { id: 'e1-tevah', name: '갈대 상자', at: [1545, 430], map: 'e', when: () => G.byId.basket && G.byId.basket.vis, lines: [['N', '어머니는 갈대 상자에 역청과 나무 진을 칠하여 아기를 담았습니다.', '2:3'], ['NOTE', '"상자"로 옮긴 히브리 말(테바)은 노아의 {{방주}}를 가리킨 말과 같습니다. 노아도 방주 안팎에 역청을 칠했습니다(창 6:14). 하나님은 물 위에서 다시 한 번 생명을 지키셨습니다.']] },
+    { id: 'e1-midw', name: '산파들의 집', at: 'hh2', map: 'e', lines: [['N', '산파들이 하나님을 두려워하였으므로, 하나님은 그들의 집안을 흥왕하게 하셨습니다.', '1:21'], ['NOTE', '성경은 이 일에서 애굽 왕의 이름은 말하지 않지만, 두 산파의 이름 {{십브라와 부아}}는 기록해 두었습니다.', '1:15']] },
+    { id: 'e1-well', name: '우물가의 만남', at: 'well', map: 'm', lines: [['NOTE', '창세기에서도 우물가에서 중요한 만남이 있었습니다. 아브라함의 종은 우물가에서 리브가를(창 24:15), 야곱은 우물가에서 라헬을 만났습니다(창 29:10).'], ['N', '모세는 미디안의 우물 곁에서 십보라와 그 자매들을 만났습니다.', '2:15–17']] },
+    { id: 'e1-reuel', name: '미디안 제사장', at: 'tent', map: 'm', lines: [['N', '르우엘은 미디안의 제사장이었습니다.', '2:16, 18'], ['NOTE', '미디안 사람은 아브라함이 그두라에게서 낳은 아들 {{미디안}}의 자손입니다(창 25:2). 모세의 장인은 3장부터 {{이드로}}라고 불립니다.', '3:1']] }
+  ],
+  quiz: [
+    { q: '산파 십브라와 부아는 왜 남자 아기들을 살렸나요?', o: ['왕이 시켜서', '하나님을 두려워하여', '아기들의 부모가 부탁해서'], a: 1, why: '산파들은 하나님을 두려워하여 애굽 왕의 명령을 어기고 남자 아기들을 살렸습니다(1:17).' },
+    { q: '모세의 어머니는 갈대 상자를 어디에 두었나요?', o: ['나일 강가 갈대 사이', '왕궁 문 앞', '광야의 우물 곁'], a: 0, why: '역청과 나무 진을 칠한 갈대 상자에 아기를 담아 나일 강가 갈대 사이에 두었습니다(2:3).' },
+    { q: '바로의 딸은 왜 아기의 이름을 "모세"라고 했나요?', o: ['왕의 아들이 되어서', '물에서 건져 내었으므로', '하나님이 들으셨으므로'], a: 1, why: '"이는 내가 그를 물에서 건져내었음이라" 하여 모세라 하였습니다(2:10).' }
+  ],
+  verse: { text: '하나님이 그 고통 소리를 들으시고 아브라함과 이삭과 야곱에게 세운 그 언약을 기억하사', ref: '출애굽기 2:24' }
+};
+
+// ════════════════════════ 2장 불붙은 떨기나무 ════════════════════════
+const E2 = {
+  id: 'bush', book: 'exo', num: '2장', title: '불붙은 떨기나무', range: '출애굽기 3장–4장',
+  summary: '미디안 광야에서 장인의 양 떼를 치던 모세. 하나님의 산 호렙에서 타지 않는 불꽃을 보게 된다.',
+  state: { work: 1, night: 0 },
+  start: { map: 'h', x: 130, y: 540 },
+  maps: {
+    h: (() => {
+      const W = 2000, H = 740, HZ = 220;
+      const sc = G.scene({
+        w: W, h: H, hz: HZ, seed: 131, sky: ['#9cc4dc', '#f0dcb8'], ground: '#ccae78', tuft: 'rgba(100,90,40,.5)', flowers: 8, tufts: 220, pebbles: 160,
+        clouds: [[300, 70, .9], [1000, 60, 1]], sunX: 700,
+        hills: [[2, 40, '#b8946c', 133, 80], [10, 24, '#c4a274', 134, 60]],
+        back(c) { // 하나님의 산 호렙
+          const hm = G.art && G.art('p_horeb'); if (hm) { c.drawImage(hm, 1640 - 680 * .635, HZ + 16 - 240, 680, 240); return; }
+          A.poly(c, [1180, HZ + 24, 1420, HZ - 70, 1560, HZ - 120, 1640, HZ - 132, 1740, HZ - 100, 1990, HZ + 24], '#9a7460', A.INK, 1.2);
+          A.poly(c, [1560, HZ - 120, 1640, HZ - 132, 1620, HZ - 60, 1520, HZ - 30, 1420, HZ - 70], 'rgba(255,240,220,.18)');
+          A.poly(c, [1640, HZ - 132, 1740, HZ - 100, 1860, HZ - 30, 1700, HZ - 40], 'rgba(40,20,10,.15)');
+        },
+        paint(c) {
+          c.strokeStyle = 'rgba(232,210,165,.6)'; c.lineWidth = 24; c.lineCap = 'round';
+          c.beginPath(); c.moveTo(0, 560); c.quadraticCurveTo(700, 560, 1200, 500); c.quadraticCurveTo(1500, 470, 2000, 500); c.stroke();
+        }
+      });
+      return {
+        w: W, h: H, hz: HZ, top: HZ + 70,
+        walk: (x, y) => y > HZ + 90 && x < 1960,
+        draw: sc.draw, over: sc.over,
+        setup(S) {
+          OB('tent', 'tent', 200, 340, { color: '#5a4a6a', w: 1.55 }, { solid: 36, bh: 58 });
+          P('jethro', 262, 392, 'JETHRO'); P('zipp', 160, 400, 'ZIPP');
+          P('son1', 130, 430, 'E1_GERSH'); P('son2', 200, 438, 'E1_ELI');
+          AN('donkey', 'donkey', 80, 470);
+          P('moses', 380, 452, 'MOSESM');
+          G.byId.moses.o.img = 'moses'; // 호렙 장면은 나이 든 모세 그림. 대사·음성 인물키 MOSESM은 그대로
+          for (let i = 0; i < 6; i++) wander(AN('fl' + i, i % 3 === 2 ? 'goat' : 'sheep', 400 + (i % 3) * 46, 510 + Math.floor(i / 3) * 40), 36, 12);
+          e1Pens();
+          OB('fb', 'bush', 900, 460, { flowers: true }, { bh: 18 });
+          OB('bush', 'e1Bush', 1620, 362, { fire: 0 }, { solid: 14, bh: 34 });
+          AN('serp', 'snake', 1540, 492, { vis: false }); OB('shoes', 'e1Shoes', 1534, 404, {}, { vis: false, bh: 8 });
+          P('aaron', 1940, 500, 'AARON', { dir: -1, vis: false });
+          TR('ta', 560, 330, 'palm', .9); TR('tb', 1100, 620, 'palm', 1); OB('r1', 'rock', 1300, 380, { size: 1.4, color: '#a88a6a' }, { solid: 16, bh: 26 });
+          OB('bu1', 'bush', 720, 640, { thorn: true, color: '#6a7a3a' }, { bh: 18 }); OB('bu2', 'bush', 1820, 420, { thorn: true, color: '#6a7a3a' }, { bh: 18 });
+        }
+      };
+    })(),
+    e2: makeEgypt(S => {
+      P('moses', 1010, 470, 'MOSES'); P('aaron', 1065, 474, 'AARON', { dir: -1 });
+      [[960, 430], [1020, 420], [1110, 428], [1160, 446], [930, 470]].forEach(([x, y], i) => P('el' + i, x, y, 'ELDER', { dir: x < 1040 ? 1 : -1, o: Object.assign({}, G.look('ELDER'), { robe: ['#6a5a4a', '#5a6a5a', '#7a5a4a', '#5a5a7a', '#6a6a4a'][i] }) }));
+      [[930, 540], [990, 560], [1080, 556], [1140, 540], [1200, 520], [1040, 580]].forEach(([x, y], i) => P('pp' + i, x, y, i % 3 === 1 ? 'HEBW' : 'ISR', { dir: x < 1050 ? 1 : -1 }));
+      AN('serp2', 'snake', 1040, 512, { vis: false });
+      OB('pud', 'e1Puddle', 1100, 510, { blood: 0 }, { vis: false, bh: 10 });
+    })
+  },
+  intro: async () => {
+    await lines(['NOTE', '스데반은 모세가 미디안 광야에서 {{사십 년}}을 지냈다고 말합니다.', '행 7:29–30'],
+      ['ME', '저기 양 떼 곁에 선 사람이 모세야. 왕궁의 왕자였던 그는 이제 광야의 목자야.']);
+  },
+  steps: [
+    { map: 'h', at: 'moses', label: '따라가기', hint: '양 떼 곁의 모세에게 가 보세요', go: async () => {
+      await lines(['V', '모세가 그 장인 미디안 제사장 {{이드로의}} 양무리를 치더니 그 무리를 광야 서편으로 인도하여 {{하나님의 산 호렙에}} 이르매', '3:1']);
+      [[-30, 18], [-56, 34], [-20, 46], [-80, 20], [-70, 52], [-40, 66]].forEach(([dx, dy], i) => { const e = G.byId['fl' + i]; e.wander = null; e.follow = { id: 'moses', dx, dy }; });
+      G.move('moses', 1460, 470, 70);
+      await lines(['ME', '저 멀리 우뚝 솟은 산이 보여. 모세를 따라가 보자.']);
+    } },
+    { map: 'h', at: [1420, 490], auto: true, r: 90, hint: '모세를 따라 하나님의 산 쪽으로 가세요', go: async () => {
+      await G.until(idle('moses'));
+      G.camTo(1570, 340);
+      G.sfx.holy(); await G.tween(G.byId.bush.o, 'fire', 1, 1800);
+      await lines(['V', '여호와의 사자가 떨기나무 불꽃 가운데서 그에게 나타나시니라', '3:2'],
+        ['N', '떨기나무에 불이 붙었는데도, 나무는 타서 없어지지 않았습니다.', '3:2'],
+        ['MOSESM', '내가 돌이켜 가서 이 큰 광경을 보리라 떨기나무가 어찌하여 타지 아니하는고', '3:3']);
+      await G.move('moses', 1556, 392, 40);
+      G.faceTo('moses', 'bush');
+      await lines(['ME', '가지 사이로 불꽃이 너울거리는데, 잎은 그대로 푸르러…. 가까이 가 보자.']);
+      G.camBack();
+    } },
+    { map: 'h', at: 'bush', label: '듣기', hint: '불붙은 떨기나무 앞으로 가 보세요', go: async () => {
+      G.camTo(1580, 340);
+      await lines(['V', '여호와께서 그가 보려고 돌이켜 오는 것을 보신지라 하나님이 떨기나무 가운데서 그를 불러 가라사대', '3:4'],
+        ['GOD', '모세야 모세야', '3:4'], ['MOSESM', '내가 여기 있나이다', '3:4'],
+        ['GOD', '이리로 가까이 하지 말라 너의 선 곳은 {{거룩한 땅이니 네 발에서 신을 벗으라}}', '3:5']);
+      await G.show('shoes', 500);
+      await lines(['ME', '…나도 조용히 신을 벗었어.'],
+        ['GOD', '나는 네 조상의 하나님이니 {{아브라함의 하나님, 이삭의 하나님, 야곱의 하나님이니라}}', '3:6']);
+      if (G.img(G.byId.moses.o.img + '_hide')) G.byId.moses.o.pose = 'hide'; else await G.tween(G.byId.moses.o, 'bow', .45, 700); // 얼굴을 가린 그림이 로드되었으면 그것으로
+      await lines(['V', '모세가 하나님 뵈옵기를 두려워하여 {{얼굴을}} 가리우매', '3:6'],
+        ['NOTE', '예수님은 이 말씀을 인용하시며 "하나님은 죽은 자의 하나님이 아니요 {{산 자의 하나님이시니라}}" 하셨습니다.', '마 22:32']);
+      G.camBack();
+    } },
+    { map: 'h', at: 'bush', label: '듣기', hint: '떨기나무 앞에서 계속 들어 보세요', go: async () => {
+      G.camTo(1580, 340);
+      await lines(['YHWH', '내가 애굽에 있는 내 백성의 고통을 {{정녕히 보고}} 그들이 그 간역자로 인하여 부르짖음을 {{듣고 그 우고를 알고}}', '3:7'],
+        ['YHWH', '내가 내려와서 그들을 애굽인의 손에서 건져내고 그들을 그 땅에서 인도하여 아름답고 광대한 땅 {{젖과 꿀이 흐르는 땅}} 곧 가나안 족속, 헷 족속, 아모리 족속, 브리스 족속, 히위 족속, 여부스 족속의 지방에 이르려 하노라', '3:8'],
+        ['GOD', '이제 이스라엘 자손의 부르짖음이 내게 달하고 애굽 사람이 그들을 괴롭게 하는 학대도 내가 보았으니 이제 내가 너를 바로에게 보내어 너로 내 백성 이스라엘 자손을 애굽에서 인도하여 내게 하리라', '3:9–10']);
+      G.byId.moses.o.pose = ''; await G.tween(G.byId.moses.o, 'bow', 0, 500);
+      await lines(['MOSESM', '내가 누구관대 바로에게 가며 이스라엘 자손을 애굽에서 인도하여 내리이까', '3:11'],
+        ['GOD', '{{내가 정녕 너와 함께 있으리라}} 네가 백성을 애굽에서 인도하여 낸 후에 너희가 {{이 산에서}} 하나님을 섬기리니 이것이 내가 너를 보낸 증거니라', '3:12']);
+      await G.ask('ME', '기록자의 질문 — "내가 누구관대" 하는 모세에게 하나님은 무엇이라고 답하셨나요?', ['너는 말을 잘하기 때문이다', '내가 정녕 너와 함께 있으리라', '바로가 너를 반길 것이다'], 1,
+        ['ME', '맞아. 하나님은 모세가 어떤 사람인지보다 {{누가 그와 함께하시는지}}를 말씀하셨어.', '3:12']);
+      await lines(['MOSESM', '내가 이스라엘 자손에게 가서 이르기를 너희 조상의 하나님이 나를 너희에게 보내셨다 하면 그들이 내게 묻기를 그의 이름이 무엇이냐 하리니 내가 무엇이라고 그들에게 말하리이까', '3:13']);
+      G.sfx.holy(); G.flashOnce();
+      await lines(['GOD', '{{나는 스스로 있는 자니라}}', '3:14'],
+        ['GOD', '너는 이스라엘 자손에게 이같이 이르기를 스스로 있는 자가 나를 너희에게 보내셨다 하라', '3:14'],
+        ['GOD', '너희 조상의 하나님 곧 아브라함의 하나님, 이삭의 하나님, 야곱의 하나님 여호와라 하라 이는 {{나의 영원한 이름이요}} 대대로 기억할 나의 표호니라', '3:15'],
+        ['NOTE', '"여호와"라는 이름은 "있다"는 히브리 말과 맞닿아 있습니다. 누구에게서도 생명을 받지 않고 영원히 스스로 계시는 분이라는 뜻입니다. 예수님은 "아브라함이 나기 전부터 {{내가 있느니라}}" 하셨습니다.', '요 8:58']);
+      await G.ask('ME', '기록자의 질문 — 하나님은 자신의 이름을 무엇이라고 알려 주셨나요?', ['나는 스스로 있는 자', '나는 산의 신', '나는 애굽의 왕'], 0,
+        ['ME', '맞아. "{{나는 스스로 있는 자}}" 그리고 그 이름은 여호와, 대대로 기억할 영원한 이름이야.', '3:14–15']);
+      await G.skim({ title: '하나님이 미리 알려 주신 일들', ref: '출애굽기 3:16–22', lead: '하나님은 모세가 할 일과 앞으로 일어날 일을 차례로 알려 주셨습니다.',
+        rows: [['장로들에게', '"너는 가서 이스라엘 장로들을 모으고 그들에게 이르기를" … "내가 실로 너희를 권고하여 너희가 애굽에서 당한 일을 보았노라"', '3:16'],
+          ['젖과 꿀이 흐르는 땅', '"내가 너희를 애굽의 고난 중에서 인도하여 내어 젖과 꿀이 흐르는 땅 곧 가나안 족속, 헷 족속, 아모리 족속, 브리스 족속, 히위 족속, 여부스 족속의 땅으로 올라가게 하리라"', '3:17'],
+          ['바로에게', '"우리가 우리 하나님 여호와께 희생을 드리려 하오니 사흘 길쯤 광야로 가기를 허락하소서"', '3:18'],
+          ['강한 손', '"내가 아노니 강한 손으로 치기 전에는 애굽 왕이 너희의 가기를 허락지 아니하다가 내가 내 손을 들어 애굽 중에 여러가지 이적으로 그 나라를 친 후에야 그가 너희를 보내리라"', '3:19–20'],
+          ['빈손으로 가지 않으리라', '"내가 애굽 사람으로 이 백성에게 은혜를 입히게 할지라"', '3:21–22']],
+        end: '하나님은 일이 어떻게 될지 처음부터 다 알고 계셨습니다.' });
+      G.camBack();
+    } },
+    { map: 'h', at: 'bush', label: '듣기', hint: '떨기나무 앞으로 다시 가 보세요', go: async () => {
+      G.camTo(1570, 340);
+      await lines(['MOSESM', '그러나 그들이 나를 믿지 아니하며 내 말을 듣지 아니하고 이르기를 여호와께서 네게 나타나지 아니하셨다 하리이다', '4:1'],
+        ['YHWH', '네 손에 있는 것이 무엇이냐', '4:2'], ['MOSESM', '지팡이니이다', '4:2'],
+        ['YHWH', '그것을 땅에 던지라', '4:3']);
+      const mo = G.byId.moses, sp = G.byId.serp;
+      mo.o.staff = false; sp.x = 1516; sp.y = 410; vis('serp'); sp.o.rise = true; G.sfx.bad(); G.spark(sp.x, sp.y - 6, 10);
+      await G.move('moses', 1466, 386, 110);
+      G.faceTo('moses', 'serp'); G.emote('moses', '!', 1600);
+      await lines(['N', '모세가 지팡이를 땅에 던지자 뱀으로 변했습니다. 모세는 뱀을 피해 물러났습니다.', '4:3']);
+      G.camBack();
+      let k = 0;
+      await G.roam({
+        hint: () => `하나님이 보여 주시는 표징을 차례로 지켜보세요 (${k}/2)`,
+        targets: () => k === 0 ? [{ x: sp.x, y: sp.y, e: sp, r: 46, label: '지켜보기', act: async () => {
+          await G.run(async () => {
+            await lines(['YHWH', '네 손을 내밀어 그 {{꼬리를}} 잡으라', '4:4']);
+            await G.move('moses', sp.x - 16, sp.y - 4, 50);
+            sp.vis = false; mo.o.staff = true; G.sfx.good(); G.spark(sp.x - 10, sp.y - 20, 10);
+            await lines(['N', '모세가 손을 내밀어 뱀을 잡자, 다시 지팡이로 돌아왔습니다.', '4:4'],
+              ['YHWH', '이는 그들로 그 조상의 하나님 곧 아브라함의 하나님, 이삭의 하나님, 야곱의 하나님 여호와가 네게 나타난 줄을 믿게 함이니라', '4:5']);
+          });
+          k++; G.hud();
+        } }] : k === 1 ? [{ x: mo.x, y: mo.y, e: mo, r: 46, label: '지켜보기', act: async () => {
+          await G.run(async () => {
+            await lines(['YHWH', '네 손을 품에 넣으라', '4:6']);
+            G.spark(mo.x + 8 * mo.dir, mo.y - 26, 16, '245,245,250'); G.emote('moses', '!', 1600); G.sfx.bad();
+            await lines(['N', '모세가 손을 품에 넣었다가 꺼내니, 나병에 걸려 눈처럼 하얘져 있었습니다.', '4:6'],
+              ['YHWH', '네 손을 다시 품에 넣으라', '4:7']);
+            G.spark(mo.x + 8 * mo.dir, mo.y - 26, 12, '255,220,170'); G.sfx.good();
+            await lines(['N', '다시 품에 넣었다가 꺼내니, 손이 처음처럼 깨끗해졌습니다.', '4:7']);
+          });
+          k++; G.hud(); G.mini.done();
+        } }] : []
+      });
+      await lines(['YHWH', '그들이 이 두 이적을 믿지 아니하며 네 말을 듣지 아니하거든 너는 하수를 조금 취하여다가 육지에 부으라 네가 취한 하수가 육지에서 {{피가 되리라}}', '4:9'],
+        ['ME', '세 번째 표징은 이스라엘 자손 앞에서 보게 되겠지.']);
+    } },
+    { map: 'h', at: 'bush', label: '듣기', hint: '떨기나무 앞에서 모세의 대답을 들어 보세요', go: async () => {
+      G.camTo(1570, 340);
+      await lines(['MOSESM', '주여 나는 본래 말에 능치 못한 자라 주께서 주의 종에게 명하신 후에도 그러하니 나는 {{입이 뻣뻣하고 혀가 둔한}} 자니이다', '4:10'],
+        ['YHWH', '누가 사람의 입을 지었느뇨 누가 벙어리나 귀머거리나 눈 밝은 자나 소경이 되게 하였느뇨 {{나 여호와가 아니뇨}}', '4:11'],
+        ['YHWH', '이제 가라 {{내가 네 입과 함께 있어서}} 할 말을 가르치리라', '4:12'],
+        ['MOSESM', '주여 보낼만한 자를 보내소서', '4:13'],
+        ['N', '여호와께서 모세에게 노하셨습니다.', '4:14'],
+        ['YHWH', '레위 사람 {{네 형 아론이}} 있지 아니하뇨 그의 말 잘함을 내가 아노라 그가 너를 만나러 나오나니 그가 너를 볼 때에 마음에 기뻐할 것이라', '4:14'],
+        ['YHWH', '너는 그에게 말하고 그 입에 말을 주라 내가 네 입과 그의 입에 함께 있어서 너의 행할 일을 가르치리라 그가 너를 대신하여 백성에게 말할 것이니 {{그는 네 입을 대신할 것이요}} 너는 그에게 하나님 같이 되리라', '4:15–16'],
+        ['YHWH', '너는 {{이 지팡이를}} 손에 잡고 이것으로 이적을 행할지니라', '4:17']);
+      await G.ask('ME', '기록자의 질문 — 하나님은 누가 모세 대신 백성에게 말하게 하셨나요?', ['형 아론', '장인 이드로', '아내 십보라'], 0,
+        ['ME', '맞아. 레위 사람인 {{형 아론}}이 모세의 입이 되어 백성에게 말하게 돼. 그런데 하나님은 "내가 네 입과 그의 입에 함께 있어서 너의 행할 일을 가르치리라" 하셨어.', '4:14–16']);
+      G.hide('shoes', 900); await G.tween(G.byId.bush.o, 'fire', 0, 1800);
+      await lines(['ME', '불꽃이 사라졌어. 떨기나무는 처음 모습 그대로야. 하나도 타지 않았어.']);
+      G.camBack();
+      G.move('moses', 330, 450, 80);
+      await lines(['ME', '모세가 장인에게 돌아가. 장막으로 따라가 보자.']);
+    } },
+    { map: 'h', at: 'jethro', label: '듣기', hint: '장막 앞의 이드로에게 가 보세요', go: async () => {
+      await G.until(idle('moses'));
+      G.faceTo('moses', 'jethro');
+      await lines(['MOSESM', '내가 애굽에 있는 내 형제들에게로 돌아가서 그들이 생존하였는지 보려하오니 나로 가게 하소서', '4:18'],
+        ['JETHRO', '{{평안히 가라}}', '4:18'],
+        ['YHWH', '애굽으로 돌아가라 {{네 생명을 찾던 자가 다 죽었느니라}}', '4:19'],
+        ['N', '모세는 아내와 아들들을 나귀에 태우고 애굽으로 향했습니다. 손에는 {{하나님의 지팡이}}를 들고 있었습니다.', '4:20']);
+      for (let i = 0; i < 6; i++) { const e = G.byId['fl' + i]; e.follow = null; wander(e, 36, 12); }
+      [['donkey', -34, 8], ['zipp', -60, 0], ['son1', -48, 26], ['son2', -78, 24]].forEach(([id, dx, dy]) => { G.byId[id].follow = { id: 'moses', dx, dy }; });
+      G.emote('jethro', 'heart', 2000);
+      await G.skim({ title: '애굽으로 가는 길에서', ref: '출애굽기 4:21–26', lead: '애굽으로 돌아가는 모세에게 하나님이 다시 말씀하셨습니다.',
+        rows: [['바로의 마음', '"내가 네 손에 준 이적을 바로 앞에서 다 행하라 그러나 내가 그의 마음을 강퍅케 한즉 그가 백성을 놓지 아니하리니"', '4:21'],
+          ['내 아들, 내 장자', '"이스라엘은 내 아들 내 장자라 내가 네게 이르기를 내 아들을 놓아서 나를 섬기게 하라" 바로에게 이렇게 말하라 하셨습니다.', '4:22–23'],
+          ['길의 숙소에서', '여호와께서 모세를 죽이려 하셨으나, 십보라가 아들에게 할례를 행하자 놓아 주셨습니다. 하나님은 언약의 표(창 17:10)를 가볍게 여기지 않으셨습니다.', '4:24–26']],
+        end: '모세와 그의 가족은 다시 길을 떠났습니다.' });
+      G.move('moses', 1240, 480, 70);
+      await lines(['ME', '하나님은 아론이 모세를 만나러 나온다고 하셨지. 하나님의 산 쪽으로 따라가 보자.']);
+    } },
+    { map: 'h', at: [1200, 500], auto: true, r: 90, hint: '모세의 가족을 따라 하나님의 산으로 가세요', go: async () => {
+      await G.until(idle('moses'));
+      G.camTo(1340, 440);
+      const a = G.byId.aaron; a.x = 1700; a.y = 486; vis('aaron');
+      await lines(['N', '여호와께서 {{아론}}에게 "광야에 가서 모세를 맞으라" 하셨습니다.', '4:27']);
+      await G.move('aaron', 1290, 482, 80);
+      G.faceTo('moses', 'aaron'); G.emote('aaron', 'heart', 2400); G.emote('moses', 'heart', 2400); G.sfx.good();
+      await lines(['N', '아론은 하나님의 산에서 모세를 만나 입을 맞추었습니다.', '4:27'],
+        ['ME', '하나님 말씀대로야. 아론이 모세를 보고 기뻐하고 있어(4:14).'],
+        ['N', '모세는 여호와께서 맡기신 {{말씀}}과, 보이라고 하신 {{표징}}을 빠짐없이 아론에게 들려주었습니다.', '4:28']);
+      await G.fadeOut(800);
+      G.S.work = 1;
+      G.loadMap('e2', 880, 600);
+      await G.fadeIn(800);
+      await lines(['ME', '애굽으로 돌아왔어. 이스라엘 자손의 장로들이 모여 있어. 모세와 아론에게 가 보자.']);
+    } },
+    { map: 'e2', at: 'aaron', label: '지켜보기', hint: '장로들 앞에 선 모세와 아론에게 가 보세요', go: async () => {
+      G.camTo(1050, 470);
+      await lines(['V', '모세와 아론이 가서 이스라엘 자손의 모든 {{장로를}} 모으고', '4:29'],
+        ['V', '아론이 여호와께서 모세에게 명하신 {{모든 말씀을}} 전하고 백성 앞에서 이적을 행하니', '4:30']);
+      const ar = G.byId.aaron, sp = G.byId.serp2;
+      ar.o.staff = false; vis('serp2'); sp.o.rise = true; G.sfx.bad(); G.spark(sp.x, sp.y - 6, 10);
+      ['el0', 'el1', 'el4', 'pp1'].forEach(id => G.emote(id, '!', 1600));
+      await lines(['ME', '지팡이가 뱀이 되었어!']);
+      sp.vis = false; ar.o.staff = true; G.sfx.good();
+      await G.wait(500);
+      vis('pud'); await G.tween(G.byId.pud.o, 'blood', 1, 1600); G.sfx.bad();
+      ['el2', 'el3', 'pp3', 'pp4'].forEach(id => G.emote(id, '!', 1600));
+      await lines(['ME', '나일 강에서 떠 온 물이 땅에 붓자 피가 되었어. 하나님이 떨기나무 앞에서 말씀하신 그대로야(4:9).']);
+      await G.ask('ME', '기록자의 질문 — 표징을 본 백성은 어떻게 했나요?', ['믿고 머리 숙여 경배했다', '두려워 도망쳤다', '모세를 쫓아냈다'], 0,
+        ['ME', '맞아. 백성은 {{믿었어}}. 그리고 하나님께 머리를 숙였지.', '4:31']);
+      const bowers = ['aaron', 'el0', 'el1', 'el2', 'el3', 'el4', 'pp0', 'pp1', 'pp2', 'pp3', 'pp4', 'pp5'];
+      bowers.forEach(id => G.tween(G.byId[id].o, 'bow', .5, 900));
+      await G.wait(950);
+      bowers.forEach(id => { G.byId[id].o.bow = .5; });
+      G.sfx.holy();
+      await lines(['V', '백성이 믿으며 여호와께서 이스라엘 자손을 {{돌아보시고 그 고난을 감찰하셨다}} 함을 듣고 머리 숙여 {{경배하였더라}}', '4:31'],
+        ['ME', '백성의 고통 소리를 들으시고, 언약을 기억하시고, 그들을 돌보신 그 하나님이(2:24–25), 이제 정말 찾아오셨어. 다음은 바로 앞이야.']);
+      G.camBack();
+    } }
+  ],
+  looks: [
+    { id: 'e2-flock', name: '장인의 양 떼', at: [470, 560], map: 'h', lines: [['N', '모세는 장인 이드로의 양 떼를 쳤습니다.', '3:1'], ['NOTE', '왕궁에서 자란 모세는 광야에서 사십 년 동안 양을 쳤습니다(행 7:30). 훗날 그는 같은 광야에서 하나님의 백성을 인도하게 됩니다.']] },
+    { id: 'e2-horeb', name: '하나님의 산 호렙', at: [1780, 470], map: 'h', lines: [['N', '모세가 이른 곳은 하나님의 산 호렙이었습니다.', '3:1'], ['NOTE', '호렙은 시내산의 다른 이름으로 쓰입니다. 하나님은 "너희가 이 산에서 하나님을 섬기리니" 하셨고(3:12), 훗날 이스라엘 백성은 정말 이 산 앞에 진을 치게 됩니다(19:1–2).']] },
+    { id: 'e2-ground', name: '거룩한 땅', at: [1560, 440], map: 'h', when: () => G.step >= 2, lines: [['V', '너의 선 곳은 거룩한 땅이니 네 발에서 신을 벗으라', '3:5'], ['NOTE', '땅이 특별해서가 아니라 {{하나님이 거기 계셨기}} 때문에 거룩한 땅이었습니다. 여호수아도 여리고 앞에서 같은 말씀을 들었습니다.', '수 5:15']] },
+    { id: 'e2-milk', name: '젖과 꿀이 흐르는 땅', at: 'fb', map: 'h', lines: [['N', '하나님은 백성을 아름답고 넓은 땅, 젖과 꿀이 흐르는 땅으로 데려가겠다고 하셨습니다.', '3:8'], ['NOTE', '양과 염소가 먹을 풀이 넉넉하고(젖), 꽃이 많아 벌이 꿀을 내는 풍성한 땅이라는 뜻입니다. 그 땅은 아브라함에게 약속하신 가나안입니다(창 17:8).']] },
+    { id: 'e2-family', name: '모세의 아내와 아들들', at: 'tent', map: 'h', lines: [['V', '모세가 그 아내와 아들들을 나귀에 태우고 애굽으로 돌아가는데 하나님의 지팡이를 손에 잡았더라', '4:20'], ['NOTE', '두 아들의 이름은 게르솜("내가 이방에서 객이 되었다")과 엘리에셀("내 아버지의 하나님이 나를 도우사 바로의 칼에서 구원하셨다")입니다.', '18:3–4']] },
+    { id: 'e2-elders', name: '이스라엘의 장로들', at: 'hh1', map: 'e2', lines: [['N', '하나님은 "너는 가서 이스라엘 장로들을 모으고 그들에게 이르기를" … "내가 실로 너희를 권고하여 너희가 애굽에서 당한 일을 보았노라" 하셨습니다.', '3:16'], ['N', '모세와 아론은 그 말씀대로 장로들을 모았습니다.', '4:29']] }
+  ],
+  quiz: [
+    { q: '모세가 호렙산에서 본 떨기나무는 어떠했나요?', o: ['불이 붙었으나 타 없어지지 않았다', '불에 타서 재가 되었다', '꽃이 활짝 피어 있었다'], a: 0, why: '떨기나무에 불이 붙었으나 그 떨기나무가 사라지지 않았습니다(3:2).' },
+    { q: '이름을 묻는 모세에게 하나님은 무엇이라 하셨나요?', o: ['나는 산의 주인이다', '나는 스스로 있는 자니라', '나는 애굽의 신이다'], a: 1, why: '"나는 스스로 있는 자니라" 그 이름은 여호와, 영원한 이름입니다(3:14–15).' },
+    { q: '하나님은 누구를 모세의 입이 되게 하셨나요?', o: ['이드로', '아론', '여호수아'], a: 1, why: '레위 사람 형 아론이 모세를 대신하여 백성에게 말하게 하셨습니다(4:14–16).' }
+  ],
+  verse: { text: '하나님이 모세에게 이르시되 나는 스스로 있는 자니라', ref: '출애굽기 3:14' }
+};
+
+G.CH.push(E1, E2);
+})();
