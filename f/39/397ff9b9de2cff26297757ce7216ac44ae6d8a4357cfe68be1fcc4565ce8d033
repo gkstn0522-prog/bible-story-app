@@ -1,0 +1,884 @@
+Object.assign(window.G.IMGFILES,{"p_exo_snake": "img/p_exo_snake.webp", "p_exo_red_water": "img/p_exo_red_water.webp", "p_exo_frog": "img/p_exo_frog.webp", "p_exo_hail": "img/p_exo_hail.webp", "p_exo_locust": "img/p_exo_locust.webp"});
+Object.assign(window.G.IMGFILES,{"p_exodus_cloud": "img/p_exodus_cloud.webp", "p_exodus_fire": "img/p_exodus_fire.webp"});
+Object.assign(window.G.IMGFILES,{"isr_man_talk": "img/isr_man_talk.webp", "isr_woman_talk": "img/isr_woman_talk.webp", "david_walk": "img/david_walk.webp", "moses_old_walk": "img/moses_old_walk.webp", "moses_old_talk": "img/moses_old_talk.webp", "joshua_walk": "img/joshua_walk.webp", "joshua_talk": "img/joshua_talk.webp", "abraham_walk": "img/abraham_walk.webp", "abraham_talk": "img/abraham_talk.webp", "jacob_walk": "img/jacob_walk.webp", "jacob_talk": "img/jacob_talk.webp", "elijah_walk": "img/elijah_walk.webp", "elijah_talk": "img/elijah_talk.webp", "isr_man_bow": "img/isr_man_bow.webp", "isr_woman_bow": "img/isr_woman_bow.webp", "aaron_bow": "img/aaron_bow.webp", "moses_old_bow": "img/moses_old_bow.webp", "joshua_bow": "img/joshua_bow.webp", "abraham_bow": "img/abraham_bow.webp", "david_king_bow": "img/david_king_bow.webp", "elijah_bow": "img/elijah_bow.webp", "elisha_bow": "img/elisha_bow.webp", "ruth_bow": "img/ruth_bow.webp", "samuel_bow": "img/samuel_bow.webp", "gideon_bow": "img/gideon_bow.webp", "saul_bow": "img/saul_bow.webp", "mephibosheth_bow": "img/mephibosheth_bow.webp", "shunammite_bow": "img/shunammite_bow.webp", "solomon_bow": "img/solomon_bow.webp", "moses_hide": "img/moses_hide.webp"});
+const extraPoses30=new Set(["isr_man_talk", "isr_woman_talk", "david_walk", "moses_old_walk", "moses_old_talk", "joshua_walk", "joshua_talk", "abraham_walk", "abraham_talk", "jacob_walk", "jacob_talk", "elijah_walk", "elijah_talk", "isr_man_bow", "isr_woman_bow", "aaron_bow", "moses_old_bow", "joshua_bow", "abraham_bow", "david_king_bow", "elijah_bow", "elisha_bow", "ruth_bow", "samuel_bow", "gideon_bow", "saul_bow", "mephibosheth_bow", "shunammite_bow", "solomon_bow", "moses_hide"]);
+Object.assign(window.G.IMGFILES,{"moses_talk": "img/moses_talk.webp", "david_talk": "img/david_talk.webp", "peter_talk": "img/peter_talk.webp"});
+Object.assign(window.G.IMGFILES,{"e12_nile_blood":"img/e12_nile_blood.webp","e13_wilderness":"img/e13_wilderness.webp"}); // 피로 변한 강(출 7:24–25), 수르 광야(출 15:22)
+Object.assign(window.G.IMGFILES,{"moses_bow":"img/moses_bow.webp","david_bow":"img/david_bow.webp","bg_horeb":"img/bg_horeb.webp"});
+// ───────── 이미지 파일 연결 ─────────
+// img/ 폴더의 그림이 있으면 쓰고, 없으면 코드로 그린 그림을 그대로 쓴다.
+// 목록(G.IMGFILES)은 tools/prep_images.py 가 js/imglist.js 에 만든다.
+(() => {
+const G = window.G, A = window.ART;
+const FILES = G.IMGFILES || {}; // { 이름: 'img/이름.webp' }
+const cache = {}; let gen = 0; // gen: 지금까지 연 장면 수. 오래 안 쓴 그림은 메모리에서 내린다
+// 미리보기 링크에서는 작은 그림을 묶음 파일(img/set_*.json)에 모아 둔다 (tools/make_part.py). 앱으로 낼 때는 쓰지 않는다
+const SETS = G.IMGSETS || {}, sets = {};
+const fromSet = (name, r) => {
+  const k = SETS[name]; sets[k] = sets[k] || fetch(`img/set_${k}.json`).then(q => { if (!q.ok) throw q.status; return q.json(); });
+  sets[k].then(d => { const b = atob(d[name]), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); const u = URL.createObjectURL(new Blob([a], { type: 'image/webp' })); r.im.addEventListener('load', () => URL.revokeObjectURL(u)); r.im.src = u; })
+    .catch(() => { delete sets[k]; setTimeout(() => { if (cache[name] === r) delete cache[name]; }, 3000); }); // 못 받으면 잠시 뒤 다시
+};
+const get = name => {
+  if (!name || !FILES[name]) return null;
+  let r = cache[name]; if (r) r.gen = gen;
+  if (!r) { r = cache[name] = { im: new Image(), ok: false, gen }; r.im.onload = () => { r.ok = true; }; if (SETS[name]) fromSet(name, r); else r.im.src = FILES[name]; }
+  return r.ok ? r.im : null;
+};
+G.img = get;
+
+// 인물 이름표 → 그림 파일
+const CAST = {
+  me: 'ME', adam: 'ADAM ADAM2', eve: 'EVE EVE2', cain: 'CAIN', abel: 'ABEL', noah: 'NOAH', noah_wife: 'NWIFE J2_RMO',
+  noah_son: 'SHEM AMRAM DATHAN N4_GAD J3_GAD L1_OWNER D2_WOR', noah_daughter: 'WIFE1 LDAU ORPAH BWOMAN', builder: 'W1 W2 W3 BOSS SERV N3_SERV REAPER TOWNM',
+  abraham: 'ABRAM', sarah: 'SARAI', lot: 'LOT CHIEF N4_GIL J3_LEAD J3_MAN', isaac_boy: 'ISAAC E1_GERSH E3GER', isaac: 'ISAACY JAPH JOTHAM', isaac_old: 'ISAACO MANOAH', rebekah: 'REBEKAH WIFE3',
+  melchizedek: 'MEL', hagar: 'HAGAR E1_MAID DELILAH', servant_old: 'ESERV N3_MOE N3_MIDE N1_MEDAD J2_RFA J3_OLD JOASH', esau: 'ESAU ABIM', jacob: 'JACOB N1_YOUTH YOUNGI', jacob_old: 'JACOBO', rachel: 'RACHEL', leah: 'LEAH WIFE2 MIDW2 MWIFE', laban: 'LABAN HOBAB SHEP',
+  joseph_young: 'JOSEPH LAD PURAH', joseph_egypt: 'JOSEPHE', brother: 'HAM REUBEN JUDAH BRO N1_NAZ ABIRAM N4_REU J1_REU J3_REU J2_RBR FORE L1_COMMON', benjamin: 'BENJ ISHM', trader: 'TRADER N1_MIX J1_KM MIDI',
+  pharaoh: 'PHARAOH PHARAOHX', egy_official: 'CUP BAKER E2_SRV EGY', egy_soldier: 'GUARD E3EGY',
+  moses_prince: 'MOSESP', moses_shepherd: 'MOSESM', moses: 'MOSES MOSESR', moses_old: 'MOSESO',
+  aaron: 'AARON L1_AARON0 N3_AARON0', aaron_priest: 'AARONP N3_ELEAP', priest: 'L1_PRIEST L1_SON N1_PRIEST PRIESTD PRIESTJ ITHAMAR AARONL',
+  miriam_girl: 'SISTER', miriam: 'MIRIAM', jochebed: 'MOTHER', pharaoh_daughter: 'PDAU', taskmaster: 'TASK', magician: 'MAGI',
+  jethro: 'JETHRO E1_REUEL', zipporah: 'ZIPP JAEL', joshua: 'JOSHUA JOSH J2_JOSHS', joshua_old: 'JOSHO', caleb: 'CALEB J1_OTH BARAK JEPH', caleb_old: 'CALEBO',
+  bezalel: 'BEZ E4_OHO', nadab: 'NADAB ABIHU', eleazar: 'ELEAZAR N3_ELEA0', phinehas: 'PHINEHAS', levite: 'LEVITE VIS ANG2 L1_MISH L1_ELZA', korah: 'KORAH MOABE N3_PRINCE MOABS KINSM',
+  balaam: 'BALAAM', balak: 'BALAK EGLON', rahab: 'RAHAB', spy: 'SPY J2_SPY', achan: 'ACHAN EHUD', gibeonite: 'GIBE',
+  canaan_king: 'KINGJ J2_AIKING J3_AKING SISERA PHILL', canaan_soldier: 'CANA J3_AMO J2_AIMAN AMALEK PHIL',
+  isr_man: 'ISR HEB2 E3MAN E4_YM N1_MAN N3_MAN N3_MAN2 J1_MAN J1_MAN2 WORSH J1_OFF E2_FA L1_THANK L1_DEBT L2_MAN FATHERI J3_MEN J3_PEOPLE J3_JUDAH', isr_woman: 'DAUS E1_DAUS ZELOD HEBW E3W N3_W J1_W LWIFE MIDW1 L1_MEALW', isr_child: 'E3KID N2_KID N3_KID J1_KID CHILDI J2_KID E2_SON E1_ELI E3ELI',
+  isr_elder: 'ELDER D3_ELDER2 J3_CHIEF HUR N1_ELDAD JELD', isr_soldier: 'SOLDI', hebrew_slave: 'HEB1', widow: 'POORW D2_WID NAOMI', miriam_white: 'N1_MIRL', sojourner: 'D2_SOJ D3_SOJ J2_SOJ',
+  samson: 'SAMSON', samson_blind: 'SAMSONB', gideon: 'GIDEON', deborah: 'DEBORAH', ruth: 'RUTH', boaz: 'BOAZ', naomi: 'NAOMI'
+};
+// 사무엘상: 받을 그림(hannah …)이 아직 없으면 어울리는 다른 그림으로 대신한다. 뒤의 것이 앞의 것을 덮는다.
+const SA = [
+  'noah_daughter:HANNAH WGIRL SINGW', 'leah:PENIN', 'isaac:ELKAN JONA', 'priest:ELI AHIME AHIJ', 'phinehas:PHINE', 'nadab:HOPHNI', 'isaac_boy:SAMB', 'servant_old:SAMUEL', 'sojourner:MANGOD WORSM', 'hebrew_slave:BENJM',
+  'magician:DAGP', 'isr_elder:ELD1 JESSE', 'laban:KISH NABAL', 'joshua:SAUL SAULK', 'brother:SERVS ELIAB', 'canaan_king:NAHASH AGAG ACHISH', 'jethro:JABESH', 'joseph_young:ARMOR DAVIDY CAPTIV', 'noah_son:ABINA', 'isr_man:SHAMM ISOLD NSERV', 'bezalel:DAVID',
+  'canaan_soldier:GOLI SHIELD', 'caleb:ABNER ABISH', 'pharaoh_daughter:MICHAL', 'korah:DOEG', 'isr_soldier:DMAN JABM', 'spy:SERVF', 'rachel:ABIG', 'widow:MEDIUM',
+  'hannah:HANNAH', 'eli:ELI', 'samuel_boy:SAMB', 'samuel:SAMUEL', 'saul:SAULK', 'jonathan:JONA', 'david_young:DAVIDY', 'david:DAVID', 'goliath:GOLI', 'abigail:ABIG'];
+// 사무엘하: 받을 그림(david_king …)이 없을 때의 대역
+const SB = [
+  'david:DAVIDK DAVIDW DAVIDF', 'jacob:AMYOUTH', 'caleb:JOAB', 'lot:UZZA CUSHM', 'isaac:AHIO POORM MACHIR', 'laban:OBED', 'isaac_old:DAVIDO', 'jethro:NATHAN', 'builder:ZIBA', 'noah_son:MEPHI', 'achan:URIAH', 'rachel:BATHS', 'korah:RICHM SOBI', 'bezalel:ABSAL', 'isr_elder:AHITH', 'servant_old:HUSHAI GADP', 'spy:ITTAI', 'priest:ZADOK',
+  'cain:SHIMEI', 'phinehas:AHIMZ', 'nadab:JONAB', 'leah:WELLW', 'isr_soldier:WATCH MIGHTY', 'abraham:BARZ', 'widow:RIZPA', 'gideon:ARAUN',
+  'david_king:DAVIDK', 'david_old:DAVIDO', 'nathan:NATHAN', 'joab:JOAB', 'absalom:ABSAL', 'mephibosheth:MEPHI', 'michal:MICHAL', 'bathsheba:BATHS', 'uriah:URIAH', 'hushai:HUSHAI'];
+// 열왕기상: 받을 그림(solomon, elijah …)이 없을 때의 대역
+const KI = [
+  'isaac:SOLOP', 'saul:SOLO', 'boaz:SOLOO', 'bathsheba:BATHO', 'absalom:ADONI', 'uriah:BENAI', 'rachel:ABISG WOMA', 'eli:ABIAT', 'lot:HORNM', 'cain:PIPEM JEROB', 'leah:WOMB', 'canaan_king:HIRAM REHOB', 'trader:HSERV', 'builder:MASON', 'bezalel:HIRAMC ELISH', 'brother:BUILDK',
+  'zipporah:SHEBA', 'hagar:HEBWS', 'pharaoh_daughter:PRINCESS', 'korah:JEROBK OBADI', 'samuel:AHIJP', 'jethro:OLDCO PROPH4', 'joseph_young:YNGCO', 'magician:BAALP BAALPX', 'balak:AHAB', 'caleb:AHABD', 'michal:JEZEB', 'moses_shepherd:ELIJ',
+  'widow:ZAREP', 'isr_child:ZBOY', 'jacob:ESRVK', 'gideon:NABOT', 'nathan:MICAI', 'david_king:JEHOS', 'laban:COURT', 'canaan_soldier:ARAM',
+  'solomon:SOLOP SOLO', 'sheba:SHEBA', 'jeroboam:JEROB JEROBK', 'ahijah:AHIJP', 'elijah:ELIJ', 'zarephath:ZAREP', 'ahab:AHAB', 'jezebel:JEZEB', 'elisha:ELISH', 'naboth:NABOT', 'micaiah:MICAI'];
+// 열왕기하: 받을 그림(naaman, hezekiah …)이 없을 때의 대역
+const KB = [
+  'isaac_old:ELISHO', 'sojourner:SONPR', 'lot:JERIM', 'widow:PWIDO', 'isr_child:PSON1', 'isaac_boy:PSON2 SHUNB', 'abigail:SHUNE', 'jethro:SHUNH', 'brother:SHUSV', 'cain:GEHAZ', 'uriah:NAAMA', 'bathsheba:NAAWI', 'miriam_girl:LGIRL', 'trader:NSERT', 'canaan_king:ARAMK EVILM', 'jeroboam:JORAM', 'jacob:ESERB', 'hebrew_slave:LEPR4 JOHAC', 'joab:CAPTN', 'spy:GATEK',
+  'eli:JOIAD HILKI', 'isaac_boy:JOASY', 'saul:JOASJ', 'michal:JOSEB', 'rebekah:NURSE', 'jezebel:ATHAL', 'gideon:CARIT', 'ahab:JOASI', 'canaan_soldier:ASSYR CHALD', 'nathan:HOSEA', 'micaiah:AMOSP JEREM', 'david_king:HEZEK', 'ahijah:ISAIA', 'korah:ELIAK', 'balak:RABSH', 'solomon:JOSIA', 'laban:SHAPH AMAZP', 'naomi:HULDA', 'builder:CARPE', 'boaz:JOHAD', 'gibeonite:CAPTV',
+  'elisha_old:ELISHO', 'gehazi:GEHAZ', 'shunammite:SHUNE', 'naaman:NAAMA', 'slave_girl:LGIRL', 'jehoiada:JOIAD', 'joash_boy:JOASY', 'athaliah:ATHAL', 'hezekiah:HEZEK', 'isaiah:ISAIA', 'rabshakeh:RABSH', 'josiah:JOSIA', 'hilkiah:HILKI', 'huldah:HULDA', 'jeremiah:JEREM', 'babylon_king:EVILM', 'assyrian:ASSYR', 'chaldean:CHALD', 'jehoiachin:JOHAC JOHAD'];
+// 요나·다니엘: 받을 그림(jonah, daniel_young …)이 없을 때의 대역
+const DN = [
+  'gideon:JONAH', 'trader:CAPTS', 'builder:SAILJ', 'canaan_king:NINEK DARIU', 'gibeonite:NINEM', 'hagar:NINEW', 'isr_child:NINEC', 'dn_daniel:DANIY', 'isaac:DANIM', 'isaac_old:DANIO', 'dn_hana:HANAY', 'dn_mish:MISHY', 'dn_azar:AZARY', 'noah_son:SHADR THREE', 'lot:MESHA', 'jacob:ABEDN',
+  'magician:CHAST', 'laban:ASHPE STEWA', 'joab:ARIOC', 'korah:HERAL SATRA', 'balak:NEBU', 'hebrew_slave:NEBUW', 'trader:BABYM', 'canaan_king:NOBLE', 'jeroboam:BELSH', 'naomi:QUEEM',
+  'jonah:JONAH', 'daniel_young:DANIY', 'daniel_old:DANIO', 'shadrach:SHADR THREE', 'meshach:MESHA', 'abednego:ABEDN', 'nebuchadnezzar:NEBU', 'belshazzar:BELSH', 'darius:DARIU'];
+// 에스라·느헤미야·에스더: 받을 그림(ezra, esther …)이 없을 때의 대역. ez_ 는 있던 그림의 옷 빛깔만 바꾼 것 (tools/recolor_ez.py)
+const EZ = [
+  'canaan_king:CYRUS', 'boaz:ZERUB', 'eleazar:JESHU NPRIE', 'trader:ADVER TOBIA', 'ahijah:HAGGA', 'jethro:ZECHA', 'balaam:TATTE SUSAG GESHE MEMUC', 'isaac:RETUR', 'isaac_old:OLDJW', 'nathan:EZRAP', 'noah_son:SHECA SERVK', 'isr_elder:EZELD', 'ez_artax:ARTAX', 'michal:ARTAQ', 'ez_nehem:NEHEM', 'brother:HANAN', 'laban:SANBA', 'bezalel:NMASO',
+  'miriam_girl:NGIRL', 'gibeonite:NPOOR', 'widow:NPOOW', 'korah:NRICH', 'servant_old:SHEMA', 'levite:LEVIN', 'leah:NEHWO', 'ez_ahas:AHASU', 'shaphan:HEGAI', 'eli:HEGAI', 'rebekah:ESTHY', 'ez_esther:ESTHE', 'lot:MORDE', 'ez_mordr:MORDR', 'ez_haman:HAMAN', 'sojourner:GATES', 'builder:HATHA', 'jezebel:ZERES', 'hushai:HARBO', 'jacob:SUSAM', 'rachel:SUSAW',
+  'zerubbabel:ZERUB', 'jeshua:JESHU', 'ezra:EZRAP', 'nehemiah:NEHEM', 'artaxerxes:ARTAX', 'sanballat:SANBA', 'esther:ESTHE ESTHY', 'mordecai:MORDE', 'haman:HAMAN', 'ahasuerus:AHASU', 'persian_guard:GATES', 'persian_noble:SUSAG TATTE MEMUC'];
+// 요한계시록: rv_ 는 있던 그림의 옷만 희게 바꾼 것 (tools/recolor_rv.py)
+const RV = ['jacob_old:JOHNP', 'rv_elder:RELDR RELDS', 'eli:RELD0', 'rv_white1:RMULT', 'rv_white2:RMULW', 'rv_white3:RVICT', 'john_old:JOHNP', 'elder_crown:RELDR RELDS', 'white_man:RMULT RVICT', 'white_woman:RMULW'];
+// 예수님의 생애: 받을 그림(jesus, mary …)이 없을 때의 대역. 예수님은 대역을 쓰지 않고 코드로 그린 뒷모습을 쓴다.
+const LF = [
+  'rebekah:MARYV', 'jacob:JOSEN', 'naomi:ELISB ANNAP', 'sojourner:SHEPN', 'joseph_young:SHEPL YOUNS', 'jacob_old:SIMEN', 'balaam:MAGIN', 'jethro:MAGIO JOSAR', 'canaan_king:HERON', 'laban:SCRIB CLEOP', 'isr_elder:TEACH JAIRU', 'moses_shepherd:JOHNB', 'caleb:PETER SIMOP', 'isaac:JOHNA EMMAU', 'gideon:JAMES', 'lot:ANDRE ZACCH', 'bezalel:PHILP', 'noah_son:NATHN',
+  'korah:MATTH', 'cain:THOMA', 'achan:JUDAS', 'brother:JUDOT OLDES', 'isr_man:DISCI CROWN JOHDI BYSTA JAIRS', 'builder:SERVN', 'boaz:MASTC', 'nathan:NICOD', 'zipporah:SAMAW', 'trader:SAMAP SAMAM', 'hushai:PHARI', 'servant_old:LAWYE', 'hebrew_slave:LEPER PARAL BARTI', 'uriah:CENTU SOLRO', 'leah:BLEED', 'miriam_girl:JGIRL', 'isr_child:LOAFB KIDN', 'isaac_old:FATHR',
+  'deborah:MARTH', 'ruth:MARYB', 'aaron_priest:CAIAP', 'noah_daughter:MAIDN', 'spy:THIEF', 'bathsheba:MAGDA', 'abigail:MARYO',
+  'jesus:JESUS JESUSK', 'mary:MARYV', 'joseph_naz:JOSEN', 'john_baptist:JOHNB', 'peter:PETER SIMOP', 'john_apostle:JOHNA', 'judas:JUDAS', 'nicodemus:NICOD', 'high_priest:CAIAP', 'pilate:PILAT', 'roman_soldier:CENTU SOLRO', 'mary_magdalene:MAGDA', 'magi:MAGIN', 'herod:HERON', 'samaritan_woman:SAMAW', 'thomas:THOMA', 'martha:MARTH', 'zacchaeus:ZACCH', 'lazarus:LAZAR'];
+// 사도행전: 받을 그림(paul, barnabas …)이 없을 때의 대역. 로마 관원처럼 옷이 다른 사람은 코드로 그린 모습을 쓴다.
+const ACT = [
+  'ac_felix:FELIX', 'ac_festus:FESTU', 'ac_gallio:GALLI', 'ac_magis:MAGIS', 'ac_publius:PUBLI', 'ac_clerk:TOWNC', 'ac_tertul:TERTU', 'ac_ethiop:EUNUC', // 있던 그림의 옷 빛깔만 바꾼 것
+  'jacob:MATTI', 'trader:NATIO SLOWN', 'naboth:NATIE NATIV', 'laban:NATIA CORJ', 'gibeonite:GATEM', 'eleazar:PRIEJ', 'isr_elder:ELDJ EPHEL ROMJ', 'abraham:GAMAL', 'boaz:BARNA', 'levite:STEPH', 'widow:WIDOW', 'elisha:SAULT PAUL PAULO', 'jonathan:PHILE', 'balaam:SIMAG',
+  'sojourner:ANADA', 'isr_man:JUDAD CHRMA', 'leah:DORCA', 'joab:CORNE JULIU TRIBU', 'builder:CORNS SAILO ONESI', 'miriam_girl:RHODA', 'canaan_king:HEROA AGRIP', 'benjamin:JOHNM PNEPH', 'noah_son:LYSTM ROMBR NATIR', 'hebrew_slave:LYSTR', 'nathan:JAMEL', 'servant_old:PHARB JUDAM',
+  'brother:SILAS', 'joshua:TIMOT', 'isr_soldier:MACED', 'michal:LYDIA', 'zarephath:SLAVG', 'jeroboam:JAILR', 'isaac_old:BEREA', 'ahijah:ATHEN', 'bezalel:AQUIL', 'ruth:PRISC', 'micaiah:LUKEN', 'caleb:APOLL', 'korah:DEMET', 'cain:EPHES THESS', 'abel:EUTYC', 'moses_shepherd:AGABU', 'lot:ASIAJ', 'jezebel:BERNI', 'miriam:PHDAU', 'bathsheba:DRUSI',
+  'paul:SAULT PAUL PAULO', 'saul_young:SAULT', 'barnabas:BARNA', 'stephen:STEPH', 'philip_ev:PHILE', 'ethiopian:EUNUC', 'cornelius:CORNE', 'silas:SILAS', 'timothy:TIMOT', 'lydia:LYDIA', 'jailer:JAILR', 'gamaliel:GAMAL', 'aquila:AQUIL', 'priscilla:PRISC', 'festus:FESTU', 'agrippa:AGRIP', 'bernice:BERNI', 'julius:JULIU TRIBU', 'publius:PUBLI', 'dorcas:DORCA', 'mark:JOHNM', 'james_brother:JAMEL', 'rhoda:RHODA', 'luke:LUKEN', 'athenian:ATHEN'];
+for (const [file, keys] of Object.entries(CAST).concat(...[SA, SB, KI, KB, DN, EZ, RV, LF, ACT].map(L => L.map(s => s.split(':'))))) for (const k of keys.split(' ')) {
+  const c = G.CAST[k]; if (!c || !c.look || !FILES[file]) continue;
+  if (typeof c.look === 'function') { const f = c.look; c.look = () => Object.assign({}, f(), { img: file }); }
+  else c.look = Object.assign({}, c.look, { img: file });
+}
+
+// 군중: 같은 얼굴이 줄지어 서지 않도록 여러 그림을 돌려 쓴다. 이름 있는 인물의 이름표에는 쓰지 않는다.
+const POOL = {
+  isr_man: ['isr_man', 'noah_son', 'isaac', 'bezalel', 'lot', 'cain', 'sojourner', 'brother'],
+  isr_woman: ['isr_woman', 'rebekah', 'leah', 'noah_daughter', 'jochebed'],
+  spy: ['spy', 'spy', 'isr_soldier', 'brother', 'isaac', 'noah_son', 'bezalel', 'lot', 'isr_man', 'cain'],
+  lot: ['lot', 'sojourner', 'laban', 'isr_man', 'isaac', 'noah_son', 'bezalel'], canaan_king: ['canaan_king', 'balak', 'korah'],
+  isr_child: ['isr_child', 'miriam_girl', 'benjamin', 'isaac_boy'],
+  isr_elder: ['isr_elder', 'servant_old', 'jethro', 'isaac_old'],
+  priest: ['priest', 'phinehas', 'nadab'],
+  brother: ['brother', 'cain', 'noah_son', 'isaac'], hebrew_slave: ['hebrew_slave', 'achan', 'cain'], builder: ['builder', 'cain', 'bezalel', 'isr_man']
+};
+const mixCrowd = () => {
+  const taken = new Set(), n = {};
+  for (const e of G.ents) if (e.kind === 'p' && e.o && e.o.img && !POOL[e.o.img]) taken.add(e.o.img); // 이 장면에 나오는 다른 인물과 겹치지 않게
+  for (const e of G.ents) {
+    const p = e.kind === 'p' && e.o && !e.player && POOL[e.o.img]; if (!p) continue;
+    const list = p.filter(f => FILES[f] && !taken.has(f) && !(G.ch && G.ch.id === 'joseph' && !FILES[f + '_bow'] && p === POOL.brother)), k = e.o.img; if (!list.length) continue;
+    n[k] = n[k] || 0; e.o.img = list[n[k]++ % list.length];
+  }
+};
+
+// 사람: 그림 한 장을 흔들어 걷는 것처럼 보이게 한다. 손에 든 것은 코드로 그린다(장면마다 바뀌므로).
+const PH = 47; // 그림 속 사람의 키(게임 단위)
+const drawn = A.person;
+const LOCKS = [[-4.4, -43, 16, -.75], [-3.4, -44, 13, -.7], [-2, -36, 14, -.6], [0, -35, 14, 0], [2, -36, 14, .6], [3.4, -44, 13, .7], [4.4, -43, 16, .75]]; // 삼손의 머리털 일곱 가닥 (삿 16:13)
+const usable = o => o.img && !o.shade && !o.coat0 && (o.state !== 'bare' || FILES[o.img + '_hide']) && (o.state !== 'leaf' || FILES[o.img + '_leaf']);
+const nameOf = o => o.state === 'bare' ? o.img + '_hide' : o.state === 'leaf' ? o.img + '_leaf' : o.sit && FILES[o.img + '_sit'] ? o.img + '_sit' : o.arm && FILES[o.img + '_arm'] ? o.img + '_arm' : o.img; // 수풀 위로 머리만 보이는 모습(창 2:25, tools/make_hide.py), 무화과나무 잎 옷(창 3:7), 앉으신 예수님, 손을 드신 예수님(tools/make_arm.py)
+// 걷는 모습과 말하는 모습: 이름_walk, 이름_talk 그림이 있으면 저절로 쓴다. 몸에 덧그리는 것이 있거나 다른 모습일 때는 쓰지 않는다
+const plainO = o => !(o.state === 'bare' || o.state === 'leaf' || o.sit || o.arm || o.lie || o.back || o.linen || o.sack || o.blind || (o.gear && !(o.img === "elijah" && o.gear === "hairy")) || o.bowl || o.lamb || o.sheaf || o.wood || o.locks || (o.scroll && o.img !== 'me'));
+const poseOf = o => { if (!o.img || !plainO(o)) return null; if (o.pose && !o.walk && FILES[o.img + '_' + o.pose] && get(o.img + '_' + o.pose)) return o.img + '_' + o.pose; const n = o.walk ? (Math.abs(Math.sin(o.walk)) > .5 && o.img + '_walk') : o.talk && !o.bow && o.talk === G.talkN && o.img + '_talk'; if (o.walk && FILES[o.img + '_walk']) get(o.img + '_walk'); return n && FILES[n] && get(n) ? n : null; };
+const { line, ell, circ, blob, rrect, rect, INK } = A;
+// 다른 그림은 모두 오른쪽을 보는데 이 그림들은 왼쪽을 보고 그려졌다. 그릴 때 뒤집어야 걷는 쪽과 말하는 상대를 바로 본다. 새 그림이 왼쪽을 보면 여기에 적는다
+const LEFTY = new Set('isr_woman_talk moses_old_walk moses_talk jochebed eve esau hagar abigail isr_woman rachel sarah zipporah widow noah_wife noah lot isaac_old joshua_old moses moses_old samuel brother levite priest nadab magician egy_official joseph_egypt rv_white1 rv_white2'.split(' '));
+// 수족을 베로 동이고 얼굴을 수건으로 싼 모습 (요 11:44): 그림의 몸 모양 안에만 베를 두른다
+const LIN = new Map();
+const linened = im => {
+  let k = LIN.get(im); if (k) return k;
+  const W = im.naturalWidth, H = im.naturalHeight; k = document.createElement('canvas'); k.width = W; k.height = H; LIN.set(im, k);
+  const c = k.getContext('2d'); c.drawImage(im, 0, 0); c.globalCompositeOperation = 'source-atop'; c.lineCap = 'round';
+  const band = (y, h, k1, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, y - k1); c.quadraticCurveTo(W / 2, y + h * .5, W, y + k1); c.lineTo(W, y + h + k1); c.quadraticCurveTo(W / 2, y + h * 1.5, 0, y + h - k1); c.closePath(); c.fill(); c.strokeStyle = 'rgba(96,76,50,.75)'; c.lineWidth = H * .0045; c.beginPath(); c.moveTo(0, y - k1); c.quadraticCurveTo(W / 2, y + h * .5, W, y + k1); c.stroke(); };
+  c.fillStyle = '#efe6d2'; c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 15; i++) band(H * (.29 + i * .049), H * .05, H * (i % 3 - 1) * .014, i % 2 ? '#f3ebda' : '#e6dac0');
+  c.fillStyle = '#f6f0e2'; c.fillRect(0, 0, W, H * .285); // 얼굴을 싼 수건
+  c.strokeStyle = 'rgba(120,98,66,.55)'; c.lineWidth = H * .004;
+  for (const [x0, y0, x1, y1, q] of [[.25, .09, .8, .05, .03], [.22, .15, .82, .11, .035], [.24, .21, .8, .18, .035], [.3, .26, .74, .245, .02]]) { c.beginPath(); c.moveTo(W * x0, H * y0); c.quadraticCurveTo(W * .5, H * ((y0 + y1) / 2 + q), W * x1, H * y1); c.stroke(); }
+  const g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(.15, 'rgba(90,70,45,.3)'); g.addColorStop(.45, 'rgba(90,70,45,0)'); g.addColorStop(.8, 'rgba(90,70,45,.12)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.globalCompositeOperation = 'source-over';
+  // 겉테두리: 베가 흰 바닥에 묻히지 않게 몸 모양을 조금 키워 뒤에 깐다
+  const r = document.createElement('canvas'); r.width = W; r.height = H; const d = r.getContext('2d'), e = H * .006; for (const [x, y] of [[e, 0], [-e, 0], [0, e], [0, -e]]) d.drawImage(im, x, y); d.globalCompositeOperation = 'source-in'; d.fillStyle = '#5a4026'; d.fillRect(0, 0, W, H);
+  c.globalCompositeOperation = 'destination-over'; c.drawImage(r, 0, 0); c.globalCompositeOperation = 'source-over';
+  return k;
+};
+A.person = (c, o, t) => {
+  const ps = usable(o) && poseOf(o), im = usable(o) ? get(ps || nameOf(o)) : null;
+  if (!im) return drawn(c, o, t);
+  const s = (o.scale || 1) * (o.age === 'child' ? .78 : 1), dir = o.dir || 1, ph = o.walk || 0;
+  c.save(); c.scale(s, s);
+  if (o.glow) A.glow(c, 0, -20, 42, '255,240,190', .9);
+  if (o.lie) { c.rotate(-Math.PI / 2 * dir); c.translate(14, 0); }
+  ell(c, 0, 0, 11, 3.6, 'rgba(30,15,5,.25)');
+  const step = ph ? Math.sin(ph) : 0;
+  c.translate(0, ph ? -Math.abs(step) * 1.8 : 0);
+  if (!o.back) c.scale(dir, 1); // 뒷모습은 뒤집지 않는다: 겉옷이 늘 왼쪽 어깨에 있게
+  const low = (o.bow > .5 || ((o.img === "david" || extraPoses30.has(o.img+"_bow")) && o.bow === .5)) && o.img && FILES[o.img + '_bow'] && get(o.img + '_bow'); // 엎드려 절하는 그림 (창 42:6)
+  if (low) { const w = 46, h = w * low.naturalHeight / low.naturalWidth; ell(c, 2, 0, w * .46, 4, 'rgba(30,15,5,.22)'); if(LEFTY.has(o.img+"_bow")) c.scale(-1,1); c.drawImage(low, -w / 2, 2 - h, w, h); c.restore(); return; }
+  if (o.bow) c.rotate(o.bow);
+  c.rotate(step * .045);
+  const PT = o.sit && FILES[o.img + '_sit'] ? 37 : ps && o.pose ? 31 : PH, w = PT * im.naturalWidth / im.naturalHeight;
+  if (o.wood) { c.save(); c.rotate(-.35); for (let i = 0; i < 4; i++) rrect(c, -18 + i * .6, -24 + i * 2.6, 28, 2.8, 1.2, i % 2 ? '#9a6b3e' : '#7d5532', INK, .7); c.restore(); }
+  if (o.locks && o.img !== 'samson') for (const [x, y, l, k] of LOCKS) { c.strokeStyle = INK; c.lineCap = 'round'; for (const [col, lw] of [[INK, 3], ['#4a3222', 1.9]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + k * 2.4, y + l * .55, x + k * 1.2, y + l); c.stroke(); } }
+  const flip = LEFTY.has(ps || nameOf(o)); if (flip) { c.save(); c.scale(-1, 1); } c.drawImage(o.linen ? linened(im) : im, -w / 2, -PT + 1, w, PT); if (flip) c.restore();
+  if (o.blind && o.img !== 'samson_blind') { rrect(c, -7.4, -38.6, 14.8, 3.6, 1.4, '#e8dcc4', INK, .7); line(c, -7, -37, -10, -33, INK, 1.8); line(c, -7, -37, -10, -33, '#e8dcc4', 1); }
+  if (o.sack) { A.poly(c, [-7, -27, 0, -24, 7, -27, 9.4, -15, 10.4, -2.5, 5, -1, 0, -2.4, -5, -1, -10.4, -2.5, -9.4, -15], '#7d6a4e', INK, .9); for (let i = 0; i < 4; i++) line(c, -5 + i * 3.4, -23 + (i % 2) * 2, -6.4 + i * 4.2, -4, 'rgba(50,36,20,.4)', .8); line(c, -9, -14.5, 9, -14.5, INK, 2.4); line(c, -9, -14.5, 9, -14.5, '#c0a878', 1.3); } // 굵은 베 (왕상 21:27)
+  if (o.staff) { line(c, 10.5, -33, 10.5, 0, INK, 2.6); line(c, 10.5, -33, 10.5, 0, '#8a5a30', 1.4); }
+  if (o.gear === 'crutch' && o.img !== 'mephibosheth') for (const x of [-11, 11]) { line(c, x, -23, x * 1.1, 0, INK, 2.8); line(c, x, -23, x * 1.1, 0, '#9a6b3e', 1.6); line(c, x - 3, -23, x + 3, -23, '#7a5030', 2.6); }
+  if (o.gear === 'crown' && o.img === 'david') { A.poly(c, [-6.4, -41.5, -7, -46.5, -3.6, -43.8, 0, -48, 3.6, -43.8, 7, -46.5, 6.4, -41.5], '#e8b830', INK, .8); }
+  if (o.scroll && o.img !== 'me') { // 말아서 끈으로 묶은 두루마리를 손에 쥔 모습
+    c.save(); c.translate(9.2, -13.4); c.rotate(-.42); const g = c.createLinearGradient(-1.9, 0, 1.9, 0); g.addColorStop(0, '#fbf3df'); g.addColorStop(.55, '#ecdcb6'); g.addColorStop(1, '#c4a878');
+    for (const y of [-7.6, 6.4]) rrect(c, -.75, y, 1.5, 1.4, .5, '#8a5a30', INK, .45); rrect(c, -1.9, -6.4, 3.8, 12.8, 1, g, INK, .6); line(c, .7, -5.8, .7, 5.8, 'rgba(120,86,44,.45)', .4); rrect(c, -2, -.8, 4, 1.4, .4, '#a8452f', INK, .35); c.restore();
+  }
+  if (o.bowl) { ell(c, 8, -13, 4.5, 2, '#9a5a2a', INK, .8); ell(c, 8, -13.8, 3.4, 1, '#b8432c'); }
+  if (o.lamb) { blob(c, [[7, -14, 3], [10, -15, 3.2], [12.5, -14, 2.6]], '#f4efe6', INK, .6); circ(c, 14.5, -15, 1.8, '#3d3633'); }
+  if (o.sheaf) for (let i = -2; i <= 2; i++) line(c, 9, -9, 9 + i * 1.6, -19, '#d9a93a', 1.4);
+  c.restore();
+};
+
+// o.sink: 무릎을 꿇거나 물에 잠기거나 상 앞에 앉은 모습 — 그만큼 내려 그리고 땅 아래는 가린다
+A.person = (base => (c, o, t) => {
+  if (!o.sink) return base(c, o, t);
+  c.save(); c.beginPath(); c.rect(-90, -160, 180, 161); c.clip(); c.translate(0, o.sink); base(c, o, t); c.restore();
+  if (o.wet) { ell(c, 0, 0, 17, 4.6, 'rgba(120,176,204,.75)'); ell(c, 0, 0, 25, 6.6, 'rgba(255,255,255,0)', 'rgba(255,255,255,.6)', 1.2); }
+})(A.person);
+
+// 대화창 얼굴: 얼굴 그림이 있으면 그것, 없으면 전신 그림의 위쪽
+const por = A.portrait;
+const SIGN = { word: ['p_wordscroll', 'p_bigscroll'], narr: ['p_notepen'] }; // '말씀' 칸과 '이야기·해설' 칸의 그림. 앞의 것이 없으면 다음 것, 모두 없으면 코드 그림
+A.portrait = (cv, look, kind) => {
+  const sign = (SIGN[kind] || []).find(n => FILES[n]);
+  const paint = () => {
+    if (sign) {
+      const im = get(sign); if (!im) return false;
+      const c = cv.getContext('2d'), W = cv.width, H = cv.height, k = Math.min(W * .94 / im.naturalWidth, H * .9 / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
+      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); c.imageSmoothingQuality = 'high'; c.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); return true;
+    }
+    const o = kind === 'person' && look && usable(look) ? look : null;
+    const face = o && o.state !== 'leaf' && o.state !== 'bare' && get(o.img + '_face'), body = o && get(nameOf(o)), im = face || body;
+    if (!im) return false;
+    const c = cv.getContext('2d'), W = cv.width, H = cv.height, iw = im.naturalWidth, ih = im.naturalHeight;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
+    if (face) { const k = Math.min(W / iw, H / ih); c.drawImage(im, (W - iw * k) / 2, H - ih * k, iw * k, ih * k); }
+    else if (o.state === 'bare') { const sw = Math.min(iw * .56, ih * .5); c.drawImage(im, (iw - sw) / 2, 0, sw, sw, 0, H * .06, W, H * .94 * 1); } // 수풀 위의 얼굴
+    else { const sh = ih * .5, k = Math.min(W * 1.15 / iw, H * .94 / sh); c.drawImage(im, 0, 0, iw, sh, (W - iw * k) / 2, H - sh * k, iw * k, sh * k); if (o.locks && o.img !== 'samson') { const u = ih * k / PH; c.save(); c.globalCompositeOperation = 'destination-over'; c.translate(W / 2, H - sh * k + ih * k); c.scale(u, u); c.lineCap = 'round'; for (const [col, lw] of [['#4a3222', 1.9], [INK, 3]]) for (const [x, y, l, q] of LOCKS) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + q * 2.4, y + l * .55, x + q * 1.2, y + l); c.stroke(); } c.restore(); } }
+    return true;
+  };
+  cv._por = paint;
+  if (paint()) return;
+  por(cv, look, kind);
+  if (sign || look && usable(look) && (FILES[look.img] || FILES[look.img + '_face'])) { // 아직 읽는 중이면 다 읽은 뒤 바꾼다
+    let n = 0; const id = setInterval(() => { if (cv._por !== paint || paint() || ++n > 40) clearInterval(id); }, 100);
+  }
+};
+
+// 물건: 코드 그림이 차지하는 크기를 재서 같은 자리에 맞춘다
+const PROPS = {
+  tent: 'p_tent', house: 'p_house', well: 'p_well', rock: 'p_rock', bush: 'p_bush',
+  'tree:palm': 'p_palm', 'tree:olive': 'p_olive', 'tree:oak': 'p_oak', 'tree:terebinth': 'p_oak', 'tree:cypress': 'p_cypress', 'tree:fig': 'p_fig', 'tree:fruit': 'p_fruit',
+  'tree:acacia': 'p_acacia', 'tree:willow': 'p_willow', 'tree:dead': 'p_deadtree', 'tree:bush': 'p_desertbush'
+};
+const boxes = {};
+const boxOf = (kind, o) => {
+  const key = kind + JSON.stringify(o); if (key in boxes) return boxes[key];
+  const cv = document.createElement('canvas'); cv.width = 480; cv.height = 480;
+  const c = cv.getContext('2d', { willReadFrequently: true }); c.translate(240, 380); base[kind](c, o, 0);
+  const d = c.getImageData(0, 0, 480, 480).data; let x0 = 480, y0 = 480, x1 = 0, y1 = 0;
+  for (let y = 0; y < 480; y += 2) for (let x = 0; x < 480; x += 2) if (d[(y * 480 + x) * 4 + 3] > 120) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return boxes[key] = x1 > x0 ? { x: (x0 + x1) / 2 - 240, y: y1 - 380 + 2, w: x1 - x0, h: y1 - y0 } : null;
+};
+A.altar = (base => (c, o, t) => { // 돌 제단: 돌은 그림으로, 그 위의 나무·제물·불은 코드로
+  o = o || {}; const im = get('p_altar'); if (!im) return base(c, o, t);
+  A.ell(c, 2, 0, 20, 5, 'rgba(30,15,5,.22)'); const w = 42, h = w * im.naturalHeight / im.naturalWidth; c.drawImage(im, -w / 2, 3 - h, w, h);
+  c.save(); c.translate(0, 21 - h); c.beginPath(); c.rect(-80, -160, 160, 141.5); c.clip(); base(c, o, t); c.restore();
+})(A.altar);
+const base = {};
+for (const kind of new Set(Object.keys(PROPS).map(k => k.split(':')[0]))) {
+  base[kind] = A[kind];
+  A[kind] = (c, o, t) => {
+    o = o || {};
+    const hs = kind === 'house' && o.houseStyle ? o.houseStyle : kind === 'house' && o.w && o.w >= 90 ? (o.h / o.w <= .68 ? 'p_house3' : (o.w + o.h) % 4 < 2 ? 'p_house2' : 'p_house') : null, im = (hs && FILES[hs] && get(hs)) || get(FILES[PROPS[kind + ':' + (o.kind || 'oak')]] ? PROPS[kind + ':' + (o.kind || 'oak')] : PROPS[kind] || (o.kind === 'acacia' || o.kind === 'willow' ? 'p_oak' : ''));
+    const b = im && !o.fire && boxOf(kind, o);
+    if (!b) return base[kind](c, o, t);
+    const k = kind === 'tree' ? Math.min(b.w / im.naturalWidth, b.h / im.naturalHeight) * (o.kind === 'dead' ? 1.9 : 1.15) : b.w / im.naturalWidth * 1.05, w = im.naturalWidth * k, h = im.naturalHeight * k;
+    c.drawImage(im, b.x - w / 2, b.y - h, w, h);
+  };
+}
+
+// 수문 앞 나무 강단(느 8:4): 그림 속 독서대가 가운데(0) 오게 놓고, 독서대만 따로 한 번 더 그려 에스라가 그 뒤에 서게 한다
+const PK = .54; G.pulpitAt = (px, py) => ({ x: (px - 315) * PK, h: (573 - py) * PK - 40 });
+A.ezPulpit = (fn => (c, o, t) => { const im = get('p_pulpit'); if (!im) return fn(c, o, t); c.drawImage(im, -315 * PK, 40 - 573 * PK, 900 * PK, 573 * PK); })(A.ezPulpit);
+A.ezStand = (fn => (c, o, t) => { const im = get('p_pulpit'); if (!im) return fn(c, o, t); c.save(); c.scale(PK, PK); c.translate(-315, -245); c.beginPath(); [261, 100, 268, 94, 370, 124, 371, 136, 334, 139, 333, 230, 361, 238, 358, 246, 322, 260, 270, 244, 272, 235, 298, 228, 298, 120, 262, 106].forEach((v, i, q) => { if (i % 2 === 0) c[i ? 'lineTo' : 'moveTo'](v, q[i + 1]); }); c.closePath(); c.clip(); c.drawImage(im, 0, 0, 900, 573); c.restore(); })(A.ezStand);
+
+// 소품·건물: 그림(p_…)이 오면 코드 그림 대신 쓴다. 코드 그림이 차지하던 자리에 맞추고, 불꽃과 출렁임만 코드로 그린다
+// w 더 크게/작게, ok(o) 이 그림을 써도 되는 때, fl [그림 위쪽에서 내려온 비율, 불꽃 크기], bob 물결에 흔들림, key(o) 크기를 다시 잴 값
+const SPR = {
+  throne: { f: 'p_throne' }, acSeat: { f: 'p_throne', w: .5 }, pot: { f: 'p_pot' }, lfJar: { f: 'p_waterjar', ok: o => !o.pour }, saJug: { f: 'p_jug' }, sheaf: { f: 'p_sheaf', ok: o => !o.bow }, acSacks: { f: 'p_sacks', ok: o => o.n == null || o.n > 3 }, bricks: { f: 'p_bricks' }, woodpile: { f: 'p_woodpile' },
+  lfTable: { f: o => o.food ? 'p_feast' : 'p_table', ok: o => !o.bread && !o.cup }, sbTable: { f: 'p_feast' }, l1Basket: { f: 'p_basket' }, lfDesk: { f: 'p_desk', w: 1.2 }, sbWell: { f: 'p_well', w: 1.5, ok: o => !o.k }, lfLoaves: { f: o => o.f === 0 ? 'p_basket' : 'p_loaves', w: 1.3, ok: o => o.f === 0 || ((o.n == null || o.n === 5) && (o.f == null || o.f === 2)) }, kiGift: { f: 'p_chest', ok: o => o.k }, kiBed: { f: 'p_bed' }, kbDesk: { f: 'p_desk' }, acRollB: { f: 'p_desk', w: 1.15 }, acScrolls: { f: 'p_scrolls', ok: o => !o.fire && (!o.n || o.n > 4) }, kbRubble: { f: 'p_rubble', ok: o => !o.beam },
+  acStall: { f: o => o.kind === 'cloth' ? 'p_clothstall' : 'p_fruitstall', ok: o => o.kind !== 'silver' }, column: { f: 'p_colegypt' }, acColumn: { f: 'p_colmarble', ok: o => !o.broke }, lfBoat: { f: 'p_boat', ok: o => o.dry && !o.who && !o.sail }, acShip: { f: 'p_ship', ok: o => !o.broke && !o.sail && !(o.who || []).length, bob: 1 },
+  lfLamp: { f: 'p_lampstand', fl: [.02, 1] }, kbLamp: { f: 'p_lampstand', fl: [.02, 1], lit: o => o.lit !== 0 }, campfire: { f: 'p_firepit', w: 1.6, fl: [.5, 1.5] },
+  dnThrone: { f: 'p_babthrone' }, dnFish: { f: 'p_bigfish', bob: 1 }, dnBooth: { f: 'p_booth', ok: o => o.k == null || o.k > 2 }, dnGate: { f: o => o.bab ? 'p_babgate' : 'p_ninegate' }, dnLion: { f: o => o.v % 2 ? 'p_lionlie2' : 'p_lionlie', ok: o => !o.up },
+  ezThrone: { f: 'p_susathrone' }, ezCouch: { f: 'p_couch' }, ezVessels: { f: 'p_vessels', ok: o => o.n == null || o.n > 3 }, ezGate: { f: 'p_susagate', back: [.41, .42, .59, .99] }, ezScaffold: { f: 'p_scaffold' }, ezBooth: { f: 'p_booth' }, kiLogs: { f: 'p_timber' },
+  rvLamp: { f: 'p_goldstand', w: 1.3, fl: [.03, .9] }, rvStand: { f: 'p_goldstand', fl: [.03, 1.5], lit: o => o.on == null || o.on > .5 }, rvAltar: { f: 'p_goldaltar', ok: o => !o.smoke }, rvHarp: { f: 'p_harp' }, saHarp: { f: 'p_harp', w: 1.2 }, rvDesk: { f: 'p_rockdesk' },
+  jdThorn: { f: 'p_thorns' }, saSeat: { f: 'p_stool', w: 1.3 }, kbStool: { f: 'p_stool', w: 1.1 }, lfCoins: { f: 'p_moneybag', ok: o => !o.two },
+  lfMoney: { f: 'p_moneytable', w: .92, ok: o => !o.k }, lfCage: { f: 'p_dovecage', w: .9, ok: o => !o.open }, lfCoals: { f: 'p_coalfire', w: 1.15, ok: o => o.fish }, n1Wagon: { f: 'p_wagon', w: 1.5 }, lfBasin: { f: 'p_footbasin' }, sbSheaf: { f: 'p_grainheap' }, jdHeap: { f: 'p_grainheap', w: 1.2 }
+};
+const flame = (c, x, y, k, t) => { A.glow(c, x, y - 7 * k, 46 * k + 20, '255,196,110', .5); for (const [q, h, col] of [[-3, 10, '#ef7a2a'], [3, 11, '#f39a34'], [0, 15, '#ffd470']]) { const z = (h + Math.sin(t * 9 + q + x) * 2) * k; c.beginPath(); c.moveTo(x + (q - 3.4) * k, y); c.quadraticCurveTo(x + (q - 2) * k, y - z * .6, x + q * k + Math.sin(t * 6 + q) * 1.2, y - z); c.quadraticCurveTo(x + (q + 2.6) * k, y - z * .5, x + (q + 3.4) * k, y); c.closePath(); c.fillStyle = col; c.fill(); } };
+const big = {}, sizeOf = (fn, kind, o) => { // 큰 물건도 잴 수 있게 넓은 판에 그려 본다
+  const q = Object.assign({}, o); delete q.dir; delete q.walk; delete q.ph; const key = kind + JSON.stringify(q); if (key in big) return big[key];
+  const cv = document.createElement('canvas'); cv.width = 600; cv.height = 500; const c = cv.getContext('2d', { willReadFrequently: true }); c.translate(300, 400); c.scale(.5, .5); try { fn(c, q, 0); } catch (e) { return big[key] = null; }
+  const d = c.getImageData(0, 0, 600, 500).data; let x0 = 600, y0 = 500, x1 = 0, y1 = 0; for (let y = 0; y < 500; y++) for (let x = 0; x < 600; x++) if (d[(y * 600 + x) * 4 + 3] > 150) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return big[key] = x1 > x0 ? { x: (x0 + x1) - 600, y: (y1 - 400) * 2 + 3, w: (x1 - x0) * 2, h: (y1 - y0) * 2 } : null;
+};
+for (const [kind, q] of Object.entries(SPR)) if (A[kind]) A[kind] = (fn => (c, o, t) => {
+  o = o || {}; const f = typeof q.f === 'function' ? q.f(o) : q.f, im = FILES[f] && (!q.ok || q.ok(o)) ? get(f) : null, b = im && sizeOf(fn, kind, o); if (!b) return fn(c, o, t);
+  const k = Math.min(b.w / im.naturalWidth * (q.w || 1.06), b.h / im.naturalHeight * 1.3), w = im.naturalWidth * k, h = im.naturalHeight * k;
+  A.ell(c, b.x, b.y - 3, w * .48, Math.min(14, w * .1), 'rgba(30,15,5,.2)'); c.save(); if (o.dir === -1) c.scale(-1, 1); if (q.bob && !o.still) { c.translate(0, Math.sin(t * 1.2 + (o.ph || 0)) * 3); c.rotate(Math.sin(t * .9) * .012); } if (q.back) { const [l, u, r, d] = q.back, X = b.x - w / 2 + l * w, Y = b.y - h + u * h, W = (r - l) * w, H = (d - u) * h, g = c.createLinearGradient(0, Y, 0, Y + H); g.addColorStop(0, '#f7e7bd'); g.addColorStop(.7, '#ecd29a'); g.addColorStop(.71, '#d9bd88'); g.addColorStop(1, '#cbb07c'); const m = c.mat; if (c.pen) c.mat = 'none'; c.fillStyle = g; c.fillRect(X, Y, W, H); if (c.pen) c.mat = m || null; } c.drawImage(im, b.x - w / 2, b.y - h, w, h); c.restore();
+  if (q.fl && (!q.lit || q.lit(o))) flame(c, b.x, b.y - h * (1 - q.fl[0]), q.fl[1], t);
+})(A[kind]);
+
+const own = (kind, f) => { if (A[kind]) A[kind] = (fn => (c, o, t) => { const m = c.mat; if (c.pen) c.mat = 'none'; const ok = f(c, o || {}, t || 0); if (c.pen) c.mat = m || null; if (!ok) fn(c, o, t); })(A[kind]); };
+const art = n => FILES[n] && get(n); G.art = art;
+// 병거: 수레는 그림, 끄는 말은 코드가 그린다 (걸음에 맞춰 다리가 움직인다)
+own('jdChariot', (c, o, t) => {
+  const im = art('p_chariot'); if (!im || !A.acHorse) return false; const d = o.dir || 1, w = o.walk || 0, s = o.stuck || 0, k = .34;
+  c.save(); c.scale(d, 1); c.rotate(s * .16); A.ell(c, 4, 2, 84, 9, 'rgba(30,15,5,.22)'); if (s) A.ell(c, 0, 4, 78, 12, 'rgba(70,50,30,.75)');
+  c.save(); c.translate(54, -9); (horse(c, w ? w + 1.4 : 0, '#4a3024') || A.acHorse(c, w ? w + 1.4 : 0, '#6a4a34')); c.restore();
+  if (!o.empty) { c.save(); c.translate(-41, -21); A.person(c, Object.assign({}, G.look(o.who || 'CANA'), { dir: 1, scale: .86, walk: 0 }), t); c.restore(); }
+  c.save(); if (!o.empty) { c.beginPath(); c.rect(-80, -90, 200, 100); c.clip(); } c.drawImage(im, -80, 3 - im.naturalHeight * k, im.naturalWidth * k, im.naturalHeight * k); c.restore();
+  c.save(); c.translate(62, 3); (horse(c, w, '#8a5f40') || A.acHorse(c, w, '#8a5f40')); c.restore(); c.restore(); return true;
+});
+// 박 넝쿨: 땅에서부터 자라 올라오고, 시들면 마른 그림으로 바뀐다 (욘 4:6-7)
+own('dnGourd', (c, o) => {
+  const g = o.grow == null ? 1 : o.grow, d = o.dry || 0, a = art('p_gourd'), b = art('p_gourd_dry'); if (!a || !b) return false; if (g < .02) return true;
+  const w = 214, k = w / a.naturalWidth, h = a.naturalHeight * k; A.ell(c, 0, 0, w * .47, 11, `rgba(30,15,5,${.2 * g})`);
+  c.save(); c.beginPath(); c.rect(-w / 2 - 4, 4 - h * g, w + 8, h * g + 8); c.clip(); const al = c.globalAlpha; c.globalAlpha = al * (1 - d); if (d < 1) c.drawImage(a, -w / 2, 4 - h, w, h); c.globalAlpha = al * d; if (d > 0) c.drawImage(b, -w / 2, 4 - b.naturalHeight * w / b.naturalWidth, w, b.naturalHeight * w / b.naturalWidth); c.restore(); return true;
+});
+// 사자굴 아구: 돌은 그림에서 오려 굴 위로 옮긴다. 돌이 있던 자리는 왼쪽 돌무더기를 뒤집어 메운다 (단 6:17)
+own('dnMouth', (c, o) => {
+  const im = art('p_denmouth'); if (!im) return false; const k = o.shut || 0, s = 320 / 420, x = -160, y = 14 - 209 * s; A.ell(c, 0, 4, 150, 16, 'rgba(30,15,5,.2)'); c.drawImage(im, x, y, 420 * s, 209 * s); if (!k) return true;
+  c.save(); c.translate(x + 420 * s, y); c.scale(-1, 1); c.drawImage(im, 0, 0, 152, 209, 0, 0, 152 * s, 209 * s); c.restore();
+  const q = 1 + .32 * k, w = 130 * s * q, h = 112 * s * q, cx = x + (329 - 121 * k) * s, cy = y + (132 - 38 * k) * s; c.save(); c.beginPath(); c.ellipse(cx, cy, w * .5, h * .425, .5, 0, 7); c.clip(); c.drawImage(im, 264, 76, 130, 112, cx - w / 2, cy - h / 2, w, h); c.restore();
+  if (o.seal) { A.line(c, cx - w * .44, cy - 6, cx + w * .44, cy + 8, '#d8c8a0', 3.4); for (const e of [-13, 13]) { A.ell(c, cx + e, cy + 1 + e * .1, 9, 8, '#a83a2a', '#5a1a12', 1.2); A.ell(c, cx + e - 1.5, cy - 1 + e * .1, 4.6, 3.8, 'rgba(255,190,160,.35)'); } }
+  return true;
+});
+// 풀무: 그림 아구 안에 불길만 코드로 그린다 (단 3장)
+own('dnFurnace', (c, o, t) => {
+  const im = art('p_furnace'); if (!im) return false; const f = o.fire == null ? 1 : o.fire, s = .8, X = x => (x - 199) * s, Y = y => (y - 522) * s; A.ell(c, X(320), Y(560), 268, 34, 'rgba(30,15,5,.22)'); c.drawImage(im, X(0), Y(0), im.naturalWidth * s, im.naturalHeight * s); if (f < .02) return true;
+  const u = Math.min(1, f), hot = c.createLinearGradient(0, Y(335), 0, Y(522)); hot.addColorStop(0, `rgba(150,40,14,${.75 * u})`); hot.addColorStop(.5, `rgba(240,120,36,${.9 * u})`); hot.addColorStop(1, `rgba(255,214,120,${.95 * u})`);
+  c.save(); c.beginPath(); c.moveTo(X(132), Y(524)); c.lineTo(X(134), Y(402)); c.bezierCurveTo(X(138), Y(312), X(258), Y(312), X(263), Y(402)); c.lineTo(X(265), Y(524)); c.closePath(); c.clip(); c.fillStyle = hot; c.fillRect(X(120), Y(300), 130, 200);
+  for (let i = 0; i < 13; i++) { const x = X(128 + (i * 61) % 142), w = 13 + i % 4 * 4, h = f * (40 + (i * 37) % 40 + Math.sin(t * 6 + i * 1.9) * 9), z = Math.sin(t * 4 + i * 2.3) * 7; c.beginPath(); c.moveTo(x - w, 6); c.bezierCurveTo(x - w * 1.5, -h * .4, x - w * .2 + z * .3, -h * .55, x + z, -h); c.bezierCurveTo(x + w * .2 + z * 1.4, -h * .7, x + w * 1.6, -h * .4, x + w, 6); c.closePath(); c.fillStyle = ['rgba(236,96,30,.6)', 'rgba(250,164,54,.62)', 'rgba(255,226,140,.66)'][i % 3]; c.fill(); }
+  c.restore(); A.glow(c, 0, -56, 190 * Math.min(1.25, f), '255,150,60', .5 * u); A.glow(c, 0, 14, 120, '255,190,90', .35 * u);
+  for (let i = 0; i < 9; i++) { const p = (t * .4 + i / 9) % 1; A.circ(c, Math.sin(i * 5 + t) * 46, -120 - p * 130, 2.2, `rgba(255,190,90,${u * (1 - p)})`); } return true;
+});
+// 물풀: 물고기 배 속 그림에는 이미 그려져 있다. 깊은 바다에서는 끝이 뾰족한 잎으로 그린다
+own('dnSeaweed', (c, o, t) => {
+  if (G.mapName === 'belly' && art('r_fish')) return true;
+  for (let i = 0; i < 7; i++) { const x = -26 + i * 9, h = 62 + (i * 29) % 46, z = Math.sin(t * 1.1 + i) * 10, w = 5 + i % 3; c.beginPath(); c.moveTo(x - w, 4); c.bezierCurveTo(x - w * 2 + z * .4, -h * .4, x + w + z, -h * .6, x + z * 1.6 + (i - 3) * 5, -h); c.bezierCurveTo(x + w * 2.6 + z, -h * .55, x + w * .4 + z * .4, -h * .35, x + w, 4); c.closePath(); c.fillStyle = ['#3f6f4c', '#2f5a42', '#5a8a56'][i % 3]; c.fill(); c.strokeStyle = 'rgba(18,40,34,.5)'; c.lineWidth = 1.1; c.stroke(); } return true;
+});
+
+// 그림 빛깔 바꾸기: col 로 물들이거나(천), 'white' 흰빛, 'sil' 은빛. 한 번 만들어 두고 다시 쓴다
+const tints = {}, tint = (n, col) => {
+  const key = n + col; if (tints[key]) return tints[key]; const im = art(n); if (!im) return null; const cv = document.createElement('canvas'), z = Math.min(1, (n === 'p_horse' ? 250 : 130) / im.naturalWidth), w = cv.width = Math.round(im.naturalWidth * z), h = cv.height = Math.round(im.naturalHeight * z), c = cv.getContext('2d');
+  c.imageSmoothingQuality = 'high'; c.drawImage(im, 0, 0, w, h); const lay = (m, f, a) => { c.globalCompositeOperation = m; c.globalAlpha = a; c.fillStyle = f; c.fillRect(0, 0, w, h); };
+  if (col === 'white') { lay('color', '#d9c7a4', .92); lay('screen', '#c8bca4', .42); lay('soft-light', '#ffffff', .5); } else if (col === 'sil') { lay('saturation', '#808080', 1); lay('screen', '#8a94a0', .4); } else lay('color', col, .8);
+  c.globalAlpha = 1; c.globalCompositeOperation = 'destination-in'; c.drawImage(im, 0, 0, w, h); c.globalCompositeOperation = 'source-over'; return tints[key] = Object.assign(cv, { naturalWidth: im.naturalWidth, naturalHeight: im.naturalHeight });
+};
+// 말: 발끝이 (0,0). 어두운 말과 밝은 말 두 그림. 걸을 때는 몸이 흔들린다
+const HK = .19, lum = h => { const n = parseInt(h.slice(1), 16); return ((n >> 16) * 3 + (n >> 8 & 255) * 6 + (n & 255)) / 10; };
+const horse = (c, w, col) => {
+  const l = lum(col || '#7a5238'), im = l > 190 ? tint('p_horse', 'white') : art(l > 98 ? 'p_horse' : 'p_horse2'); if (!im) return false; const W = im.naturalWidth * HK, H = im.naturalHeight * HK;
+  c.save(); if (w) { c.translate(0, -Math.abs(Math.sin(w)) * 2.6); c.rotate(Math.sin(w * 2) * .018); } c.drawImage(im, -W * .46, 3 - H, W, H); c.restore(); return true;
+};
+own('acRider', (c, o, t) => {
+  if (!art('p_horse') || !art('p_horse2')) return false; const w = o.walk || 0, y = w ? -Math.abs(Math.sin(w)) * 2.6 : 0; c.save(); c.scale(o.dir || 1, 1); A.ell(c, 2, 2, 38, 6, 'rgba(30,15,5,.22)');
+  if (o.who) { c.save(); c.translate(-2, y - 31); c.beginPath(); c.rect(-34, -96, 68, 90); c.clip(); A.person(c, Object.assign({}, G.look(o.who), { dir: 1, scale: .95, walk: 0 }), t); c.restore(); }
+  horse(c, w, o.col); c.translate(0, y); if (o.who) { A.line(c, 2, -34, 6, -17, INK, 5); A.line(c, 2, -34, 6, -17, '#c98e62', 3.4); A.ell(c, 7.6, -15.6, 4.6, 2.2, '#6a4424', INK, .9); }
+  const p = new Path2D('M-15 -45 Q-2 -41 11 -44.5 L13 -27 Q-2 -23 -16 -27 Z'); c.fillStyle = o.cl || '#9a3a32'; c.fill(p); const g = c.createLinearGradient(-15, -45, 13, -24); g.addColorStop(0, 'rgba(255,240,210,.28)'); g.addColorStop(.5, 'rgba(255,240,210,0)'); g.addColorStop(1, 'rgba(30,10,4,.34)'); c.fillStyle = g; c.fill(p); c.strokeStyle = INK; c.lineWidth = 1; c.stroke(p); c.beginPath(); c.moveTo(-15.6, -30); c.quadraticCurveTo(-2, -26, 12.7, -30); c.strokeStyle = '#e0b850'; c.lineWidth = 1.5; c.stroke(); c.restore(); return true;
+});
+// 내시의 수레 (행 8:28): 사람은 옆판 뒤에 앉고, 말 두 필이 끈다
+own('acCar', (c, o, t) => {
+  const im = art('p_carriage'); if (!im || !art('p_horse') || !art('p_horse2')) return false; const w = o.walk || 0, k = .37, X = -66, Y = 4 - im.naturalHeight * k, W = im.naturalWidth * k, H = im.naturalHeight * k;
+  c.save(); c.scale(o.dir || 1, 1); A.ell(c, 22, 3, 106, 9, 'rgba(30,15,5,.22)'); c.save(); c.translate(96, -7); horse(c, w ? w + 1.3 : 0, '#4a3024'); c.restore(); c.drawImage(im, X, Y, W, H);
+  const n = (o.who || []).length; (o.who || []).forEach((q, i) => { c.save(); c.translate(X + (n > 1 ? 82 + i * 82 : 122) * k, Y + 204 * k); c.beginPath(); c.rect(-40, -110, 80, 106); c.clip(); A.person(c, Object.assign({}, G.look(q), { dir: i ? -1 : 1, scale: .9, walk: 0 }), t); c.restore(); });
+  c.save(); c.beginPath(); c.rect(X, Y - 2, W, 64 * k); c.rect(X, Y, 34 * k, H); c.rect(X + 212 * k, Y, W, H); c.rect(X, Y + 150 * k, 112 * k, H); c.rect(X, Y + 184 * k, W, H); c.rect(X + 176 * k, Y + 156 * k, W, H); c.clip(); c.drawImage(im, X, Y, W, H); c.restore();
+  if (o.scroll) { c.save(); c.translate(X + 146 * k, Y + 176 * k); c.scale(.72, .72); A.rrect(c, -15, -9, 30, 15, 3, '#f4e8c8', INK, 1); for (let i = 0; i < 3; i++) A.line(c, -10, -6 + i * 4, 10, -6 + i * 4, 'rgba(90,60,30,.45)', 1); for (const x of [-16, 16]) A.rrect(c, x - 3, -11, 6, 19, 2.6, '#d8b878', INK, .9); c.restore(); }
+  c.save(); c.translate(107, 4); horse(c, w, '#8a5f40'); c.restore(); A.line(c, 84, -30, 128, -32, 'rgba(70,40,18,.8)', 2.2); c.restore(); return true;
+});
+own('kiCamel', (c, o) => { const im = art('p_camel'); if (!im) return false; const k = .245, w = o.walk || 0; A.ell(c, 0, 2, 42, 7, 'rgba(30,15,5,.22)'); c.save(); c.scale(o.dir || 1, 1); if (w) { c.translate(0, -Math.abs(Math.sin(w)) * 2.4); c.rotate(Math.sin(w * 2) * .016); } c.drawImage(im, -im.naturalWidth * k * .48, 4 - im.naturalHeight * k, im.naturalWidth * k, im.naturalHeight * k); c.restore(); return true; });
+// 어린 나귀를 타신 예수님 (요 12:14–15): 나귀 등 뒤로 앉으신 뒷모습
+own('lfColt', (c, o, t) => {
+  const im = art('p_colt'); if (!im) return false; const k = .165, w = o.walk || 0, W = im.naturalWidth * k, H = im.naturalHeight * k; A.ell(c, 0, 2, 32, 5.6, 'rgba(30,15,5,.22)'); c.save(); c.scale(o.dir || 1, 1); if (w) c.translate(0, -Math.abs(Math.sin(w)) * 2.4);
+  if (o.who !== 0) { c.save(); c.translate(-5, -19); A.person(c, Object.assign({}, G.look('JESUS'), { dir: 1, scale: .9, walk: 0 }), t); c.restore(); } c.drawImage(im, -W * .5, 3 - H, W, H); c.restore(); return true;
+});
+// 여리고의 뽕나무 (눅 19:4). o.up 삭개오가 올라가 있음
+own('lfSyc', (c, o, t) => {
+  const im = art('p_sycamore'); if (!im) return false; const w = 292, k = w / im.naturalWidth, h = im.naturalHeight * k; A.ell(c, 0, 2, 108, 16, 'rgba(20,12,5,.25)'); c.drawImage(im, -w / 2, 8 - h, w, h);
+  if (o.up) { c.save(); c.translate(-2, -84); A.person(c, Object.assign({}, G.look('ZACCH'), { dir: 1, walk: 0 }), t); c.restore(); c.save(); c.beginPath(); c.moveTo(-60, -92); c.lineTo(-18, -88); c.lineTo(2, -76); c.lineTo(24, -90); c.lineTo(62, -92); c.lineTo(62, -30); c.lineTo(-60, -30); c.closePath(); c.clip(); c.drawImage(im, -w / 2, 8 - h, w, h); c.restore(); } return true;
+});
+own('kiBroom', c => { const im = art('p_broom'); if (!im) return false; const w = 186, h = w * im.naturalHeight / im.naturalWidth; A.ell(c, 0, 4, 78, 13, 'rgba(20,12,5,.22)'); c.drawImage(im, -w / 2, 6 - h, w, h); return true; });
+own('jdVine', c => { const im = art('p_vine'); if (!im) return false; const w = 150, h = w * im.naturalHeight / im.naturalWidth; A.ell(c, 0, 0, 74, 9, 'rgba(30,15,5,.2)'); c.drawImage(im, -w / 2, 4 - h, w, h); return true; });
+own('lfManger', (c, o, t) => {
+  const im = art('p_manger'); if (!im) return false; const w = 88, h = w * im.naturalHeight / im.naturalWidth; A.ell(c, 0, -2, 44, 8, 'rgba(30,15,5,.25)'); if (o.baby) A.glow(c, 0, -36, 74, '255,236,176', .5 + .06 * Math.sin(t * 2)); c.drawImage(im, -w / 2, 6 - h, w, h);
+  if (o.baby) { c.save(); c.translate(-1, -35); c.rotate(-.1); c.scale(.8, .8); A.ell(c, 0, 0, 24, 9.4, '#f8f2e4', INK, 1.3); for (const x of [-13, -5, 3, 11]) { c.beginPath(); c.moveTo(x - 3, -8); c.quadraticCurveTo(x + 5, 0, x - 1, 8); c.strokeStyle = 'rgba(150,126,88,.55)'; c.lineWidth = 1.2; c.stroke(); } A.ell(c, 19, -2, 7.4, 7.4, '#f8f2e4', INK, 1.2); A.line(c, 14, -6, 23, 3, 'rgba(150,126,88,.55)', 1.2); c.restore(); } return true;
+});
+const lay = (n, w, sq, dy) => (c, im) => { const h = w * im.naturalHeight / im.naturalWidth * (sq || 1); c.drawImage(im, -w / 2, (dy || 4) - h, w, h); };
+const ownPic = (kind, n, w, sq, glow) => own(kind, (c, o, t) => { const im = art(n); if (!im) return false; if (glow) glow(c, o, t); A.ell(c, 0, 1, w * .5, Math.max(4, w * .1), 'rgba(30,15,5,.22)'); lay(n, w, sq)(c, im); return true; });
+ownPic('kbOpen', 'p_openscroll', 78, .6, (c, o, t) => { if (o.hi) A.glow(c, 0, -10, 64, '255,240,196', .5 + .08 * Math.sin(t * 2)); });
+ownPic('acLetter', 'p_letter', 38, 1, (c, o, t) => { if (!o.dim) A.glow(c, 0, -10, 32, '255,238,180', .34 + .12 * Math.sin(t * 3 + (o.i || 0))); });
+own('kbArms', (c, o, t) => { const im = art('p_spears'); if (!im) return false; const w = 72, h = w * im.naturalHeight / im.naturalWidth; A.ell(c, 0, 0, 37, 7, 'rgba(30,15,5,.22)'); c.drawImage(im, -w / 2, 4 - h, w, h); if (o.hi) A.glow(c, 0, -44, 62, '255,232,170', .35 + .1 * Math.sin(t * 3)); return true; });
+own('saRobe', (c, o) => { if (o.bit) return false; const im = tint('p_cloak', o.col || '#3a6a5a'); if (!im) return false; const w = 40, h = w * im.naturalHeight / im.naturalWidth; A.ell(c, 0, 0, 20, 5, 'rgba(30,15,5,.22)'); c.drawImage(im, -w / 2, 5 - h, w, h); return true; });
+// 금잔·은잔 (단 5:2): 받침은 빼고 잔만 오려 쓴다
+own('dnCup', (c, o) => {
+  const im = o.sil ? tint('p_goldcup', 'sil') : art('p_goldcup'); if (!im) return false; const q = o.big ? 1 : .62, k = .118 * q, w = im.naturalWidth * k, h = im.naturalHeight * k, X = -w / 2, Y = 2 - h * .826; A.ell(c, 0, 0, 12 * q, 3.4 * q, 'rgba(30,15,5,.22)'); A.glow(c, 0, -20 * q, 30 * q, o.sil ? '230,236,244' : '255,226,140', .35);
+  const u = x => X + w * x, v = y => Y + h * y; c.save(); c.beginPath(); c.moveTo(u(.1), v(-.01)); c.lineTo(u(.9), v(-.01)); c.lineTo(u(.86), v(.3)); c.lineTo(u(.62), v(.52)); c.lineTo(u(.64), v(.69)); c.quadraticCurveTo(u(.79), v(.725), u(.79), v(.77)); c.bezierCurveTo(u(.79), v(.845), u(.21), v(.845), u(.21), v(.77)); c.quadraticCurveTo(u(.21), v(.725), u(.36), v(.69)); c.lineTo(u(.38), v(.52)); c.lineTo(u(.14), v(.3)); c.closePath(); c.clip(); c.drawImage(im, X, Y, w, h); c.restore(); return true;
+});
+// 기브온 사람들의 낡은 물건(수 9:4–5). o.good 은 낡지 않은 물건이라 코드 그림 그대로
+own('j3Skin', (c, o) => { const im = !(o || {}).good && art('p_wineskin'); if (!im) return false; A.ell(c, 0, 0, 14, 3.6, 'rgba(30,15,5,.22)'); lay('p_wineskin', 27, 1, 3)(c, im); return true; });
+own('j3Shoe', (c, o) => { const im = !(o || {}).good && art('p_oldsandals'); if (!im) return false; A.ell(c, 0, 0, 20, 4, 'rgba(30,15,5,.2)'); A.poly(c, [-23, -1, -22, -8, -15, -11, -5, -8, -4, -1], '#9a8a70', INK, .9); A.rect(c, -19, -7, 5, 4, '#6a7a8a', INK, .5); A.line(c, -20, -3, -6, -4, 'rgba(40,30,20,.5)', .7); c.save(); c.translate(8, 0); lay('p_oldsandals', 27, 1, 3)(c, im); c.restore(); return true; });
+ownPic('j3Bread', 'p_moldybread', 31, 1);
+// 소제물(레 2:1): 가루 그릇, 기름 병, 유향. o.plain 은 가루만이라 코드 그림
+own('l1Meal', (c, o) => { const im = !(o || {}).plain && art('p_flouroffering'); if (!im) return false; A.ell(c, 0, 0, 17, 4, 'rgba(30,15,5,.22)'); lay('p_flouroffering', 38, 1, 4)(c, im); return true; });
+own('e2Straw', (c, o) => { const im = art('p_strawheap'), n = o.n == null ? 1 : o.n; if (!im) return false; A.ell(c, 0, 0, 30, 6, 'rgba(30,15,5,.18)'); if (n > .05) { const w = 40 + 26 * n, h = w * im.naturalHeight / im.naturalWidth * (.4 + .6 * n); c.drawImage(im, -w / 2, 5 - h, w, h); } return true; });
+// 열두 지팡이(민 17장): 옆으로 누운 그림을 세워 쓴다. 싹이 나면 살구 열매 맺은 그림이 차츰 드러난다
+own('n2Rod', (c, o, t) => {
+  const a = art('p_plainrod'), z = art('p_almondrod'), b = o.bud || 0; if (!a || !z) return false; const L = 62, m = c.mat;
+  A.ell(c, 0, 0, 6, 2.2, 'rgba(30,15,5,.25)'); if (b > 0) A.glow(c, 0, -36, 40, '255,236,170', (.4 + .12 * Math.sin(t * 3)) * b); else if (o.hi) A.glow(c, 0, -30, 28, '255,226,140', .3 + .12 * Math.sin(t * 4));
+  if (c.pen) c.mat = 'none'; c.save(); c.rotate(-Math.PI / 2); const ga = c.globalAlpha, H = i => L * i.naturalHeight / i.naturalWidth;
+  c.globalAlpha = ga * (1 - b); if (b < 1) c.drawImage(a, 0, -H(a) * .75, L, H(a) * 1.5); if (b > 0) { c.globalAlpha = ga * b; c.drawImage(z, 0, -H(z) * .62, L * 1.04, H(z) * 1.24); } c.restore();
+  A.rect(c, -5.6, -19, 9, 7.5, '#e8dcc0', INK, .7); A.line(c, -3.6, -16.4, 1.4, -16.4, 'rgba(60,40,20,.7)', .8); A.line(c, -3.6, -14, .2, -14, 'rgba(60,40,20,.7)', .8); if (c.pen) c.mat = m || null; return true;
+});
+G.artPic = art;
+
+// 짐승: 옆모습 그림. 코드 짐승의 키에 맞추고, 걸을 때는 몸이 살짝 들썩인다. 나는 비둘기와 까마귀는 날개를 편 그림을 위아래로 접었다 편다
+const BEAST = { sheep: 1.12, ram: 1.15, lamb: 1, goat: 1.12, ox: 1.32, cow: 1.3, lion: 1.18, donkey: 1.14, deer: 1.05, dove: 1.25, raven: 1.25, camel: 1.15, elephant: 1.7, giraffe: 1.08, rabbit: 1.3 }, codeBeast = A.animal;
+A.animal = (c, kind, o, t) => {
+  o = o || {}; const fl = o.fly && (kind === 'dove' || kind === 'raven') && art('p_' + kind + 'flying');
+  if (fl) { const m = c.mat, W = kind === 'dove' ? 28 : 32, H = W * fl.naturalHeight / fl.naturalWidth, by = kind === 'dove' ? .47 : .56; if (c.pen) c.mat = 'none'; c.save(); c.scale((o.scale || 1) * (o.dir || 1), o.scale || 1); c.translate(0, -4); c.scale(1, .86 + .16 * Math.sin(t * 11)); c.drawImage(fl, 9 - W, -H * by, W, H); c.restore(); if (o.leaf) { c.save(); c.scale((o.scale || 1) * (o.dir || 1), o.scale || 1); c.beginPath(); c.ellipse(10.4, -3.4, 3.4, 1.3, .3, 0, 7); c.fillStyle = '#6f9a3a'; c.fill(); c.strokeStyle = INK; c.lineWidth = .6; c.stroke(); c.restore(); } if (c.pen) c.mat = m || null; return; }
+  if (o.thin && kind === 'cow') { const im = art('p_cowthin'); if (im) { const m = c.mat, W = 44, H = W * im.naturalHeight / im.naturalWidth; if (c.pen) c.mat = 'none'; A.ell(c, 0, .5, 15, 3, 'rgba(30,15,5,.22)'); c.save(); c.scale(o.dir || 1, 1); c.drawImage(im, -W / 2, 1.4 - H, W, H); c.restore(); if (c.pen) c.mat = m || null; return; } } // 파리한 소 (창 41:19)
+  const q = BEAST[kind], im = q && !o.fly ? art(o.color && kind === 'cow' ? 'p_ox' : kind === 'camel' && !o.load ? 'p_camelbare' : 'p_' + kind) : null, b = im && sizeOf((d, z) => codeBeast(d, kind, z, 0), 'beast' + kind, {});
+  if (!b) return codeBeast(c, kind, o, t);
+  const s = o.scale || 1, w = o.walk || 0, k = Math.max(b.h / im.naturalHeight, b.w / im.naturalWidth * .92) * 1.12 * ((o.scale || 1) > 1.12 ? 1 : q), W = im.naturalWidth * k, H = im.naturalHeight * k * (o.thin ? .9 : 1), m = c.mat;
+  if (c.pen) c.mat = 'none'; c.save(); c.scale(s, s); A.ell(c, 0, .5, W * .42, Math.max(2, W * .075), 'rgba(30,15,5,.22)'); c.scale(o.dir || 1, 1); if (w) { c.translate(0, -Math.abs(Math.sin(w)) * 1.5); c.rotate(Math.sin(w * 2) * .02); } if (o.thin) c.scale(.74, 1);
+  c.drawImage(im, -W * .49, 1.4 - H, W, H); if (o.saddle && kind === 'donkey') { const x = -W * .24, y = -H * .755; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + W * .15, y + H * .035, x + W * .3, y + H * .01); c.lineTo(x + W * .32, y + H * .27); c.quadraticCurveTo(x + W * .15, y + H * .33, x - W * .02, y + H * .27); c.closePath(); c.fillStyle = '#a4483a'; c.fill(); c.strokeStyle = INK; c.lineWidth = .7; c.stroke(); c.beginPath(); c.moveTo(x - W * .015, y + H * .22); c.quadraticCurveTo(x + W * .15, y + H * .28, x + W * .315, y + H * .22); c.strokeStyle = '#e0b850'; c.lineWidth = 1; c.stroke(); } c.restore(); if (c.pen) c.mat = m || null;
+};
+own('lfPig', (c, o) => { const im = art('p_pig'); if (!im) return false; const w = 46, h = w * im.naturalHeight / im.naturalWidth; A.ell(c, 0, 0, 20, 4, 'rgba(30,15,5,.22)'); c.save(); c.scale(o.dir || 1, 1); c.drawImage(im, -w / 2, 2 - h, w, h); c.restore(); return true; });
+// 들풀과 들꽃: 빛깔(코드의 네 가지)에 맞춰 세 그림을 쓴다. 바람에 조금 흔들린다
+const sway = (kind, f, sz) => own(kind, (c, o, t) => { const [n, k] = f(o), im = art(n); if (!im) return false; const h = sz * k, w = h * im.naturalWidth / im.naturalHeight, i = o.i || 0; A.ell(c, 0, 0, w * .32, 2.6, 'rgba(30,20,5,.16)'); c.save(); if (i % 2) c.scale(-1, 1); c.transform(1, 0, Math.sin(t * 1.2 + i * 1.7) * .03, 1, 0, 0); c.drawImage(im, -w / 2, 1.5 - h, w, h); c.restore(); return true; });
+sway('lfTuft', o => ['p_tuft', .86 + (o.i || 0) % 3 * .14], 27); sway('lfBloom', o => [['p_flowersred', 'p_flowerswhite', 'p_flowersred', 'p_flowersblue'][(o.i || 0) % 4], [1, 1.1, .84, 1][(o.i || 0) % 4]], 28); sway('e1Reeds', o => ['p_reeds', o.size || 1], 58);
+own('n2Tree', (c, o, t) => { const im = !o.picked && (o.kind === 'fig' ? get(FILES[PROPS['tree:fig']] ? PROPS['tree:fig'] : '') : art('p_pomegranate')); if (!im) return false; const w = 96, h = w * im.naturalHeight / im.naturalWidth; A.ell(c, 2, 0, 30, 6, 'rgba(30,15,5,.22)'); if (o.hi) A.glow(c, 0, -50, 62, '255,226,140', .3 + .12 * Math.sin(t * 4)); c.drawImage(im, -w / 2, 3 - h, w, h); return true; });
+// 놋 번제단: 그물 위에 나무와 불만 코드로 얹는다 (출 27:1–5)
+const tongues = (c, y, w, h, t) => { for (let j = 0; j < 3; j++) for (let i = 0; i < 7 - j * 2; i++) { const n = 6 - j * 2, x = (i / Math.max(1, n) - .5) * 2 * w * (1 - j * .24), z = h * (1 - j * .24) * (.62 + .38 * Math.cos((i / Math.max(1, n) - .5) * 2.6)) * (.88 + .16 * Math.sin(t * 7 + i * 2.1 + j)), r = w * .3, s = Math.sin(t * 5 + i * 1.7) * w * .1; c.beginPath(); c.moveTo(x - r, y); c.bezierCurveTo(x - r * 1.3, y - z * .42, x - r * .1 + s * .4, y - z * .5, x + s, y - z); c.bezierCurveTo(x + r * .3 + s, y - z * .6, x + r * 1.4, y - z * .4, x + r, y); c.quadraticCurveTo(x, y + r * .5, x - r, y); c.fillStyle = ['rgba(232,96,34,.82)', 'rgba(248,164,52,.86)', 'rgba(255,226,136,.92)'][j]; c.fill(); } };
+const bronze = (c, w, fire, t) => { const im = art('p_bronzealtar'); if (!im) return false; const h = w * im.naturalHeight / im.naturalWidth; A.ell(c, 0, 0, w * .52, w * .13, 'rgba(30,15,5,.24)'); c.drawImage(im, -w / 2, w * .1 - h, w, h); if (fire) { const y = w * .1 - h * .72, k = w / 60; for (const x of [-11, 9]) { A.line(c, (x - 8) * k, y + 3 * k, (x + 8) * k, y - 1 * k, INK, 4.4 * k); A.line(c, (x - 8) * k, y + 3 * k, (x + 8) * k, y - 1 * k, '#8a5a30', 3 * k); } A.glow(c, 0, y - 8 * k, 34 * k, '255,190,100', .42 * fire); tongues(c, y + 3 * k, 17 * k, 24 * k * fire, t); } return h; };
+own('e4BAltar', (c, o, t) => { const h = bronze(c, 50, o.fire ? 1 : 0, t); if (!h) return false; if (o.fire) for (let i = 0; i < 3; i++) { const p = (t * .35 + i / 3) % 1; A.circ(c, Math.sin(t + i * 2) * 4, -52 - p * 40, 4 + p * 7, `rgba(210,210,210,${.35 * (1 - p)})`); } return true; });
+own('kiBronze', (c, o, t) => { c.save(); c.scale(o.s || 1, o.s || 1); const h = bronze(c, 132, o.fire || 0, t); if (h && o.fire) for (let i = 0; i < 6; i++) { const p = (t * .13 + i / 6) % 1; A.circ(c, Math.sin(t + i) * 8, -130 - p * 200, 11 + p * 22, `rgba(236,230,222,${.38 * (1 - p) * o.fire})`); } c.restore(); return h; });
+// 길 갈 때의 언약궤: 순청색 보자기로 덮은 모습 (민 4:5–6)
+own('j1Ark', (c, o, t) => { const im = art('p_arkcovered'); if (!im) return false; const y = -22 * (o.up || 0), w = 88, h = w * im.naturalHeight / im.naturalWidth; A.ell(c, 0, 0, 38, 6, 'rgba(30,15,5,.22)'); A.glow(c, 0, y - 24, 42, '255,226,150', .3 + Math.sin(t * 2) * .05); c.drawImage(im, -w / 2, y + 3 - h, w, h); return true; });
+G.arkPic = (c, t) => { const im = art('p_arkcovered'); if (!im) return false; const m = c.mat, w = 78, h = w * im.naturalHeight / im.naturalWidth; if (c.pen) c.mat = 'none'; A.glow(c, 0, -36, 34, '255,226,150', .3 + .06 * Math.sin(t * 2)); c.drawImage(im, -w / 2, -22 - h * .56, w, h); if (c.pen) c.mat = m || null; return true; };
+// 나팔과 뿔
+own('ezTrump', (c, o, t) => { const im = art('p_silvertrumpet'); if (!im) return false; const w = 46, h = w * im.naturalHeight / im.naturalWidth; c.save(); c.scale(o.dir || 1, 1); c.translate(-9, -38); c.rotate(-.24); if (o.play) A.glow(c, w - 4, 0, 20, '255,240,180', .4 + .2 * Math.sin(t * 6)); c.drawImage(im, 0, -h / 2, w, h); c.restore(); return true; });
+own('n1Trumpets', c => { const im = art('p_silvertrumpet'); if (!im) return false; const w = 58, h = w * im.naturalHeight / im.naturalWidth; A.ell(c, 0, 0, 30, 5, 'rgba(30,15,5,.22)'); A.rrect(c, -30, -9, 60, 11, 3, '#8a6a4a', INK, 1); for (const s of [-1, 1]) { c.save(); c.translate(0, -13 + s * -4); c.scale(s, 1); c.rotate(-.1); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore(); } A.glow(c, 0, -16, 30, '235,240,255', .28); return true; });
+own('j2Horns', c => { const im = art('p_ramhorn'); if (!im) return false; const w = 30, h = w * im.naturalHeight / im.naturalWidth; A.ell(c, 0, 0, 44, 7, 'rgba(30,15,5,.2)'); A.rrect(c, -42, -6, 84, 10, 3, '#8a3a4a', INK, 1); for (let i = 0; i < 7; i++) c.drawImage(im, -44 + (i % 4) * 19 + (i > 3 ? 9 : 0), (i > 3 ? 1 : -7) - h, w, h); return true; });
+own('kiHorn', (c, o, t) => { const im = art('p_ramhorn'); if (!im) return false; const w = 38, h = w * im.naturalHeight / im.naturalWidth; A.glow(c, 0, -6, 30, '255,226,140', .45 + .15 * Math.sin(t * 5)); c.save(); c.scale(-1, 1); c.rotate(-.5); c.drawImage(im, -w / 2, -h * .7, w, h); c.restore(); for (let i = 0; i < 4; i++) { const p = (t * .9 + i / 4) % 1; A.circ(c, 19, 2 + p * 30, 1.9, `rgba(240,200,90,${1 - p})`); } return true; });
+own('n2Pole', (c, o, t) => { const im = art('p_grapepole'); if (!im) return false; const w = 74, h = w * im.naturalHeight / im.naturalWidth, sw = Math.sin(t * 2.2) * .02; A.ell(c, 0, 0, 14, 3, 'rgba(30,15,5,.18)'); c.save(); c.translate(0, -30); c.rotate(sw); c.drawImage(im, -w / 2, -h * .2, w, h); c.restore(); return true; });
+ownPic('acChain', 'p_chains', 50); ownPic('d1Bed', 'p_mat', 84, .8); ownPic('kbSilver', 'p_moneybag', 30, 1, (c, o, t) => A.glow(c, 0, -8, 24, '236,244,255', .3 + .12 * Math.sin(t * 4 + (o.i || 0)))); ownPic('e4Basin', 'p_laver', 38);
+own('lfMat', (c, o) => { const im = !o.roll && art('p_mat'); if (!im) return false; const w = 92, h = w * im.naturalHeight / im.naturalWidth * .72; A.ell(c, 0, 0, 40, 8, 'rgba(30,15,5,.16)'); c.drawImage(im, -w / 2, h * .42 - h, w, h); return true; });
+own('lfNet', (c, o) => { const im = !o.fish && art('p_net'); if (!im) return false; const w = 74, h = w * im.naturalHeight / im.naturalWidth; A.ell(c, 0, 0, 38, 7, 'rgba(30,15,5,.22)'); c.drawImage(im, -w / 2, 5 - h, w, h); return true; });
+own('l2Horn', (c, o, t) => { const im = art('p_ramhorn'); if (!im) return false; const w = 42, h = w * im.naturalHeight / im.naturalWidth; if (o.on) A.glow(c, 2, -32, 32, '255,226,140', .45 + .2 * Math.sin(t * 6)); else A.ell(c, 0, 0, 20, 4, 'rgba(30,15,5,.22)'); c.save(); if (o.on) { c.translate(0, -32); c.rotate(.12); c.drawImage(im, -w / 2, -h / 2, w, h); } else c.drawImage(im, -w / 2, 3 - h, w, h); c.restore(); return true; });
+own('n2Vine', (c, o, t) => { const im = art('p_vine'); if (!im) return false; const w = 138, h = w * im.naturalHeight / im.naturalWidth; A.ell(c, 0, 0, 66, 8, 'rgba(30,15,5,.2)'); if (o.hi) A.glow(c, 0, -34, 60, '255,226,140', .3 + .12 * Math.sin(t * 4)); c.drawImage(im, -w / 2, 4 - h, w, h); return true; });
+own('kiln', (c, o, t) => { const im = art('p_kiln'); if (!im) return false; const w = 68, h = w * im.naturalHeight / im.naturalWidth; A.ell(c, 0, 0, 36, 7, 'rgba(30,15,5,.24)'); c.drawImage(im, -w / 2, 3 - h, w, h); A.glow(c, 0, -8, 20, '255,150,50', .6 + Math.sin(t * 6) * .15); for (let i = 0; i < 3; i++) { const p = (t * .35 + i / 3) % 1; A.circ(c, Math.sin(t + i) * 3, 2 - h - p * 40, 4 + p * 7, `rgba(120,110,100,${.3 * (1 - p)})`); } return true; });
+own('lfRoll', (c, o) => { const im = art('p_rollstone'); if (!im) return false; const r = 74; A.ell(c, 0, 0, 60, 9, 'rgba(30,15,5,.26)'); c.save(); c.translate(0, 4 - r); c.rotate(o.a || 0); c.drawImage(im, -r, -r, r * 2, r * 2); c.restore(); return true; });
+own('cave', (c, o) => { const im = art('p_cavehill'); if (!im) return false; const w = 216, h = w * im.naturalHeight / im.naturalWidth; c.drawImage(im, -w / 2, h * .16 - h, w, h); const st = o.sealed && art('p_rollstone'); if (st) c.drawImage(st, -23, -45, 50, 50); return true; });
+
+// ── 16판 소품 (docs/소품-그림목록.md): 움직이는 것(불꽃·물·빛)만 코드로 얹는다 ──
+const set = (c, im, w, q, x, dy, sh) => { const h = w * im.naturalHeight / im.naturalWidth * (q || 1); if (sh !== 0) A.ell(c, x || 0, 1, w * (sh || .46), Math.max(2.4, w * .085), 'rgba(30,15,5,.22)'); c.drawImage(im, (x || 0) - w / 2, (dy == null ? 3 : dy) - h, w, h); return h; };
+const put1 = (kind, n, w, q, dy, over) => own(kind, (c, o, t) => { const im = art(n); if (!im) return false; const h = set(c, im, w, q, 0, dy); if (over) over(c, o, t, h); return true; });
+const shine = (y, r, a) => (c, o, t) => { if (o.hi) A.glow(c, 0, y, r, '255,226,140', (a || .4) + .14 * Math.sin(t * 3)); };
+put1('granary', 'p_granary', 52, 1, 3, (c, o, t, h) => { const f = o.fill || 0; if (f > 0) { const x = -26 + 52 * .27, y = 3 - h * .28, W = 52 * .17, H = h * .25; c.save(); c.beginPath(); c.rect(x, y, W, H); c.clip(); A.rect(c, x, y + H * (1 - f), W, H, '#e8c04a'); c.restore(); } });
+put1('pit', 'p_pit', 50, .64, 9);
+put1('kiRock', 'p_bigrock', 152, .86, 6); put1('acRope', 'p_rope', 48, .9); put1('acAnchor', 'p_anchor', 46);
+own('kiBlock', (c, o, t) => { const k = o.k || 0, im = art(k < 1 ? 'p_fieldstone' : 'p_cutstone'); if (!im) return false; set(c, im, k < 1 ? 92 : 104, k < 1 ? .8 : .86, 0, 5); if (o.hi) A.glow(c, 0, -26, 50, '255,232,160', .3 + .1 * Math.sin(t * 3)); return true; });
+own('e3Rock', (c, o, t) => { // 반석에서 물이 나옴 (출 17:6; 민 20:11)
+  const im = art('p_bigrock'), w = o.water || 0; if (!im) return false; set(c, im, 126, .92, 0, 6); if (!(w > 0)) return true;
+  c.save(); c.globalAlpha *= Math.min(1, w * 1.5); const g = c.createLinearGradient(0, -44, 0, 26); g.addColorStop(0, 'rgba(190,226,244,.95)'); g.addColorStop(1, 'rgba(84,160,208,.92)'); c.fillStyle = g; c.beginPath(); c.moveTo(-4, -44); c.quadraticCurveTo(-9, -12, -18 - w * 20, 14); c.lineTo(22 + w * 20, 14); c.quadraticCurveTo(9, -12, 5, -44); c.closePath(); c.fill(); A.ell(c, 0, 18, 30 + w * 50, 8 + w * 8, 'rgba(90,166,216,.9)'); A.ell(c, 0, 17, 24 + w * 40, 5 + w * 6, 'rgba(190,226,244,.35)');
+  c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1.2; c.lineCap = 'round'; for (let i = 0; i < 9; i++) { const y = -40 + ((t * 70 + i * 23) % 54), s = (y + 40) / 54, x = (i % 5 - 2) * (1.4 + s * (4 + w * 5)); c.beginPath(); c.moveTo(x, y); c.lineTo(x * 1.12, y + 7); c.stroke(); } c.restore(); return true;
+});
+const rockAltar = A.jdRockAltar; own('jdRockAltar', (c, o, t) => { const im = art('p_bigrock'); if (!im) return false; set(c, im, 78, .5, 0, 4); if (o.food) { c.save(); c.translate(0, -2); c.beginPath(); c.rect(-90, -260, 180, 237.4); c.clip(); rockAltar(c, { food: o.food }, t); c.restore(); } const f = o.fire || 0; if (f > 0) { A.glow(c, 0, -40 - f * 40, 60 + f * 40, '255,190,90', .55 * f); tongues(c, -20, 20, 96 * f, t); } return true; });
+// 세운 돌: 벧엘의 기둥, 라헬의 묘비, 열두 기둥, 에벤에셀, 세겜의 돌. 소금 기둥(창 19:26)은 흰빛으로 바꾼다
+own('pillar', (c, o) => { const im = o.color === '#eeeae2' ? tint('p_standingstone', 'white') : art('p_standingstone'); if (!im) return false; set(c, im, 18, .84, 0, 2, .6); if (o.oil) { c.beginPath(); c.moveTo(-3, -34); c.quadraticCurveTo(-1, -22, -3, -10); c.strokeStyle = 'rgba(240,200,90,.85)'; c.lineWidth = 2; c.stroke(); A.glow(c, 0, -32, 14, '255,220,120', .35); } return true; });
+put1('saEben', 'p_standingstone', 44, .78, 3, shine(-40, 60, .3)); put1('j3Stone', 'p_standingstone', 26, .76, 3, shine(-22, 40, .35));
+own('d2Stones', (c, o, t) => { const im = art('p_standingstone'), wh = o.pl && tint('p_standingstone', 'white'), tx = o.tx || 0; if (!im) return false; for (const [x, w, q] of [[-28, 36, .66], [29, 34, .6], [0, 40, .72]]) { const h = set(c, im, w, q, x, 3); if (wh) { c.save(); c.globalAlpha *= o.pl; set(c, wh, w, q, x, 3, 0); c.restore(); } if (tx > 0) { c.save(); c.globalAlpha *= tx; const n = Math.floor((h - 22) / 5); for (let k = 0; k < n; k++) { const v = (k + 3) / (n + 4), z = w * (.2 + .16 * v); A.line(c, x - z, 14 - h + k * 5, x + z - ((k + w) % 3) * 3, 14 - h + k * 5, 'rgba(50,40,30,.75)', 1); } c.restore(); } } return true; }); // 석회를 바르고 율법을 쓰는 큰 돌들 (신 27:2–3)
+own('j1Stone', (c, o) => { const im = art('p_fieldstone'); if (!im) return false; c.save(); if ((o.k || 0) % 2) c.scale(-1, 1); set(c, im, 18, 1, 0, 3); c.restore(); return true; });
+own('j3Twelve', c => { const im = art('p_fieldstone'); if (!im) return false; for (let i = 0; i < 12; i++) set(c, im, 14, 1, -27 + (i % 6) * 10.8 + (i >= 6 ? 5 : 0), i >= 6 ? 3 : -5); return true; });
+own('j1Stones', (c, o) => { const im = art('p_fieldstone'), n = Math.round(o.n || 0), up = o.up || 0; if (!im || !n) return false; c.save(); c.scale(o.s || 1, o.s || 1); A.ell(c, 0, 2, 50, 12, 'rgba(30,15,5,.22)'); const L = []; for (let i = 0; i < n; i++) { const a = i / 12 * A.TAU + .3; L.push([Math.cos(a) * 38, Math.sin(a) * 11, i]); } L.sort((a, b) => a[1] - b[1]); for (const [x, y, i] of L) set(c, im, 16 + (i % 3) * 1.5, .9 + up * (.75 + (i % 4) * .1), x, y + 2, 0); c.restore(); return true; });
+own('j2Heap', (c, o) => { const im = art('p_stoneheap'); if (!im) return false; c.save(); c.scale(o.size || 1, o.size || 1); set(c, im, 92, 1, 0, 5); c.restore(); return true; });
+put1('sbCairn', 'p_stoneheap', 164, 1, 9);
+// 옷·베·장막감
+own('saRobe', (c, o) => { const im = o.bit && tint('p_foldedrobe', o.col || '#3a6a5a'); if (!im) return false; set(c, im, 36, 1, 0, 3); return true; });
+own('dnRobe', c => { const im = tint('p_foldedrobe', '#7a2a3a'); if (!im) return false; set(c, im, 58, 1, 0, 4); return true; });
+own('lfLinen', (c, o) => { const im = art('p_linen'); if (!im) return false; if (o.hi) A.glow(c, 0, -10, 44, '255,250,230', .6); set(c, im, 66, .82, 0, 6, .4); return true; }); // 세마포와 따로 개켜 있던 수건 (요 20:6–7)
+own('acRoll', (c, o) => { const im = art('p_tentcloth'); if (!im) return false; const s = o.s || 1; c.save(); c.scale(s, s); set(c, im, 66, 1, 0, 5); c.restore(); return true; });
+// 그릇과 궤
+own('kiGift', (c, o, t) => { const im = !o.k && art('p_giftchest'); if (!im) return false; A.glow(c, 0, -20, 40, '255,226,140', .28 + .1 * Math.sin(t * 3)); set(c, im, 46, .96, 0, 3); for (let i = 0; i < 4; i++) { const p = (t * .25 + i / 4) % 1; A.circ(c, 4 + Math.sin(t + i) * 7, -32 - p * 40, 3 + p * 6, `rgba(240,220,250,${.26 * (1 - p)})`); } return true; });
+put1('lfChest', 'p_offeringchest', 54, 1, 3); put1('kbChest', 'p_offeringchest', 90, .82, 5, (c, o, t) => { for (let i = 0; i < (o.n || 0); i++) A.circ(c, -30 + (i * 13) % 62, 6 - ((i * 7) % 9), 4, i % 2 ? '#dfe4ea' : '#c2c9d2', INK, .8); shine(-46, 44, .45)(c, o, t); });
+put1('kiFlask', 'p_oilflask', 21, 1, 3, shine(-26, 32, .4)); put1('l1Oil', 'p_oilflask', 15, 1, 2, (c, o, t) => A.glow(c, 0, -14, 14, '255,226,140', .25 + .1 * Math.sin(t * 3)));
+put1('kiBarrel', 'p_barrel', 35, 1, 4, shine(-42, 38)); put1('kiPail', 'p_pail', 36, 1, 4, (c, o, t) => { if (o.hi) A.glow(c, 0, -28, 26, '180,220,255', .4 + .15 * Math.sin(t * 4)); });
+own('kbPot', (c, o, t) => { const im = art('p_clayjar'); if (!im) return false; const v = (o.v || 0) % 4, k = Math.min(1, o.k || 0), [w, q] = [[42, 1.08], [50, .62], [48, 1.04], [38, 1]][v]; if (k >= 1) A.glow(c, 0, -34, 34, '255,214,110', .4 + .1 * Math.sin(t * 3 + v)); c.save(); if (v % 2) c.scale(-1, 1); const h = set(c, im, w, q, 0, 3); if (k) { c.save(); c.beginPath(); c.ellipse(0, 3 - h * .885, w * .29, h * .078, 0, 0, 7); c.clip(); A.ell(c, 0, 3 - h * (.80 + .07 * k), w * .3, h * .075, '#f0c24a'); A.ell(c, -w * .07, 3 - h * (.80 + .075 * k), w * .13, h * .02, 'rgba(255,248,210,.7)'); c.restore(); } c.restore(); return true; });
+put1('lfSalt', 'p_saltbowl', 44, 1, 3, (c, o, t) => A.glow(c, 0, -22, 24, '255,255,255', .25)); put1('n2Basket', 'p_fruitbasket', 34, 1, 2);
+own('dnVeg', c => { const im = art('p_vegbowl'), j = art('p_waterjar'); if (!im) return false; set(c, im, 42, 1, -5, 3); if (j) set(c, j, 17, 1, 25, 3); return true; }); // 채식과 물 (단 1:12)
+put1('dnMeat', 'p_meatdish', 68, 1, 4); put1('kiLoaf', 'p_breadstones', 52, .9, 5, (c, o, t) => A.glow(c, 0, -6, 24, '255,150,70', .24 + .08 * Math.sin(t * 6)));
+// 마지막에 받은 열 장
+put1('e1Mortar', 'p_mortarpit', 74, 1, 10); put1('saBags', 'p_baggage', 104, .86, 5); put1('jdPegs', 'p_tentpegs', 34, .8, 3);
+put1('n1Manna', 'p_manna', 66, 1, 8); put1('lfLily', 'p_lilies', 32, 1, 3);
+put1('j2Chest', 'p_treasurychest', 54, .92, 5, (c, o, t) => A.glow(c, 0, -26, 26, '255,226,150', .22));
+own('kiThrone', (c, o, t) => { const im = art('p_ivorythrone'); if (!im) return false; set(c, im, 236, .72, 0, 4, .5); A.glow(c, 0, -110, 80, '255,226,150', .18); return true; });
+own('e4Gifts', (c, o) => { const im = art('p_giftpile'); if (!im) return false; const s = .6 + .4 * Math.min(1, o.n || 0); set(c, im, 104 * s, 1, 0, 8); return true; });
+// 쇠 연장으로 다듬지 않은 돌 제단 (출 20:25; 수 8:31; 삼하 24:25). 불은 코드로 얹는다
+const fieldAltar = (kind, w, ok) => own(kind, (c, o, t) => { const im = art('p_stonealtar'); if (!im || (ok && !ok(o))) return false; const h = set(c, im, w, .84, 0, 9), f = +o.fire || 0, y = 9 - h * .8; if (f) { A.glow(c, 0, y - 14, w * .7, '255,180,80', .5 * f); tongues(c, y, w * .2, w * .5 * f, t); for (let i = 0; i < 5; i++) { const p = (t * .16 + i / 5) % 1; A.circ(c, Math.sin(t + i) * 5, y - w * .4 - p * 110, 6 + p * 13, `rgba(232,226,216,${.36 * (1 - p) * f})`); } } return true; });
+fieldAltar('j2Altar', 92); fieldAltar('sbAltar', 100, o => o.k == null || o.k >= 1);
+// 에덴의 울타리, 생명나무(계 22:2 의 그림과 같은 나무), 버드나무
+own('edHedge', (c, o) => { const h = art('p_hedge'), im = h || art('p_bush'); if (!im) return false; c.save(); if ((o.i || 0) % 2) c.scale(-1, 1); const j = o.i || 0; if (h) { c.rotate((j % 3 - 1) * .04); set(c, im, 54 + (j * 7) % 13, 1.42 + (j % 4) * .09, 0, 6, 0); } else set(c, im, 46 + (j * 7) % 14, .72, 0, 4); c.restore(); return true; });
+own('kbWillow', (c, o, t) => { const im = art('p_willow'); if (!im) return false; const s = o.s || 1; c.save(); c.transform(1, 0, Math.sin(t * .8 + (o.ph || 0)) * .012, 1, 0, 0); set(c, im, 136 * s, 1, 0, 5, .3); c.restore(); return true; });
+A.tree = (fn => (c, o, t) => { const im = o && (o.kind === 'life' ? art('p_treelife') : o.kind === 'know' ? art('p_treeknow') : null); if (!im) return fn(c, o, t); const s = o.scale || o.size || o.s || 1, life = o.kind === 'life'; if (life) A.glow(c, 0, -52, 84, '255,236,150', .5 + Math.sin(t * 2) * .1); set(c, im, 104 * s, 1, 0, 4, .27); })(A.tree);
+// 놋바다(왕상 7:23–26), 산당(왕하 17:9–10), 이방 도시의 제단(행 14:13; 17:23)
+put1('kiSea', 'p_brazensea', 208, 1, 12);
+own('kbHigh', (c, o) => { const k = (o.k || 0) >= .5, im = art(k ? 'p_rubble' : 'p_highplace'); if (!im) return false; set(c, im, k ? 118 : 132, 1, 0, 8, k ? .4 : 0); return true; });
+put1('acAltar', 'p_cityaltar', 86, 1, 5, (c, o, t, h) => { if (o.hi != null) for (let i = 0; i < 3; i++) A.line(c, -29 + (i % 2) * 3, -h * .6 + i * 9, -7 - (i % 2) * 3, -h * .6 + i * 9 + 5, 'rgba(80,60,36,.6)', 1.6); if (o.hi) A.glow(c, 0, -40, 66, '255,240,190', .35); });
+// 아덴의 빈 신당(행 17:16), 여리고의 샘(왕하 2:19–22, 고치기 전에는 흐린 물), 깔개
+own('acShrine', (c, o) => { const im = o.s && art('p_marbleshrine'); if (!im) return false; c.save(); c.scale(o.s, o.s); set(c, im, 62, 1, 0, 4, .3); c.restore(); return true; });
+own('kbSpring', (c, o, t) => {
+  const im = art('p_springpool'); if (!im) return false; const k = o.k || 0; set(c, im, 310, .62, 0, 48, 0);
+  if (k < 1) A.ell(c, 0, 1, 106, 24, `rgba(118,104,58,${.55 * (1 - k)})`);
+  for (let i = 0; i < 3; i++) { const p = (t * .5 + i / 3) % 1; A.ell(c, 0, 0, 12 + p * 60, 4 + p * 14, 'rgba(0,0,0,0)', `rgba(255,255,255,${(.2 + .4 * k) * (1 - p)})`, 1.6); }
+  if (k) A.glow(c, 0, -4, 130, '190,232,255', .3 * k); return true;
+});
+{ const old = A.rug; if (old) A.rug = (c, x, y, w, h, k) => { const im = art('p_carpet'); if (!im) return old(c, x, y, w, h, k); c.drawImage(im, x - 12, y - 3, w + 24, h + 8); }; }
+// 두 집 (마 7:24–27): 서 있을 때는 흙집 그림, 무너질 때는 기울며 주저앉고 돌무더기가 남는다
+own('lfHouse2', (c, o) => { const im = art('p_house'), rk = art('p_bigrock'), rb = art('p_rubble'), k = o.fall || 0; if (!im) return false; if (o.sand) A.ell(c, 0, 4, 112, 18, 'rgba(226,202,150,.75)'); else if (rk) c.drawImage(rk, -118, -34, 236, 62); else A.poly(c, [-118, 12, -100, -16, -60, -24, 0, -20, 66, -26, 104, -14, 122, 12], '#a59880', A.INK, 1.8); const w = 138, h = w * im.naturalHeight / im.naturalWidth; if (k < 1) { c.save(); c.globalAlpha *= 1 - Math.max(0, k - .6) * 2.5; c.beginPath(); c.rect(-140, -190, 280, 196); c.clip(); c.translate(0, (o.sand ? 4 : -14) + k * 34); c.rotate(-k * .22); c.drawImage(im, -w / 2, -h, w, h); c.restore(); } if (k > .2 && rb) { c.save(); c.globalAlpha *= Math.min(1, (k - .2) * 2); set(c, rb, 176, .8, 0, 12, 0); c.restore(); } return true; });
+// 들과 나무
+put1('jdEars', 'p_barleyears', 40, .85, 3, (c, o, t) => A.glow(c, 0, -5, 20, '255,226,140', .24 + .12 * Math.sin(t * 4))); put1('dnBranch', 'p_leafybranches', 64, .66, 4);
+own('lfPalm', (c, o) => { const im = art('p_palmbranch'); if (!im) return false; A.ell(c, 0, 2, 34, 6, 'rgba(30,15,5,.16)'); c.save(); c.rotate(o.r || 0); c.drawImage(im, -36, -20, 72, 34); c.restore(); return true; });
+put1('e1Shoes', 'p_oldsandals', 13, .7, 1); // 벗어 놓은 신 (출 3:5)
+own('e1Bush', (c, o, t) => { const im = art('p_desertbush'), f = o.fire || 0, bb = art('p_burnbush'); if (!im) return false;
+  if (f > 0 && bb) { // 잎은 푸른 채로 불꽃만 너울거린다: 윗부분을 조금씩 늘였다 줄인다
+    const w = 80, h = w * bb.naturalHeight / bb.naturalWidth, iw = bb.naturalWidth, ih = bb.naturalHeight, k = .42, u = h * k * (1.03 + .05 * Math.sin(t * 6.1) + .03 * Math.sin(t * 10.7)), y = 6 - h * (1 - k);
+    A.glow(c, 0, -50, 120 * f, '255,190,90', (.5 + .06 * Math.sin(t * 5)) * f); if (f < 1) { c.save(); c.globalAlpha *= 1 - f; set(c, im, 60, .95, 0, 3); c.restore(); }
+    A.ell(c, 0, 2, 34, 7, 'rgba(30,15,5,.2)'); c.save(); c.globalAlpha *= f; c.drawImage(bb, 0, ih * k, iw, ih * (1 - k), -w / 2, y, w, h * (1 - k)); c.save(); c.transform(1, 0, Math.sin(t * 3.7) * .035, 1, -Math.sin(t * 3.7) * .035 * y, 0); c.drawImage(bb, 0, 0, iw, ih * k, -w / 2, y - u, w, u + .6); c.restore();
+    for (let i = 0; i < 7; i++) { const p = (t * .35 + i / 7) % 1; A.circ(c, Math.sin(i * 2.4 + t) * 34, -50 - p * 90, 1.6 * (1 - p) + .5, `rgba(255,214,120,${(1 - p) * .8})`); } A.glow(c, 0, -46, 44, '255,246,210', .3); c.restore(); return true;
+  } if (f > 0) A.glow(c, 0, -20, 70 * f, '255,180,70', .55 * f); const a = Math.min(1, f * 1.3); if (f > 0) { c.save(); c.globalAlpha *= a; tongues(c, -8, 21, 46 * f, t); c.restore(); } set(c, im, 52, .95, 0, 3); if (f > 0) { c.save(); c.globalAlpha *= a * .5; tongues(c, -12, 14, 28 * f, t + 2); c.restore(); A.glow(c, 0, -22, 16, '255,250,220', .7 * f); } return true; }); // 불이 붙어도 사라지지 않는 떨기나무 (출 3:2)
+own('jdPress', (c, o) => { const im = art('p_winepress'); if (!im) return false; const w = 158, h = set(c, im, w, .56, 8, 28), X = 8 + w * -.13, Y = 28 - h * .73; if (o.wheat) for (let i = 0; i < 16; i++) { const a = i * 2.4, r = .25 + i / 24, x = X + Math.cos(a) * 32 * r, y = Y + Math.sin(a) * 11 * r; A.line(c, x - 8, y, x + 8, y - 3, i % 3 ? '#d9a93a' : '#b8842a', 2); } return true; });
+// 모닥불: 그림의 불꽃 부분만 위아래로 일렁이게 한다
+const bonfire = (c, im, w, hi, t) => { const h = w * im.naturalHeight / im.naturalWidth, iw = im.naturalWidth, ih = im.naturalHeight, y = 6 - h * .56, u = h * .44 * hi * (.94 + .07 * Math.sin(t * 9) + .04 * Math.sin(t * 15.3)); A.ell(c, 0, 1, w * .5, w * .12, 'rgba(30,15,5,.22)'); c.drawImage(im, 0, ih * .44, iw, ih * .56, -w / 2, y, w, h * .56); c.save(); c.transform(1, 0, Math.sin(t * 5) * .04, 1, 0, 0); c.translate(-Math.sin(t * 5) * .04 * y, 0); c.drawImage(im, 0, 0, iw, ih * .44, -w / 2, y - u, w, u + .6); c.restore(); };
+own('acFire', (c, o, t) => { const im = art('p_campfire'); if (!im) return false; A.glow(c, 0, -26, 150, '255,170,70', .5 + .05 * Math.sin(t * 7)); bonfire(c, im, 98, 1.1, t); for (let i = 0; i < 6; i++) { const p = (t * .5 + i / 6) % 1; A.circ(c, Math.sin(t * 2 + i * 2) * 14, -40 - p * 60, 1.4, `rgba(255,200,110,${1 - p})`); } return true; });
+own('lfCoals', (c, o, t) => { const im = art('p_campfire'); if (!im) return false; A.glow(c, 0, -10, 64, '255,150,70', .42 + .05 * Math.sin(t * 6)); bonfire(c, im, 70, o.low ? .42 : .9, t); if (o.fish) { const r = art('p_roastfish'); if (r) set(c, r, 42, .8, -5, -5, 0); else { A.ell(c, -8, -17, 14, 4.4, '#b08a5a', INK, 1); A.poly(c, [5, -17, 11, -21, 11, -13], '#9a744a', INK, .8); } const b = art('p_loaves'); if (!b) A.ell(c, 20, -14, 9, 4.6, '#d8a45c', INK, 1); else set(c, b, 24, 1, 22, -8, 0); } return true; }); // 숯불 위의 생선과 떡 (요 21:9)
+// 연장과 무기
+own('kiRaft', (c, o, t) => { const im = art('p_raft'); if (!im) return false; c.save(); if (!o.dry) { A.ell(c, 0, 12, 92, 14, 'rgba(255,255,255,.28)'); c.translate(0, Math.sin(t * 1.6 + (o.ph || 0)) * 2.4); } set(c, im, 172, .62, 0, 30, o.dry ? .46 : 0); c.restore(); return true; });
+own('ezScale', (c, o, t) => { const im = art('p_scales'); if (!im) return false; const w = 88, h = set(c, im, w, 1, 0, 4, .24), y = 4 - h * .315; for (const s of o.on ? [-1, 1] : [-1]) { const x = s * w * .325; for (let i = 0; i < 4; i++) A.ell(c, x - 6 + i * 4, y - (i % 2) * 2.4, 3.4, 2.6, s < 0 ? (i % 2 ? '#c8ced6' : '#a2a9b3') : i % 2 ? '#f4d060' : '#d8a42e', INK, .7); if (o.on) A.glow(c, x, y - 2, 16, '255,240,190', .3 + .15 * Math.sin(t * 3 + s)); } return true; });
+own('saSpear', (c, o) => { const im = art('p_spear'); if (!im) return false; const w = 74, h = w * im.naturalHeight / im.naturalWidth; c.save(); if (o.fly) c.drawImage(im, -36, -h / 2, w, h); else { A.ell(c, 0, 0, 7, 2.4, 'rgba(30,15,5,.25)'); c.rotate(-Math.PI / 2 + .07); c.drawImage(im, 0, -h / 2, w, h); } c.restore(); return true; });
+own('j2Spear', (c, o, t) => { const im = art('p_spear'); if (!im) return false; const w = 60, h = w * im.naturalHeight / im.naturalWidth; c.save(); c.rotate(.5); A.glow(c, 0, -62, 16, '255,236,170', .4 + .1 * Math.sin(t * 4)); c.translate(0, -12); c.rotate(-Math.PI / 2); c.drawImage(im, 0, -h / 2, w, h); c.restore(); return true; });
+put1('sbBow', 'p_bow', 62, .72, 5);
+// 지붕의 삼대(수 2:6), 레바논 백향목(왕상 5:6), 갈라진 단(왕상 13:5), 쇠문(행 12:10), 재(욘 3:6), 큰 맷돌(계 18:21), 쏟아진 돈(요 2:15)
+own('j1Flax', (c, o) => { const im = art('p_flaxstalks'); if (!im) return false; c.save(); c.scale(o.s || 1, o.s || 1); if (o.peek) for (const [x, y] of [[42, -4], [45, 1]]) A.ell(c, x, y, 5.4, 2.8, '#4a2f1f', A.INK, .9); set(c, im, 92, .86, 0, 9); c.restore(); return true; });
+own('kiCedar', (c, o) => { const im = art('p_cedar'); if (!im) return false; c.save(); c.scale(o.s || 1, o.s || 1); set(c, im, 186, 1, 0, 6, .16); c.restore(); return true; });
+own('kiSplit', (c, o) => { const k = (o.split || 0) > .5, im = art(k ? 'p_splitaltar' : 'p_hornaltar'); if (!im) return false; set(c, im, k ? 138 : 104, .92, 0, 12); return true; });
+own('acIron', (c, o) => { // 돌 테는 그대로 두고 문짝 두 개만 양옆으로 접힌다
+  const im = art('p_irongate'); if (!im) return false; const k = o.open || 0, w = 158, h = set(c, im, w, 1, 0, 6, .4); if (!k) return true;
+  const W = im.naturalWidth, H = im.naturalHeight, x0 = -w / 2 + w * .158, dw = w * .684, y0 = 6 - h * .862, dh = h * .826, half = dw / 2, q = half * (1 - k * .78);
+  c.save(); c.beginPath(); c.roundRect ? c.roundRect(x0, y0, dw, dh, [half * .98, half * .98, 0, 0]) : c.rect(x0, y0, dw, dh); c.clip(); A.rect(c, x0, y0, dw, dh, '#20284a'); A.glow(c, 0, y0 + dh * .6, 80 * k, '200,214,255', .3);
+  c.drawImage(im, W * .158, H * .138, W * .342, H * .826, x0, y0, q, dh); c.drawImage(im, W * .5, H * .138, W * .342, H * .826, x0 + dw - q, y0, q, dh); c.restore(); return true;
+});
+own('dnAsh', c => { const im = art('p_ashheap'); if (!im) return false; set(c, im, 136, .62, 0, 13, 0); return true; });
+own('rvMill', (c, o) => { const im = art('p_millstone'), k = o.k || 0; if (!im || k >= 1) return false; const y = -190 + 190 * k * k; A.glow(c, 0, y - 20, 90, '255,250,226', .6 * (1 - k)); c.save(); c.translate(0, y); set(c, im, 92, 1, 0, 40, 0); c.restore(); return true; });
+own('lfMoney', (c, o) => { const im = art('p_coins'), k = o.k || 0; if (!im || k < .3) return false; A.ell(c, 0, 0, 44, 8, 'rgba(30,15,5,.22)'); c.save(); c.rotate(-k * .7); c.translate(k * 6, -k * 6); for (const x of [-34, 28]) A.rect(c, x, -26, 6, 27, '#6a4424', A.INK, 1); A.rect(c, -42, -33, 84, 8, '#a8743f', A.INK, 1.4); c.restore(); for (const [x, y, w] of [[34, 10, 46], [66, 20, 30], [4, 20, 34]]) set(c, im, w, .8, x, y, 0); return true; });
+own('kbCrown', (c, o, t) => { const im = art('p_crown'); if (!im) return false; const s = o.s || 1; c.save(); c.scale(s, s); A.glow(c, 0, -5, 26, '255,226,140', .5); set(c, im, 25, 1, 0, 2.4, 0); c.restore(); return true; });
+own('ezRing', (c, o, t) => { const im = art('p_signetring'); if (!im) return false; A.glow(c, 0, -14, 34, '255,232,150', .55 + .1 * Math.sin(t * 4)); set(c, im, 27, 1, 0, 0, .3); return true; });
+own('ezRod', (c, o, t) => { const im = art('p_scepter'); if (!im) return false; c.save(); c.scale(o.dir || 1, 1); A.glow(c, 30, -26, 60, '255,232,150', .45 + .08 * Math.sin(t * 3)); c.translate(-6, -30); c.rotate(.13); c.drawImage(im, 0, -5.4, 74, 10.6); c.restore(); return true; });
+put1('n1Mill', 'p_handmill', 30, .86, 3);
+own('jdMill', (c, o, t) => { const im = art('p_handmill'); if (!im) return false; const h = set(c, im, 80, .66, 0, 10), y = 10 - h * .68, a = o.turn ? t * .9 : .4, X = Math.cos(a) * 58, Y = y + 2 + Math.sin(a) * 16; A.line(c, 0, y, X, Y, INK, 5); A.line(c, 0, y, X, Y, '#8a5a30', 3.2); return true; });
+own('ezCymbal', (c, o, t) => { const im = art('p_cymbals'); if (!im) return false; const g = o.play ? Math.abs(Math.sin(t * 5)) * 7 : 3; for (const s of [-1, 1]) { c.save(); c.translate(s * (5 + g), -23); c.scale(s * .5, 1); c.drawImage(im, -13, -13, 26, 26); c.restore(); } return true; });
+own('e1Trough', (c, o) => { const im = art('p_trough'); if (!im) return false; const w = 58, h = set(c, im, w, .84, 0, 5), k = 1 - Math.min(1, o.water || 0); if (k > 0) { const u = x => w * (x - .5), v = y => 5 - h * (1 - y); c.save(); c.globalAlpha *= k; A.poly(c, [u(.12), v(.36), u(.36), v(.2), u(.75), v(.13), u(.87), v(.16), u(.86), v(.23), u(.55), v(.4), u(.24), v(.54), u(.17), v(.47)], '#6e685e'); c.restore(); } return true; });
+// ── 17판 소품 ──
+// 갈대 상자: 물에 뜨면 아래쪽이 잠기고, 열면 뚜껑 자리에 안쪽과 아기가 보인다 (출 2:3–6)
+own('e1Basket', (c, o, t) => {
+  const im = art('p_reedbasket'); if (!im) return false; const w = 44, h = w * im.naturalHeight / im.naturalWidth, bob = o.float ? Math.sin(t * 1.8) * 1.2 : 0, Y = 5 - h, u = (x, y) => [(x - .5) * w, Y + y * h];
+  if (!o.float) A.ell(c, 0, 2, 19, 4, 'rgba(30,15,5,.22)');
+  c.save(); c.translate(0, bob); if (o.float) { c.beginPath(); c.rect(-w, -60, w * 2, 61.5 - bob); c.clip(); } c.drawImage(im, -w / 2, Y, w, h);
+  if (o.open) { A.poly(c, [[.11, .17], [.45, .22], [.74, .31], [.9, .42], [.74, .52], [.52, .56], [.3, .47], [.15, .31]].flatMap(q => u(...q)), '#4a3018', INK, .7); if (o.baby) { const [x, y] = u(.36, .3), [X, Z] = u(.6, .4); A.ell(c, X, Z, 9, 3.4, '#f6f2e6', INK, .8); A.circ(c, x, y, 4, '#d6a072', INK, .9); } }
+  c.restore(); if (o.float) { c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1.1; c.beginPath(); c.ellipse(0, 1.5, 22 + Math.sin(t * 2) * 2, 4, 0, 0, Math.PI); c.stroke(); }
+  return true;
+});
+// 새끼를 날개 위에 업은 독수리 (신 32:11)
+own('d3Eagle', (c, o, t) => {
+  const im = art('p_eagle'); if (!im) return false; const w = 128, h = w * im.naturalHeight / im.naturalWidth;
+  c.save(); c.translate(0, 40 + Math.sin(t * 1.1) * 3); c.scale(.68, .68); c.rotate(Math.sin(t * 2.2) * .035); A.glow(c, 0, -4, 92, '255,244,210', .4); c.drawImage(im, -w / 2, -h / 2, w, h); for (const [x, y, d] of [[-3, -3, -1], [14, 1, 1]]) { c.save(); c.translate(x, y); c.scale(d * 1.25, 1.25); A.ell(c, 0, -4, 5.4, 4.8, '#e2d3b2', '#6a4a2e', .8); A.ell(c, -2.4, -3.6, 2.8, 2.2, '#cdb98f'); A.circ(c, 2.6, -9.4, 3.3, '#efe4c8', '#6a4a2e', .8); A.poly(c, [5.4, -10, 8.2, -9, 5.4, -8.2], '#e0a030', '#6a4a2e', .5); A.circ(c, 3.6, -10, .6, '#1a120c'); c.restore(); } c.restore(); return true;
+});
+own('acArm', (c, o, t) => { const n = { sword: 'p_sword', helm: 'p_helmet', shield: 'p_shield', plate: 'p_armour' }[o.kind], im = n && art(n); if (!im) return false; A.glow(c, 0, -26, 44, '255,238,180', .4 + .12 * Math.sin(t * 3 + (o.i || 0))); set(c, im, { helm: 48, shield: 38, plate: 60 }[o.kind] || 50, 1, 0, 4, .3); return true; });
+// 수레: 짐 뒤에 앞판을 다시 그려 짐이 안에 실린 것처럼 보인다 (삼상 6:7; 삼하 6:3; 민 7:3; 왕하 25:13)
+const cart = (c, w, x, load) => {
+  const im = art('p_cart'); if (!im) return 0; const h = w * im.naturalHeight / im.naturalWidth, X = x - w * .29, Y = 4 - h; c.drawImage(im, X, Y, w, h);
+  if (load) { c.save(); c.translate(x, Y + h * .3); load(); c.restore(); c.save(); c.beginPath(); c.moveTo(X, Y + h * .05); c.lineTo(X + w * .045, Y + h * .05); c.lineTo(X + w * .05, Y + h * .125); c.lineTo(X + w * .48, Y + h * .125); c.lineTo(X + w * .485, Y + h * .06); c.lineTo(X + w * .53, Y + h * .06); c.lineTo(X + w * .53, 6); c.lineTo(X, 6); c.closePath(); c.clip(); c.drawImage(im, X, Y, w, h); c.restore(); }
+  return h;
+};
+const arkCart = kind => (c, o, t) => {
+  if (!art('p_cart') || !A.saArk) return false; const d = o.dir || 1, w = o.walk || 0, tl = o.tilt || 0; c.save(); c.scale(d, 1); c.rotate(tl * .12); A.ell(c, 10, 2, 96, 9, 'rgba(30,15,5,.2)');
+  c.save(); c.translate(84, -11); A.animal(c, kind, { dir: 1, walk: w, scale: 1.45 }, t); c.restore();
+  cart(c, 112, -10, () => { c.translate(tl * 8, -8); A.saArk(c, { s: .84 }, t); });
+  if (kind === 'cow') { A.rrect(c, -37, -54, 14, 11, 2, '#9a5a2a', INK, 1); A.circ(c, -30, -49, 1.8, '#e8b830'); }
+  c.save(); c.translate(94, 4); A.animal(c, kind, { dir: 1, walk: w, scale: 1.5 }, t); c.restore(); c.restore(); return true;
+};
+own('saCart', arkCart('cow')); own('sbCart', arkCart('ox'));
+own('n1Wagon', c => { if (!art('p_cart')) return false; A.ell(c, 0, 1, 40, 6, 'rgba(30,15,5,.22)'); cart(c, 92, -6, () => { c.beginPath(); c.moveTo(-23, 4); c.quadraticCurveTo(-24, -25, 0, -25); c.quadraticCurveTo(24, -25, 23, 4); c.closePath(); c.fillStyle = '#e8dcc0'; c.fill(); c.strokeStyle = INK; c.lineWidth = 1.2; c.stroke(); for (const x of [-11, 0, 11]) A.line(c, x, -23, x, 2, 'rgba(90,60,30,.35)', 1); }); return true; });
+own('kbCart', c => { if (!art('p_cart')) return false; A.ell(c, 0, 1, 66, 9, 'rgba(30,15,5,.22)'); cart(c, 150, -10, () => { for (const [x, h, k] of [[-30, 20, 0], [-10, 28, 1], [11, 23, 0], [30, 18, 1]]) { if (k) { A.poly(c, [x - 6, 2, x - 10, -h * .5, x - 5, -h, x + 5, -h, x + 10, -h * .5, x + 6, 2], '#e8b838', INK, 1.3); A.line(c, x - 5, -h * .45, x - 3, -h * .85, 'rgba(255,250,210,.8)', 1.5); } else { A.poly(c, [x - 11, -h, x + 11, -h, x + 6, -h * .35, x - 6, -h * .35], '#f0c64e', INK, 1.3); A.rect(c, x - 2, -h * .35, 4, h * .4, '#d8a42e', INK, 1); } } }); return true; });
+// 애굽 병거: 수레는 그림, 말과 탄 사람은 따로 (출 14:7)
+own('e3Chariot', (c, o, t) => {
+  const im = art('p_chariotegypt'); if (!im || !A.acHorse) return false; const d = o.dir || 1, st = o.stuck || 0, w = 100, h = w * im.naturalHeight / im.naturalWidth, g = st ? 0 : t * 9;
+  c.save(); c.scale(d, 1); A.ell(c, 0, 1, 56, 7, 'rgba(30,15,5,.22)'); c.translate(0, st ? Math.sin(t * 14) * 2 * st : 0);
+  c.save(); c.translate(-22, -26); A.rect(c, -6, -34, 13, 24, '#efe6d0', INK, 1.1); A.circ(c, 1, -40, 7.4, '#b07a4a', INK, 1.1); A.circ(c, 5, -38.6, 1, INK); A.poly(c, [-7, -46, 0, -49, 7.5, -45, 8.5, -41.5, -1.5, -41.5, -3, -32, -9, -31.5], '#efe6d0', INK, .9); A.rect(c, -6.6, -43.6, 14.6, 2.4, '#b03a2a'); A.line(c, 5, -26, 22, -22, '#b07a4a', 3.4); A.line(c, 22, -22, 44, -30, '#2a1a10', 1); A.line(c, -8, -44, -12, -72, '#5a3a1a', 1.8); c.restore();
+  c.drawImage(im, -60, 4 - h, w, h);
+  c.save(); c.translate(40, 3); c.scale(.82, .82); (horse(c, g, '#8a5a34') || A.acHorse(c, g, '#8a5a34')); c.restore(); c.restore(); return true;
+});
+// 일곱 인으로 봉한 책 (계 5:1). 뗀 인 자리는 종이로 덮는다. 다 떼면 편 책은 코드가 그린다
+own('rvSeven', (c, o, t) => {
+  const im = art('p_sevenseals'), n = o.n == null ? 7 : o.n; if (!im || !n) return false; const w = 124, h = w * im.naturalHeight / im.naturalWidth, X = -w / 2, Y = -h + 4; A.glow(c, 0, -22, 90, '255,240,190', .6 + .08 * Math.sin(t * 2)); c.drawImage(im, X, Y, w, h);
+  for (let i = n; i < 7; i++) { const x = X + w * (.252 + i * .1093), y = Y + h * (.6 - i * .0443); A.ell(c, x, y, 6.3, 6.6, '#ecd9ae'); A.line(c, x - 6, y + 1.3, x + 6, y - 1.1, '#6a4a2e', 1.3); }
+  return true;
+});
+own('acScrolls', (c, o, t) => {
+  const im = art('p_scrolltied'); if (!im || o.fire) return false; const n = o.n || 9, w = 42, h = w * im.naturalHeight / im.naturalWidth; A.ell(c, 0, 0, 46, 8, 'rgba(30,15,5,.22)');
+  for (let i = 0; i < n; i++) { const r = i < 4 ? 0 : i < 7 ? 1 : 2; c.save(); c.translate(-30 + (i - [0, 4, 7][r]) * 20 + r * 10, -8 - r * 12); c.rotate(.26 + ((i * 5) % 3 - 1) * .07); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore(); } return true;
+});
+own('d3Book', (c, o, t) => { const im = art('p_scrolltied'); if (!im) return false; A.glow(c, 0, -8, 20, '255,232,160', .4 + .12 * Math.sin(t * 3)); set(c, im, 30, 1, 0, 3); return true; });
+put1('kbMantle', 'p_hairmantle', 52, .78, 5, (c, o, t) => { if (o.hi !== 0) A.glow(c, 0, -14, 40, '255,232,170', .26 + .12 * Math.sin(t * 3)); });
+own('kbAxe', (c, o, t) => { const im = art('p_axehead'); if (!im) return false; const k = o.k || 0, y = 12 - k * 16 + Math.sin(t * 2) * 1.5 * k, w = 40, h = w * im.naturalHeight / im.naturalWidth; A.ell(c, 0, 5, 30, 6, 'rgba(255,255,255,.35)'); c.save(); c.globalAlpha *= .3 + .7 * k; c.drawImage(im, -w / 2, y - h * .7, w, h); c.restore(); if (k > .5) A.glow(c, 0, y - 6, 40, '255,240,190', .32); return true; });
+put1('kbPillar', 'p_brokenbronze', 150, 1, 10); put1('sbSledge', 'p_threshsledge', 104, 1, 6); put1('saQuiver', 'p_quiver', 27, 1, 5);
+// 양털 한 뭉치 (삿 6:37–40)
+own('jdFleece', (c, o, t) => {
+  const im = art('p_fleece'); if (!im) return false; if (o.dew) for (let i = 0; i < 34; i++) { const a = i * 2.39, r = 38 + (i * 7) % 60; A.circ(c, Math.cos(a) * r, Math.sin(a) * r * .5, 1.5, `rgba(200,232,255,${(.6 + .4 * Math.sin(t * 3 + i)) * o.dew})`); }
+  set(c, im, 58, .82, 0, 5); if (o.wet) { A.glow(c, 0, -14, 38, '170,215,255', .4 * o.wet); for (let i = 0; i < 14; i++) A.circ(c, -23 + (i * 11) % 46, -23 + (i * 7) % 20, 1.6, `rgba(110,175,232,${.9 * o.wet})`); } return true;
+});
+// 놋뱀 장대: 가로대가 없다 (민 21:9; 왕하 18:4)
+own('n3Pole', (c, o, t) => { const im = art('p_bronzeserpent'); if (!im) return false; const h = 126, w = h * im.naturalWidth / im.naturalHeight; A.ell(c, 0, 0, 12, 3.5, 'rgba(30,15,5,.25)'); A.glow(c, 0, -92, 46, '255,206,120', .38 + Math.sin(t * 2) * .06); c.drawImage(im, -w / 2, 2 - h, w, h); return true; });
+// 메추라기 떼 (출 16:13; 민 11:31)
+own('n1Quails', (c, o, t) => {
+  const im = art('p_quail'); if (!im) return false; const n = Math.round((o.n || 0) * 22), h = 19, w = h * im.naturalWidth / im.naturalHeight, L = []; for (let i = 0; i < n; i++) L.push([((i * 47) % 120) - 60, ((i * 29) % 44) - 22, i]); L.sort((a, b) => a[1] - b[1]);
+  for (const [x, y, i] of L) { c.save(); c.translate(x, y); c.scale(i % 2 ? 1 : -1, 1); A.ell(c, 0, 0, 7, 1.8, 'rgba(30,15,5,.2)'); c.rotate(Math.max(0, Math.sin(t * 2.4 + i * 1.7)) * .16); c.drawImage(im, -w / 2, 1 - h, w, h); c.restore(); } return true;
+});
+put1('e3Jar', 'p_goldjar', 27, 1, 3, c => A.glow(c, 0, -13, 20, '255,236,170', .28));
+put1('e2Coffin', 'p_coffin', 74, 1, 6); // 요셉의 관 (창 50:26; 출 13:19)
+put1('j2Goods', 'p_achanspoil', 58, 1, 5, (c, o, t) => A.glow(c, 14, -8, 18, '255,226,150', .16 + .06 * Math.sin(t * 3))); // 외투 한 벌, 은, 금덩이 하나 (수 7:21)
+// 불을 담은 향로 (레 10:1; 민 16:6, 46). 불이 없거나 땅에 떨어진 향로는 손으로 그린 것을 쓴다
+const censer = (c, t, w) => { const im = art('p_censer'); if (!im) return false; const h = w * im.naturalHeight / im.naturalWidth, x = -w * .28, y = 1 - h; A.glow(c, 0, -h * .4, w * .4, '255,150,60', .5); c.drawImage(im, x, y, w, h); for (let i = 0; i < 3; i++) { const p = (t * .42 + i / 3) % 1; A.circ(c, Math.sin(t * 2 + i * 2) * 3, -h * .5 - p * 24, 2 + p * 4.2, `rgba(232,232,240,${.5 * (1 - p)})`); } return true; };
+own('l1Censer', (c, o, t) => o.fire && !o.down && censer(c, t, 27)); own('n2Censer', (c, o, t) => !o.out && censer(c, t, 27));
+put1('e4Shards', 'p_brokentablets', 48, 1, 5); put1('d1Shards', 'p_brokentablets', 38, 1, 4);
+own('saHoney', (c, o, t) => { const im = art('p_honeycomb'); if (!im) return false; A.glow(c, 0, -14, 32, '255,210,90', .3 + .12 * Math.sin(t * 3)); set(c, im, 42, .9, 0, 5); return true; });
+// 차꼬 (행 16:24, 26). 열리면 위쪽 나무가 들린다
+own('acStock', (c, o) => { const im = art('p_stocks'); if (!im) return false; const k = o.open ? 7 : 0, w = 68, h = w * .74 * im.naturalHeight / im.naturalWidth, W = im.naturalWidth, H = im.naturalHeight; A.ell(c, 0, 0, 42, 7, 'rgba(30,15,5,.22)'); if (!k) { c.drawImage(im, -w / 2, 4 - h, w, h); return true; } const cut = up => { c.beginPath(); const y0 = 4 - h + h * .47, y1 = 4 - h + h * .6; if (up) { c.moveTo(-w / 2, 0 - h); c.lineTo(w / 2, 0 - h); c.lineTo(w / 2, y1); c.lineTo(-w / 2, y0); } else { c.moveTo(-w / 2, y0); c.lineTo(w / 2, y1); c.lineTo(w / 2, 6); c.lineTo(-w / 2, 6); } c.closePath(); c.clip(); }; c.save(); cut(0); c.drawImage(im, 0, 0, W, H, -w / 2, 4 - h, w, h); c.restore(); c.save(); c.translate(0, -k); cut(1); c.drawImage(im, 0, 0, W, H, -w / 2, 4 - h, w, h); c.restore(); return true; });
+// 천막 만드는 천과 바늘 (행 18:3). o.k 꿰맨 정도
+own('acLoom', (c, o) => { const im = art('p_loom'); if (!im) return false; const h = set(c, im, 78, 1, 0, 6); for (let i = 0, n = Math.round(12 * (o.k || 0)); i < n; i++) A.line(c, -30 + i * 3.3, 6 - h * .44 + i * 1.6, -28 + i * 3.3, 6 - h * .47 + i * 1.6, '#f4e8c8', 1.5); return true; });
+own('acBelt', (c, o) => { const im = !o.tied && art('p_belt'); if (!im) return false; set(c, im, 46, .9, 0, 5); return true; });
+own('acGarl', c => { const im = art('p_garland'); if (!im) return false; A.ell(c, 0, 0, 30, 6, 'rgba(30,15,5,.22)'); for (const [x, y] of [[0, -20], [-16, -8], [15, -7]]) c.drawImage(im, x - 16, y - 12, 32, 24); return true; });
+own('acViper', (c, o, t) => { const im = art('p_viper'); if (!im) return false; const w = 44, h = w * im.naturalHeight / im.naturalWidth; A.ell(c, 0, 1, 19, 3, 'rgba(30,15,5,.2)'); c.save(); c.rotate(Math.sin(t * 5) * .06); c.drawImage(im, -w / 2, 3 - h, w, h); c.restore(); return true; });
+// 대제사장의 옷 (출 28장; 레 8:7–9)
+put1('l1Ephod', 'p_ephod', 27, 1, 2); put1('l1Breast', 'p_breastpiece', 23, 1, 2, (c, o, t) => A.glow(c, 0, -11, 16, '255,236,170', .16 + .08 * Math.sin(t * 3))); put1('l1Mitre', 'p_turban', 27, 1, 2, (c, o, t) => A.glow(c, 0, -8, 10, '255,236,150', .26 + .1 * Math.sin(t * 4)));
+own('e4Tabs', (c, o, t) => { const im = art('p_stonetablets'); if (!im) return false; if (o.glow) A.glow(c, 0, -12, 26, '255,236,170', .5 + .15 * Math.sin(t * 3)); set(c, im, 28, 1, 0, 2); if (!o.blank) for (const s of [-1, 1]) for (let i = 0; i < 5; i++) A.line(c, s * 7 - 4, -18 + i * 3.4 + s * -.2, s * 7 + 4, -18.4 + i * 3.4, 'rgba(60,50,40,.5)', .7); return true; });
+own('lfRooster', (c, o, t) => { const im = art('p_rooster'); if (!im) return false; const w = 30, h = w * im.naturalHeight / im.naturalWidth; A.ell(c, 0, 0, 12, 3, 'rgba(30,15,5,.25)'); c.save(); if (o.crow) { c.rotate(-.16); c.scale(1, 1.05 + .02 * Math.sin(t * 14)); } c.drawImage(im, -w / 2, 2 - h, w, h); c.restore(); if (o.crow) for (let i = 0; i < 3; i++) { const p = (t * .8 + i / 3) % 1; c.beginPath(); c.arc(12, -36, 6 + p * 14, -.9, .5); c.strokeStyle = `rgba(255,236,170,${.7 * (1 - p)})`; c.lineWidth = 1.6; c.stroke(); } return true; });
+// 성소의 기구: 등대(등잔 일곱), 떡 여섯씩 두 줄의 상, 분향단 (출 25:23–40; 30:1–10; 레 24:6). exo4.js 의 성막 안 그림이 부른다
+G.holy = (c, n, x, w, t, o) => {
+  const im = art(n); if (!im) return false; o = o || {}; const m = c.mat; if (c.pen) c.mat = 'none'; const h = w * im.naturalHeight / im.naturalWidth; c.save(); c.translate(x, 0); if (o.flip) c.scale(-1, 1); A.ell(c, 0, 0, w * .42, 2.6, 'rgba(50,25,5,.28)'); c.drawImage(im, -w / 2, 1.4 - h, w, h);
+  if (n === 'p_goldlampstand') [.06, .2, .345, .5, .645, .79, .93].forEach((q, k) => { const X = (q - .5) * w, Y = -h + 2; A.glow(c, X, Y - 3, 9, '255,210,110', .75); A.ell(c, X, Y - 3 + Math.sin(t * 8 + k) * .4, 1.5, 3.2, '#ffe08a'); });
+  c.restore(); if (c.pen) c.mat = m || null; return true;
+};
+
+// 회막 위의 구름: 가장자리가 부드럽게 풀리는 뭉게구름
+G.puff = (c, list, col) => { const n = parseInt(col.slice(1), 16), q = col[0] === '#' ? [n >> 16, n >> 8 & 255, n & 255] : col.match(/[\d.]+/g).slice(0, 3).map(Number), m = c.mat; if (c.pen) c.mat = 'none'; for (const [x, y, r] of list) { const g = c.createRadialGradient(x - r * .2, y - r * .3, r * .1, x, y, r * 1.35), d = q.map(v => Math.round(v * .93)); g.addColorStop(0, `rgba(${q},.9)`); g.addColorStop(.5, `rgba(${d},.62)`); g.addColorStop(1, `rgba(${d},0)`); c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 1.35, 0, 7); c.fill(); } if (c.pen) c.mat = m || null; };
+
+// 건물: 바닥 가운데가 (x,y)인 큰 그림. 문휘장·문짝을 걷거나 찢는 것만 코드로 그린다
+G.bld = (c, n, x, y, w, o) => {
+  const im = art(n); if (!im) return null; o = o || {}; const m = c.mat; if (c.pen) c.mat = 'none'; const h = Math.min(w * im.naturalHeight / im.naturalWidth, o.max || 1e9), X = x - w / 2, Y = y - h * (o.foot || 1); if (o.flip) { c.save(); c.translate(2 * x, 0); c.scale(-1, 1); c.drawImage(im, X, Y, w, h); c.restore(); } else c.drawImage(im, X, Y, w, h); if (o.after) o.after(X, Y, w, h, im); if (c.pen) c.mat = m || null; return { x: X, y: Y, w, h };
+};
+// 휘장을 양옆으로 걷은 문: 그림 속 휘장 자리 [l,u,r,d](비율)를 어둡게 하고 반쪽씩 좁혀 다시 그린다
+const parted = (c, im, X, Y, w, h, [l, u, r, d], k, dark, mid) => { const a = X + l * w, b = Y + u * h, W = (r - l) * w, H = (d - u) * h, q = W / 2 * (1 - k * .74), iw = im.naturalWidth, ih = im.naturalHeight, s = (r - l) * iw / 2; c.fillStyle = dark; c.fillRect(a, b, W, H); if (mid) mid(a + W / 2, b + H, W, H); c.drawImage(im, l * iw, u * ih, s, (d - u) * ih, a, b, q, H); c.drawImage(im, l * iw + s, u * ih, s, (d - u) * ih, a + W - q, b, q, H); };
+G.parted = parted;
+G.herod = (c, x, y, u, o) => G.bld(c, 'p_herodtemple', x, y, 52 * u, { after: (X, Y, w, h, im) => { const k = (o && o.torn) || 0; if (!k) return; const l = X + .415 * w, r = X + .592 * w, t = Y + .375 * h, b = Y + .905 * h, m = (l + r) / 2; c.save(); c.beginPath(); c.rect(l, t, r - l, b - t); c.clip(); const z = []; for (let i = 0; i <= 18; i++) z.push(m - (.006 + .05 * k * (1 - i / 22)) * w + (i * 7 % 5 - 2) * 1.1, t + (b - t) * k * i / 18); for (let i = 18; i >= 0; i--) z.push(m + (.006 + .05 * k * (1 - i / 22)) * w + (i * 3 % 5 - 2) * 1.1, t + (b - t) * k * i / 18); A.poly(c, z, '#2a2028', 'rgba(20,14,50,.7)', 1.4); c.restore(); A.glow(c, m, (t + b) / 2, 12 * u * k, '255,240,190', .6 * k); } });
+G.solomon = (c, x, y, u, o) => G.bld(c, 'p_soltemple', x, y, 62 * u, { after: (X, Y, w, h, im) => { if (o && o.open) parted(c, im, X, Y, w, h, [.432, .475, .566, .845], .8, '#f0cf78', (mx, b, W, H) => { A.glow(c, mx, b - H * .5, W, '255,240,190', .7); }); } });
+own('saShrine', (c, o) => { const im = art('p_shiloh'); if (!im) return false; A.ell(c, 0, 3, 190, 13, 'rgba(30,15,5,.24)'); G.bld(c, 'p_shiloh', 0, 6, 392, { max: 214, after: (X, Y, w, h) => { const k = o.open || 0, bx = [.407, .425, .59, .965]; if (k > .05) parted(c, im, X, Y, w, h, bx, k, '#2a1e18'); if (o.lamp) A.glow(c, X + .5 * w, Y + .74 * h, 52, '255,200,110', .5); } }); return true; });
+own('sbTent', (c, o, t) => { const im = art('p_davidtent'); if (!im) return false; A.ell(c, 0, 4, 150, 14, 'rgba(30,15,5,.22)'); G.bld(c, 'p_davidtent', 0, 10, 330, { after: (X, Y, w, h) => { const k = o.open || 0; if (k > .05) parted(c, im, X, Y, w, h, [.375, .375, .625, .925], k, '#2a2028', (mx, b, W, H) => { A.glow(c, mx, b - 34, 60, '255,214,130', .55 * k); c.save(); c.translate(mx, b - 3); A.saArk(c, { s: .8 }, t); c.restore(); }); } }); return true; });
+own('n2Meet', (c, o, t) => {
+  if (!art('p_tabernacle')) return false; const f = o.fire || 0, g = o.glory || 0; A.ell(c, 0, 2, 122, 10, 'rgba(30,15,5,.22)'); if (g > 0) A.glow(c, 0, -120, 230, '255,240,190', .8 * g); if (f > 0) A.glow(c, 0, -190, 130, '255,170,70', .5 * f);
+  for (let i = 0; i < 7; i++) { const y = -134 - i * 17, w = 32 + Math.sin(i * 1.7 + t * .8) * 4 + i * 3.4; G.puff(c, [[-w * .5 + Math.sin(t + i) * 3, y, w * .6], [w * .45, y - 5, w * .55], [0, y - 11, w * .62]], A.lerpHex(i % 2 ? '#f6f4f0' : '#e4e4e8', i % 2 ? '#ffb24a' : '#ff8a2a', f)); }
+  if (g > 0) A.glow(c, 0, -170, 90, '255,252,230', .7 * g); G.bld(c, 'p_tabernacle', 0, 4, 226); if (g > 0) A.glow(c, 0, -50, 90, '255,250,220', .55 * g); return true;
+});
+// 노아의 방주와 바벨탑: 짓는 동안에는 아래에서부터 차오른다
+own('ark', (c, o, t) => { const im = art('p_noahark'); if (!im) return false; const b = o.build == null ? 1 : o.build, w = 420, h = w * im.naturalHeight / im.naturalWidth, X = -w / 2, Y = 6 - h; A.ell(c, 0, 2, 206, 16, 'rgba(30,15,5,.25)'); if (b < 1) { for (let i = 0; i < 16; i++) { const x = -184 + i * 24.4; A.line(c, x, -8, x - 2, Y + h * .3, INK, 5); A.line(c, x, -8, x - 2, Y + h * .3, '#9a6b3e', 3.4); } for (const y of [Y + h * .31, Y + h * .6]) { A.line(c, -194, y, 194, y, INK, 5); A.line(c, -194, y, 194, y, '#a5784a', 3.4); } }
+  const top = h * Math.min(1, b * 1.02); c.save(); c.beginPath(); c.rect(X - 4, 8 - top, w + 8, top + 4); c.clip(); c.drawImage(im, X, Y, w, h); c.restore();
+  if (b >= .6) { const k = o.door || 0; if (k > .02) { const l = X + .287 * w, u = Y + .625 * h, W = .112 * w, H = .33 * h; A.rect(c, l, u, W, H, '#1c120c', INK, 1.2); c.drawImage(im, .287 * im.naturalWidth, .625 * im.naturalHeight, .112 * im.naturalWidth, .33 * im.naturalHeight, l - W * .5 * k, u + 2, W * (1 - k * .5), H); } } return true; });
+own('tower', (c, o) => { const im = art('p_babel'); if (!im) return false; const w = 372, h = w * im.naturalHeight / im.naturalWidth, lv = o.levels || 5, top = lv >= 5 ? h : h * [0, .28, .47, .66, .83][lv]; A.ell(c, 0, 4, 190, 18, 'rgba(30,15,5,.25)'); c.save(); c.beginPath(); c.rect(-w / 2 - 4, 12 - top, w + 8, top + 4); c.clip(); c.drawImage(im, -w / 2, 12 - h, w, h); c.restore(); return true; });
+// 헬라식 신당, 늘어선 집, 성문
+G.greek = (c, x, y, w, h) => G.bld(c, 'p_greek', x, y + 2, w * 1.14, { max: (h + 42 + w * .19) * 1.2 });
+G.rows = (c, x0, x1, y, seed) => { const im = art('p_rowhouses'); if (!im) return false; const w0 = 318, n = Math.max(1, Math.round((x1 - x0) / w0)), w = (x1 - x0) / n; for (let i = 0; i < n; i++) G.bld(c, 'p_rowhouses', x0 + (i + .5) * w, y + 5, w * 1.03, { max: 136, flip: (i + (seed || 0)) % 2 }); return true; };
+G.gate = (c, x, y, h) => { const im = art('p_citygate'); if (!im) return false; return G.bld(c, 'p_citygate', x, y + 5, h * im.naturalWidth / im.naturalHeight); };
+G.tombHill = (c, x, y, S, w) => G.bld(c, 'p_tomb', x + 2, y, w || 600, { foot: .735, after: (X, Y, W, H) => { if (S && S.light) A.glow(c, X + .497 * W, Y + .56 * H, 130, '255,248,214', S.light); } });
+
+// 방: 그림(r_…)이 오면 벽과 바닥을 통째로 깐다. 그림 속 벽과 바닥이 만나는 줄(FLOOR)을 장면의 바닥 줄 y에 맞춘다
+const FLOOR = { r_home: .4, r_scriptroom: .407, r_babroom: .4, r_palace: .4, r_basil: .4, r_jail: .4, r_babylon: .4, r_banquet: .4, r_den: .4, r_fish: .4, r_susa: .4, r_susagarden: .4, r_upper: .392, r_synagogue: .42, r_council: .43, r_ivory: .42, r_store: .4, r_cave: .41, r_deck: .4, r_arkinside: .414 };
+G.room = (c, f, w, y, h) => {
+  const im = FILES[f] && get(f); if (!im) return false; const iw = im.naturalWidth, ih = im.naturalHeight, k = ih * FLOOR[f]; if (c.pen) c.mat = 'none';
+  c.drawImage(im, 0, 0, iw, 6, -10, -400, w + 20, 402); c.drawImage(im, 0, 0, iw, k, -10, 0, w + 20, y); c.drawImage(im, 0, k, iw, ih - k, -10, y - .5, w + 20, h - y + 1); c.drawImage(im, 0, ih - 6, iw, 6, -10, h - 1, w + 20, 400); if (c.pen) c.mat = null; return true;
+};
+
+if (A.sbOak) A.sbOak = (base => (c, o, t) => { // 압살롬의 큰 상수리나무: 상수리나무 그림을 크게
+  const im = get(PROPS['tree:oak']); if (!im) return base(c, o, t);
+  const w = 236, h = w * im.naturalHeight / im.naturalWidth; A.ell(c, 0, 2, 92, 14, 'rgba(20,12,5,.26)'); c.drawImage(im, -w / 2, 8 - h, w, h);
+})(A.sbOak);
+
+// 배 갑판: 풍랑이면 하늘을 어둡게 하고 물결을 난간까지 높인다 (돛대는 가리지 않는다)
+G.deckPic = (c, W, S, s) => {
+  if (!G.room(c, 'r_deck', W, 286, 640)) return false; const m = c.mat, n = S.night || 0, y = 206; if (c.pen) c.mat = 'none'; if (n || s) { c.fillStyle = `rgba(${s ? '34,44,60' : '10,18,46'},${Math.max(.66 * s, .62 * n)})`; c.fillRect(-20, -400, W + 40, 400 + y); }
+  if (s) { // 굽이치는 물결 세 겹: 뒤는 어둡고 낮게, 앞은 밝고 높게
+    c.save(); c.beginPath(); c.rect(-20, -80, W * .06 + 20, 400); c.rect(W * .11, -80, W, 400); c.clip(); const f = (x, j) => Math.sin(x / (74 - j * 9) + j * 2.1) * .6 + Math.sin(x / (31 + j * 6) + j) * .28 + Math.sin(x / 163 + j * 3) * .5;
+    [['#40596a', 118, 24], ['#35566a', 146, 27], ['#2c5067', 176, 24]].forEach(([col, z, a], j) => { const Y = x => z - a * s * f(x, j); c.beginPath(); c.moveTo(-20, y); for (let x = -20; x <= W + 20; x += 9) c.lineTo(x, Y(x)); c.lineTo(W + 20, y); c.closePath(); const g = c.createLinearGradient(0, z - a * 1.4, 0, y); g.addColorStop(0, col); g.addColorStop(1, '#1f3d52'); c.fillStyle = g; c.fill(); c.beginPath(); for (let x = -20; x <= W + 20; x += 9) x < -10 ? c.moveTo(x, Y(x)) : c.lineTo(x, Y(x)); c.strokeStyle = `rgba(226,240,246,${.3 + j * .16})`; c.lineWidth = 2 + j; c.stroke();
+      for (let i = 0; i < 26; i++) { const x = (i * 157 + j * 61) % W, h = f(x, j); if (h > .35) { c.fillStyle = `rgba(236,246,250,${.24 + (i % 3) * .12})`; c.beginPath(); c.ellipse(x, Y(x) + 5 + i % 4, 15 + i % 3 * 7, 2.6 + i % 2, .1, 0, 7); c.fill(); } } });
+    c.restore(); }
+  if (c.pen) c.mat = m || null; return true;
+};
+
+// 배경: 빈 풍경 그림을 하늘·언덕(지평선 위)과 땅(아래)으로 나눠 깐다. 길·강·성벽은 코드가 그 위에 그린다.
+const BG = {
+  bg_garden: 'eden/e', bg_field: 'cain/f noah/n jacob/j inherit/k ai/ebal deborah/jael ruth/gate boaz/gate horeb/field storm/soil lost/farm bethany/kids fishers/mount sermon/hill sermon/two loaves/field christ/phil sending/mount counc/gard phili/river ephes/arm rome/appi sent/lyst', bg_hills: 'abraham/a gibeon/g gibeon/b inherit/a ai/ai othniel/bochim othniel/village deborah/palm gideon/ophrah jephthah/gerizim jephthah/mizpah samson/zorah samson/shiloh boaz/home hannah/shiloh hannah/ramah ebenezer/shiloh ebenezer/road ebenezer/mizpah king/ramah king/mizpah king/gibeah king/zuph jonathan/town jonathan/house obey/michmash obey/gilgal goliath/bethlehem goliath/elah jonathan/field jonathan/nob gilboa/carmel gilboa/gilboa gilboa/ramah hebron/hebron hebron/tomb zion/jebus zion/road zion/obed zion/city covenant/dream covenant/tent nathan/gate nathan/parable flight/gate flight/kidron flight/olivet absalom/well absalom/forest araunah/floor solomon/enrogel solomon/gihon wisdom/gibeon wisdom/rest torn/field torn/shechem torn/bethel annun/naz annun/hill manger/road manger/field magi/beth cana/way cana/well lost/teach bethany/beth bethany/tomb hosanna/olive cross/hill risen/emmaus sending/olivet steph/outside arrest/road',
+  bg_plain: 'babel/b recall/p shema/s statutes/m choose/m nebo/plain jordan/j rahab/shittim balaam/shittim deborah/kishon ruth/field gideon/harod gideon/camp samson/lehi ruth/road boaz/floor ebenezer/camp king/gilgal king/jabesh obey/camp obey/wood jonathan/wood gilboa/camp gilboa/ziklag hebron/ziklag zion/rephaim flight/bahurim flight/camp absalom/mahanaim absalom/gate absalom/jordan araunah/strong temple/quarry torn/gate carmel/road horeb/beer naboth/ramoth bethany/jericho hosanna/gate cross/bury risen/dawn lost/pigs damas/road',
+  bg_horeb: 'bush/h', bg_desert: 'manna/sin manna/reph redsea/shur sinai/s tabernacle/t offerings/c priests/c holy/h camp/camp quail/kib quail/haz spies/k korah/k serpent/kadesh serpent/arabah balaam/pethor horeb/wild gilboa/engedi gilboa/ziph magi/flee baptism/wild lost/road gaza/road',
+  bg_egypt: 'joseph/o moses/e bush/e2 plagues/e passover/g', bg_midian: 'moses/m', bg_vineyard: 'spies/c balaam/road samson/timnah naboth/vine',
+  bg_mountain: 'victory/zion newcity/high nebo/nebo serpent/hor balaam/peor christ/peak baptism/mount', bg_jordan: 'crossing/jordan jericho/jer ai/camp inherit/j jephthah/jordan othniel/ford cherith/brook baptism/river'
+};
+get('bg_plain');
+const bgOf = {}; for (const [f, ks] of Object.entries(BG)) ks.split(' ').forEach(k => { bgOf[k] = f; });
+const HZ = { bg_horeb: .4, bg_desert: .415, bg_plain: .4, bg_hills: .645, bg_field: .55, bg_egypt: .465, bg_jordan: .42, bg_garden: .52, bg_mountain: .6, bg_vineyard: .465, bg_midian: .49 }; // 그림마다 지평선 위치(위에서부터)
+G.backdrop = (o) => { const f = G.ch && bgOf[G.ch.id + '/' + G.mapName]; const im = f && get(f); return im && (f !== 'bg_hills' || get('bg_plain')) ? im : null; };
+G.skydrop = f => { const im = get(f); return im && (f !== 'bg_hills' || get('bg_plain')) ? im : null; }; // 하늘과 먼 산만 쓰는 장면(성읍·바닷가)
+G.bgName = () => (G.ch && bgOf[G.ch.id + '/' + G.mapName]) || '';
+// 이어 붙여도 티가 나지 않게: 오른쪽 끝을 왼쪽 끝에 겹쳐 녹이고, 땅이 좁은 그림은 옆으로 민 땅을 아래에 한 번 더 녹여 넣는다
+const tiles = new Map();
+const tile = (f, im) => {
+  let q = tiles.get(f); if (q) return q; const iw = im.naturalWidth, ih = im.naturalHeight, hf = HZ[f] || 1 / 3, ov = Math.round(iw * .16), w = iw - ov, hy = Math.round(ih * hf), g = ih - hy, two = hf >= .5, H = f === 'bg_hills' ? hy + Math.round(ih * (1 - HZ.bg_plain)) : two ? hy + Math.round(g * 1.7) : ih;
+  const mk = (W, h) => { const cv = document.createElement('canvas'); cv.width = W; cv.height = h; return cv; }, cv = mk(w, H), c = cv.getContext('2d'), side = mk(ov, ih), s = side.getContext('2d');
+  if(f==='bg_horeb'){
+    const layer=mk(iw,ih),ctx=layer.getContext('2d');
+    const split=Math.round(ih*458/900), width=Math.floor(iw*.92);
+    ctx.drawImage(im,0,0,width,split,0,0,iw,hy);
+    ctx.drawImage(im,0,split,width,ih-split,0,hy,iw,ih-hy);
+    im=layer;
+  }
+  s.drawImage(im, -w, 0); s.globalCompositeOperation = 'destination-in'; let m = s.createLinearGradient(0, 0, ov, 0); m.addColorStop(0, '#000'); m.addColorStop(1, 'rgba(0,0,0,0)'); s.fillStyle = m; s.fillRect(0, 0, ov, ih); // 오른쪽 끝 조각
+  c.drawImage(im, 0, 0); c.drawImage(side, 0, 0);
+  if (f === 'bg_hills') { // 산지 그림은 땅이 좁다: 제 땅 끝에 평지의 땅을 녹여 잇는다
+    const p = tile('bg_plain', get('bg_plain')), low = mk(w, H - hy), l = low.getContext('2d'); l.drawImage(p.cv, 0, p.hy, p.cv.width, p.cv.height - p.hy, 0, 0, w, H - hy);
+    l.globalCompositeOperation = 'destination-in'; m = l.createLinearGradient(0, g * .12, 0, g * .8); m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(1, '#000'); l.fillStyle = m; l.fillRect(0, 0, w, H - hy); c.drawImage(low, 0, hy);
+  } else if (two) { const low = mk(w, g), l = low.getContext('2d'), sh = Math.round(w * .43), top = H - g; for (const x of [-sh, w - sh]) { l.save(); l.beginPath(); l.rect(x, 0, w, g); l.clip(); l.drawImage(im, x, -hy); l.drawImage(side, x, -hy); l.restore(); } l.globalCompositeOperation = 'destination-in'; m = l.createLinearGradient(0, 0, 0, hy + g - top + 1); m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(1, '#000'); l.fillStyle = m; l.fillRect(0, 0, w, g); c.drawImage(low, 0, top); }
+  const sky = mk(6, 1), k = sky.getContext('2d'); k.imageSmoothingQuality = 'high'; k.drawImage(cv, 0, 0, w, 14, 0, 0, 6, 1); // 맨 위 하늘빛(부드럽게 편 한 줄)
+  if (tiles.size > 2) { const k = tiles.keys().next().value; tiles.get(k).cv.width = 1; tiles.delete(k); }
+  q = { cv, hy, sky }; tiles.set(f, q); return q;
+};
+const strip = (c, v, im, sy, sh, y, h) => { // 옆으로 이어 붙인다
+  // bg_horeb: 땅(sy > 0, 아래 반사 포함)도 하늘과 같은 가로 폭을 써서 지평선의 가로 위치를 맞춘다. 하늘 높이는 y + .5
+  const iw = im.width, w = sy && G.bgName() === 'bg_horeb' ? iw * (y + .5) / sy : iw * h / sh; if (!(w > 1)) return;
+  for (let i = Math.floor((v.x - 4) / w); i * w < v.x + v.w + 4; i++) {
+    c.drawImage(im, 0, sy, iw, sh, i * w - .3, y, w + .6, h);
+  }
+};
+G.bgSky = (c, v, im, o, S, f) => {
+  const hz = o.hz, q = tile(f || G.bgName(), im);
+  if (v.y < 0) { const w = q.cv.width * (hz + .5) / q.hy; for (let i = Math.floor((v.x - 4) / w); i * w < v.x + v.w + 4; i++) c.drawImage(q.sky, 0, 0, 6, 1, i * w - .3, v.y - 4, w + .6, 4.6 - v.y); } // 세로로 긴 화면: 맨 위 하늘빛을 위로 잇는다
+  strip(c, v, q.cv, 0, q.hy, 0, hz + .5);
+  const n = S.night || 0, stm = (S.storm || 0) * (1 - n);
+  if (n) { c.fillStyle = `rgba(8,13,40,${.72 * n})`; c.fillRect(v.x - 2, v.y - 4, v.w + 4, hz - v.y + 4); }
+  if (stm) { c.fillStyle = `rgba(58,66,80,${.7 * stm})`; c.fillRect(v.x - 2, v.y - 4, v.w + 4, hz - v.y + 4); }
+};
+G.bgGround = (c, v, im, o) => {
+  const q = tile(G.bgName(), im), sh = q.cv.height - q.hy; strip(c, v, q.cv, q.hy, sh, o.hz, o.h - o.hz);
+  if (v.y + v.h > o.h) { c.save(); c.translate(0, 2 * o.h); c.scale(1, -1); strip(c, v, q.cv, q.hy, sh, o.hz, o.h - o.hz + .5); c.restore(); } // 땅 끝 아래는 거꾸로 비춰 잇는다
+  if (c.pen) c.decor(G.bgName(), o.hz, v.y + v.h); // 풀·돌·꽃
+};
+
+// 삽화: 장을 마칠 때 말씀 카드 위에 보여 준다
+const ILL = {
+  creation: 'i_g1', eden: 'i_g3', cain: 'i_g11', priests: 'i_l1', korah: 'i_n7', jordan: 'i_n8', shema: 'i_d1', statutes: 'i_d3', noah: 'i_g4', babel: 'i_g5', abraham: 'i_g7', jacob: 'i_g8', joseph: 'i_g10',
+  moses: 'i_e6', bush: 'i_e7', plagues: 'i_e3', passover: 'i_e4', redsea: 'i_e9', manna: 'i_e10', sinai: 'e6_sinai', tabernacle: 'e11_tabernacle',
+  offerings: 'l1_altar', holy: 'l2_sanctuary', camp: 'n2_pillars', quail: 'n3_camp_night', spies: 'n4_kadesh', serpent: 'n8_bronze_serpent', balaam: 'n9_vineyard_road',
+  recall: 'd1_plains', choose: 'd2_hills', nebo: 'd4_nebo',
+  rahab: 'j1_jordan_east', crossing: 'j3_jordan_crossing', jericho: 'j5_jericho_walls', ai: 'j6_achor', gibeon: 'j8_aijalon', inherit: 'i_j6',
+  deborah: 'i_u1', gideon: 'i_u5', jephthah: 'i_u6', samson: 'i_u7', ruth: 'i_r1', boaz: 'i_r4',
+  hannah: 'i_s2', ebenezer: 'i_s4', king: 'i_s5', obey: 'i_s7', goliath: 'i_s9', jonathan: 'i_s11', gilboa: 'i_s13',
+  hebron: 'i_t2', zion: 'i_t3', covenant: 'i_t5', nathan: 'i_t7', flight: 'i_t8', absalom: 'i_t11', araunah: 'i_t14',
+  solomon: 'i_k1', wisdom: 'i_k4', temple: 'i_k8', torn: 'i_k10', cherith: 'i_k13', carmel: 'i_k14', horeb: 'i_k17', naboth: 'i_k19',
+  annun: 'i_m1', manger: 'i_m2', magi: 'i_m16', baptism: 'i_m4', cana: 'i_m20', fishers: 'i_m5', sermon: 'i_m6', storm: 'i_m7', loaves: 'i_m8', christ: 'i_m23', lost: 'i_m25', bethany: 'i_m26', hosanna: 'i_m9', supper: 'i_m10', garden: 'i_m11', cross: 'i_m13', risen: 'i_m14', sending: 'i_m15',
+  flee: 'i_o1', nineveh: 'i_o4', resolve: 'i_v1', dream: 'i_v2', furnace: 'i_v4', hewn: 'i_v6', wallhand: 'i_v7', liond: 'i_v9', seventy: 'i_v11',
+  patmos: 'i_y2', letters: 'i_y4', throneh: 'i_y5', multitude: 'i_y7', victory: 'i_y9', newcity: 'i_y12',
+  homeward: 'i_z1', rebuild: 'i_z4', scribe: 'i_z5', cupbearer: 'i_h1', bothhands: 'i_h4', fiftytwo: 'i_h5', watergate: 'i_h6', crown: 'i_q2', forsuch: 'i_q4', sceptre: 'i_q5', purim: 'i_q9',
+  mantle: 'i_b1', oil: 'i_b3', naaman: 'i_b5', dothan: 'i_b7', joash: 'i_b9', samaria: 'i_b11', hezek: 'i_b13', josiah: 'i_b16', exile: 'i_b19',
+  pente: 'i_a1', beauti: 'i_a2', steph: 'i_a3', gaza: 'i_a4', damas: 'i_a5', corne: 'i_a6', irong: 'i_a7', sent: 'i_a8', counc: 'i_a17', phili: 'i_a9', athens: 'i_a10', corin: 'i_a19', ephes: 'i_a11', arrest: 'i_a22', agrip: 'i_a24', tempe: 'i_a12', rome: 'i_a13'
+};
+G.illFile = id => FILES[ILL[id]]; // 번외편 두루마리의 머리 그림
+G.illust = C => { // 카드 화면이 열릴 때 엔진이 부른다
+  const el = document.getElementById('cimg'), f = FILES[ILL[C.id]];
+  el.hidden = !f; if (f) { el.onerror = () => { el.hidden = true; }; el.src = f; } else el.removeAttribute('src');
+};
+// 장면 그림: 그 구절을 읽는 동안 대화창 위에 보여 준다. [그림, 처음 절, 마지막 절]
+const PICS = {
+  creation: [['i_g1', '1:31', '1:31']],
+  cain: [['i_g11', '4:3', '4:5']],
+  eden: [['i_g2', '2:8', '2:9'], ['i_g16', '3:1', '3:5'], ['i_g3', '3:23', '3:24']],
+  noah: [['i_g12', '6:14', '6:22'], ['i_g4', '9:13', '9:16']],
+  babel: [['i_g5', '11:4', '11:5']],
+  abraham: [['i_g6', '15:5', '15:6'], ['i_g17', '19:23', '19:25'], ['i_g14', '22:13', '22:13'], ['i_g7', '22:14', '22:18'], ['g11_well', '24:10', '24:15'], ['i_g13', '24:18', '24:21']],
+  jacob: [['i_g8', '28:12', '28:15'], ['g12_bethel', '28:18', '28:19'], ['g13_jabbok', '32:22', '32:24']],
+  joseph: [['g14_pit', '37:23', '37:24'], ['i_g9', '37:27', '37:28'], ['g15_egypt', '39:1', '39:2'], ['i_g15', '41:15', '41:16'], ['i_g15', '41:38', '41:42'], ['i_g10', '45:14', '45:15']],
+  moses: [['e1_nile', '1:22', '2:4'], ['i_e1', '2:5', '2:6']],
+  bush: [['e2_burning_bush', '3:2', '3:3'], ['i_e7', '3:4', '3:5'], ['i_e2', '3:6', '3:6']],
+  plagues: [['e3_palace', '5:1', '5:2'], ['i_e3', '7:10', '7:10'], ['i_e8', '7:20', '7:21'], ['e12_nile_blood', '7:24', '7:25']],
+  passover: [['i_e4', '12:21', '12:23'], ['e4_passover_night', '12:29', '12:29']],
+  redsea: [['i_e5', '14:21', '14:21'], ['i_e9', '14:22', '14:22'], ['e5_red_sea', '14:29', '14:29'], ['e13_wilderness', '15:22', '15:22'], ['n5_oasis', '15:27', '15:27']],
+  manna: [['e9_manna', '16:14', '16:15'], ['i_e10', '16:16', '16:21'], ['e8_rock_water', '17:6', '17:6']],
+  sinai: [['e6_sinai', '19:1', '19:2']],
+  tabernacle: [['e7_tablets', '31:18', '31:18'], ['i_e11', '32:15', '32:16'], ['e10_golden_calf', '32:4', '32:5'], ['e11_tabernacle', '40:17', '40:33']],
+  priests: [['i_l1', '8:12', '8:12']], korah: [['i_n7', '17:8', '17:8']], jordan: [['i_n8', '27:1', '27:4']], shema: [['i_d1', '6:7', '6:7']], statutes: [['i_d3', '24:19', '24:21']],
+  offerings: [['l1_altar', '6:12', '6:13']],
+  holy: [['l2_sanctuary', '24:2', '24:8']],
+  camp: [['n1_sinai_camp', '2:1', '2:17'], ['n2_pillars', '9:15', '9:16']],
+  quail: [['n3_camp_night', '11:9', '11:9']],
+  spies: [['n4_kadesh', '13:26', '13:26']],
+  serpent: [['n4_kadesh', '20:1', '20:1'], ['n7_mount_hor', '20:22', '20:23'], ['n6_canyon', '21:4', '21:4'], ['n8_bronze_serpent', '21:8', '21:9']],
+  balaam: [['n10_moab_plains', '22:1', '22:1'], ['n9_vineyard_road', '22:24', '22:24'], ['i_n9', '23:1', '23:4'], ['i_n9', '23:14', '23:14']],
+  recall: [['d1_plains', '1:1', '1:5']],
+  choose: [['d3_stone_altar', '27:2', '27:8'], ['d2_hills', '27:12', '27:13']],
+  nebo: [['d4_nebo', '34:1', '34:4']],
+  rahab: [['j1_jordan_east', '2:1', '2:1'], ['j2_jericho_rahab', '2:18', '2:21']],
+  crossing: [['j3_jordan_crossing', '3:16', '3:17'], ['j4_gilgal', '4:20', '4:20']],
+  jericho: [['j5_jericho_walls', '6:20', '6:23']],
+  ai: [['j6_achor', '7:26', '7:26'], ['j7_ebal_gerizim', '8:30', '8:33']],
+  gibeon: [['j8_aijalon', '10:12', '10:14']],
+  inherit: [['j10_shiloh', '18:1', '18:1'], ['i_j5', '18:10', '19:51'], ['j11_refuge', '20:2', '20:8'], ['i_j6', '24:26', '24:27'], ['j12_shechem', '24:28', '24:28']],
+  deborah: [['i_u1', '4:4', '4:5'], ['i_u2', '4:15', '4:15']],
+  gideon: [['i_u3', '6:11', '6:11'], ['i_u4', '6:38', '6:38'], ['i_u5', '7:20', '7:22']],
+  jephthah: [['i_u6', '9:7', '9:8'], ['i_u6', '9:20', '9:21']],
+  samson: [['i_u7', '16:28', '16:29']],
+  ruth: [['i_r1', '1:14', '1:17'], ['i_r2', '2:4', '2:5'], ['i_r2', '2:12', '2:12']],
+  boaz: [['i_r3', '4:7', '4:8'], ['i_r4', '4:14', '4:17']],
+  hannah: [['i_s1', '1:9', '1:13'], ['i_s2', '3:3', '3:4'], ['i_s2', '3:10', '3:10']],
+  ebenezer: [['i_s3', '6:12', '6:13'], ['i_s4', '7:12', '7:12']],
+  king: [['i_s5', '10:1', '10:1']],
+  obey: [['i_s6', '14:13', '14:13'], ['i_s7', '15:27', '15:28']],
+  goliath: [['i_s8', '16:12', '16:13'], ['i_s9', '17:45', '17:47']],
+  jonathan: [['i_s10', '18:3', '18:4'], ['i_s11', '20:41', '20:42']],
+  gilboa: [['i_s12', '24:4', '24:4'], ['i_s13', '25:23', '25:24'], ['i_s14', '26:12', '26:12']],
+  hebron: [['i_t1', '1:17', '1:19'], ['i_t2', '5:3', '5:3']], zion: [['i_t3', '6:14', '6:15']], covenant: [['i_t4', '7:18', '7:22'], ['i_t5', '9:7', '9:8']], nathan: [['i_t6', '12:7', '12:13'], ['i_t7', '시 51:1', '시 51:17']],
+  flight: [['i_t8', '15:30', '15:31'], ['i_t9', '16:6', '16:11']], absalom: [['i_t10', '17:27', '17:29'], ['i_t11', '18:33', '18:33']], araunah: [['i_t12', '23:16', '23:17'], ['i_t13', '24:24', '24:24'], ['i_t14', '24:25', '24:25']],
+  solomon: [['i_k1', '1:39', '1:40'], ['i_k2', '2:1', '2:4']], wisdom: [['i_k3', '3:5', '3:5'], ['i_k4', '3:26', '3:27']], temple: [['i_k5', '5:8', '5:9'], ['i_k6', '6:38', '6:38'], ['i_k7', '8:10', '8:11'], ['i_k8', '8:23', '8:23'], ['i_k8', '8:54', '8:54']],
+  torn: [['i_k9', '10:4', '10:7'], ['i_k10', '11:30', '11:31']], cherith: [['i_k11', '17:6', '17:6'], ['i_k12', '17:10', '17:12'], ['i_k13', '17:23', '17:24']], carmel: [['i_k14', '18:38', '18:39'], ['i_k15', '18:44', '18:44']],
+  horeb: [['i_k16', '19:5', '19:6'], ['i_k17', '19:12', '19:13'], ['i_k18', '19:19', '19:19']], naboth: [['i_k19', '21:19', '21:20']],
+  annun: [['i_m1', '눅 1:28', '눅 1:38']], manger: [['i_m3', '눅 2:9', '눅 2:14'], ['i_m2', '눅 2:16', '눅 2:17']], magi: [['i_m16', '마 2:11', '마 2:11'], ['i_m17', '눅 2:46', '눅 2:47']], baptism: [['i_m4', '마 3:16', '마 3:17'], ['i_m18', '마 4:1', '마 4:4']],
+  cana: [['i_m19', '요 2:7', '요 2:10'], ['i_m20', '요 4:9', '요 4:14']], fishers: [['i_m5', '눅 5:6', '눅 5:10'], ['i_m21', '막 2:3', '막 2:5']], sermon: [['i_m6', '마 5:1', '마 5:10']], storm: [['i_m7', '막 4:39', '막 4:41']], loaves: [['i_m8', '요 6:9', '요 6:11'], ['i_m22', '마 14:29', '마 14:31']],
+  christ: [['i_m23', '마 17:2', '마 17:5']], lost: [['i_m24', '눅 10:34', '눅 10:35'], ['i_m25', '눅 15:20', '눅 15:24']], bethany: [['i_m26', '요 11:45', '요 11:45']], hosanna: [['i_m9', '마 21:8', '마 21:9']], supper: [['i_m10', '눅 22:19', '눅 22:20']], garden: [['i_m11', '마 26:39', '마 26:41'], ['i_m12', '눅 22:61', '눅 22:62']],
+  cross: [['i_m13', '마 27:45', '마 27:46']], risen: [['i_m14', '마 28:2', '마 28:6'], ['i_m27', '눅 24:30', '눅 24:31']], sending: [['i_m28', '요 21:9', '요 21:12'], ['i_m15', '행 1:9', '행 1:11']],
+  pente: [['i_a1', '2:2', '2:4']], beauti: [['i_a2', '3:7', '3:8']], steph: [['i_a3', '7:55', '7:56']], gaza: [['i_a4', '8:28', '8:32']], damas: [['i_a5', '9:3', '9:6'], ['i_a14', '9:25', '9:25']], corne: [['i_a15', '9:40', '9:41'], ['i_a6', '10:11', '10:15']], irong: [['i_a7', '12:7', '12:7'], ['i_a16', '12:14', '12:16']],
+  sent: [['i_a8', '14:13', '14:15']], counc: [['i_a17', '15:7', '15:12']], phili: [['i_a18', '16:13', '16:14'], ['i_a9', '16:25', '16:25']], athens: [['i_a10', '17:22', '17:24']], corin: [['i_a19', '18:3', '18:3']], ephes: [['i_a20', '19:19', '19:19'], ['i_a21', '20:9', '20:9'], ['i_a11', '20:36', '20:38']],
+  patmos: [['i_y1', '1:9', '1:9'], ['i_y2', '1:12', '1:17']], letters: [['i_y3', '2:1', '2:2'], ['i_y4', '3:20', '3:20']], throneh: [['i_y5', '4:2', '4:6'], ['i_y6', '4:10', '4:11']], multitude: [['i_y7', '7:9', '7:10'], ['i_y8', '8:1', '8:4']],
+  victory: [['i_y9', '15:2', '15:3'], ['i_y10', '18:21', '18:21'], ['i_y11', '20:12', '20:12']], newcity: [['i_y12', '21:10', '21:10'], ['i_y13', '22:1', '22:2']],
+  homeward: [['i_z1', '2:1', '2:65'], ['i_z2', '3:2', '3:3'], ['i_z3', '3:10', '3:13']], rebuild: [['i_z4', '6:14', '6:22']], scribe: [['i_z5', '8:21', '8:23'], ['i_z6', '9:6', '10:1']],
+  cupbearer: [['i_h1', '1:3', '1:11'], ['i_h2', '2:1', '2:5'], ['i_h3', '2:12', '2:15']], bothhands: [['i_h4', '4:17', '4:18']], fiftytwo: [['i_h5', '6:15', '6:16']], watergate: [['i_h6', '8:4', '8:6'], ['i_h7', '8:17', '8:17'], ['i_h8', '12:31', '12:43']],
+  crown: [['i_q1', '1:1', '1:12'], ['i_q2', '2:17', '2:17']], forsuch: [['i_q3', '3:2', '3:3'], ['i_q4', '4:1', '4:8']], sceptre: [['i_q5', '5:1', '5:3'], ['i_q6', '6:1', '6:3'], ['i_q7', '6:11', '6:12']], purim: [['i_q8', '7:6', '7:7'], ['i_q9', '8:15', '8:16']],
+  flee: [['i_o1', '1:11', '1:12'], ['i_o2', '1:17', '1:17'], ['i_o3', '2:2', '2:7']], nineveh: [['i_o4', '3:6', '3:9'], ['i_o5', '4:8', '4:9']],
+  resolve: [['i_v1', '1:15', '1:16']], dream: [['i_v2', '2:19', '2:23'], ['i_v3', '2:35', '2:35']], furnace: [['i_v4', '3:12', '3:12'], ['i_v5', '3:24', '3:25']], hewn: [['i_v6', '4:33', '4:34']],
+  wallhand: [['i_v7', '5:5', '5:6']], liond: [['i_v8', '6:11', '6:11'], ['i_v9', '6:22', '6:22'], ['i_v10', '6:23', '6:23']], seventy: [['i_v11', '10:12', '10:19']],
+  mantle: [['i_b1', '2:11', '2:12'], ['i_b2', '2:14', '2:14']], oil: [['i_b3', '4:5', '4:6'], ['i_b4', '4:36', '4:37']],
+  naaman: [['i_b6', '5:2', '5:3'], ['i_b5', '5:14', '5:14']], dothan: [['i_b7', '6:17', '6:17'], ['i_b8', '7:8', '7:9']],
+  joash: [['i_b9', '11:12', '11:12'], ['i_b10', '13:17', '13:18']], samaria: [['i_b11', '암 5:24', '암 5:24'], ['i_b12', '17:6', '17:7']],
+  hezek: [['i_b14', '18:28', '18:36'], ['i_b13', '19:14', '19:19'], ['i_b15', '20:11', '20:11']], josiah: [['i_b16', '22:10', '22:13'], ['i_b17', '23:2', '23:3'], ['i_b18', '23:4', '23:4']],
+  exile: [['i_b19', '25:13', '25:13'], ['i_b20', '렘 29:10', '렘 29:11'], ['i_b21', '시 137:1', '시 137:2'], ['i_b22', '25:27', '25:29']],
+  arrest: [['i_a22', '21:40', '22:4'], ['i_a23', '23:17', '23:22']], agrip: [['i_a24', '26:27', '26:29']], tempe: [['i_a12', '27:14', '27:20'], ['i_a25', '28:2', '28:5']], rome: [['i_a26', '28:15', '28:15'], ['i_a13', '28:30', '28:31']]
+};
+const vn = r => { const m = /^(\d+):(\d+)/.exec(r || ''); return m ? m[1] * 1000 + +m[2] : 0; };
+const pic = document.getElementById('pic'), dlg = document.getElementById('dlg'), hud = document.getElementById('hud');
+let picName = null; pic.onerror = () => { picName = null; pic.hidden = true; };
+const place = () => { // 위 단추와 대화창 사이에 맞춘다. 가로로 누인 휴대폰에서는 그림을 왼쪽, 대화창을 오른쪽에 둔다
+  dlg.classList.remove('side');
+  if (!picName) { pic.hidden = true; return; }
+  const st = dlg.offsetParent.getBoundingClientRect(), top = hud.getBoundingClientRect().bottom - st.top + 8, dt = () => dlg.getBoundingClientRect().top - st.top;
+  let h = dt() - top - 12, H = Math.min(h, (st.width - 24) * 9 / 16, 520), y = top + (h - H) / 2, side = false;
+  if (H < 84 && st.width > st.height * 1.3) {
+    dlg.classList.add('side'); side = dt() >= 6;
+    if (side) { H = Math.min((st.width * .46 - 20) * 9 / 16, st.height - top - 12); y = st.height - H - 14; } else dlg.classList.remove('side');
+  }
+  pic.hidden = H < 84; pic.style.left = side ? '23%' : '';
+  pic.style.height = H + 'px'; pic.style.width = H * 16 / 9 + 'px'; pic.style.top = y + 'px';
+};
+G.pic = line => { // 엔진이 한 줄을 열 때마다 부른다. 대사가 끝나면 null
+  let f = null;
+  if (line && G.ch && !G.v3d) {
+    const v = vn(line[2]);
+    const bk = (/^[가-힣]+/.exec(line[2] || '') || [''])[0]; // 다른 책(시편 등)의 구절은 그 책 이름까지 같아야 한다
+    const w = vn((line[2] || '').replace(/^[가-힣]+\s*/, '')), q = bk && (PICS[G.ch.id] || []).find(p => p[1].startsWith(bk + ' ') && w >= vn(p[1].slice(bk.length + 1)) && w <= vn(p[2].slice(bk.length + 1)));
+    if (q) f = FILES[q[0]] ? q[0] : null;
+    else if (v) { const p = (PICS[G.ch.id] || []).find(p => v >= vn(p[1]) && v <= vn(p[2])); f = p && FILES[p[0]] ? p[0] : null; }
+    else if (!line[2]) f = picName; // 장절 없는 덧붙임 말은 앞 그림을 그대로 둔다
+  }
+  if (f !== picName) { picName = f; pic.hidden = true; if (f) pic.src = FILES[f]; }
+  place();
+};
+addEventListener('resize', () => { if (picName) place(); });
+// 다음에 쓸 그림을 미리 읽어 둔다
+const old = G.loadMap;
+const sweep = () => { gen++; for (const n in cache) if (gen - cache[n].gen > 2 && n !== 'me' && !n.startsWith('t_')) { cache[n].im.onload = null; delete cache[n]; } };
+G.imgCount = () => Object.values(cache).reduce((a, r) => (r.ok && (a.n++, a.mb += r.im.naturalWidth * r.im.naturalHeight * 4 / 1048576), a), { n: 0, mb: 0 });
+G.loadMap = (...a) => { sweep(); const r = old(...a); mixCrowd(); G.backdrop({}); for (const e of G.ents) if (e.o && e.o.img) { get(e.o.img); for (const x of ['_hide', '_leaf', '_bow', '_talk', '_walk']) if (FILES[e.o.img + x]) get(e.o.img + x); } if (G.ch) for (const p of PICS[G.ch.id] || []) get(p[0]); return r; };
+G.imgKeys = { CAST, PROPS, BG, ILL, PICS };
+get('me');
+})();

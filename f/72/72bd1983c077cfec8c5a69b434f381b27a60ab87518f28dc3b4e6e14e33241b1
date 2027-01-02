@@ -1,0 +1,35 @@
+// ───────── 책장 속 책 표지 (지금은 출애굽기) ─────────
+// 멈춘 그림을 먼저 보이고, 다 읽은 뒤에만 잔잔히 움직이는 그림을 받아 그 자리에 바꿔 끼운다. 그림은 qa-exodus11/tools/derive.cjs 가 만든다.
+// 움직임 줄이기를 켠 기기, 설정에서 끈 때, 데이터 절약, 느린 연결에서는 움직이는 그림을 받지 않는다. 늦거나 못 받으면 멈춘 그림 그대로 둔다.
+(() => {
+const G = window.G, PIC = { exo: ['c_exo2', 'c_exo2_m', 1120, 630, '갈라진 바다', '출애굽기 14장', '좌우로 벽이 된 바닷물 사이로 난 마른 길'] };
+const WAIT = 700, LIMIT = 12000, calmQ = matchMedia('(prefers-reduced-motion: reduce)'), css = document.createElement('style');
+css.textContent = `
+#g66 .cvr{position:relative;margin:10px 0 12px;border-radius:12px;overflow:hidden;background:#12262a;aspect-ratio:16/9;max-height:min(44vh,380px);width:100%}
+#g66 .cvr img{display:block;width:100%;height:100%;object-fit:cover}
+#g66 .cvr figcaption{position:absolute;left:0;right:0;bottom:0;padding:28px 14px 10px;background:linear-gradient(#07161a00,#07161ad9);color:#f3f1e6;font:400 14px/1.4 "Gowun Batang",serif;word-break:keep-all}#g66 .cvr figcaption b{font-size:16px;margin-right:.4em}
+@media(max-height:480px){#g66 .cvr{max-height:30vh}}`;
+document.head.appendChild(css);
+let fig = null, load = null, timer = 0;
+const slow = () => { const n = navigator.connection; return !!n && (n.saveData || /2g|3g/.test(n.effectiveType || '')); };
+const calm = () => calmQ.matches || !!(G.settings && G.settings.cover === false), shown = () => !!fig && fig.isConnected && fig.offsetParent !== null;
+const drop = () => { clearTimeout(timer); if (load) { load.onload = load.onerror = null; load.src = ''; load = null; } };
+const put = (q, mode) => { fig.replaceChild(q, fig.querySelector('img')); fig.dataset.mode = mode; };
+const pic = (d, n) => { const q = new Image(d[2], d[3]); q.alt = d[6]; if (n) q.src = `img/${n}.webp`; return q; };
+function stir(d) {
+  drop(); if (!fig || calm() || slow()) return;
+  timer = setTimeout(() => {
+    if (!shown() || document.hidden) return; const q = load = pic(d); q.fetchPriority = 'low';
+    q.onload = () => { if (load !== q) return; clearTimeout(timer); load = null; if (shown() && !calm()) put(q, 'move'); };
+    q.onerror = drop; timer = setTimeout(drop, LIMIT); q.src = `img/${d[1]}.webp`;
+  }, WAIT);
+}
+const still = d => { const q = pic(d); q.onload = () => stir(d); q.onerror = () => { q.onerror = null; q.onload = null; q.src = 'img/c_exo.webp'; }; q.src = `img/${d[0]}.webp`; return q; };
+G.bookCover = id => { // 책장이 책 페이지를 그릴 때 부른다. 표지가 없는 책은 null
+  drop(); fig = null; const d = Object.hasOwn(PIC, id) ? PIC[id] : null; if (!d) return null;
+  fig = document.createElement('figure'); fig.className = 'cvr'; fig.dataset.mode = 'still'; fig.dataset.id = id;
+  const cap = document.createElement('figcaption'), b = document.createElement('b'); b.textContent = d[4]; cap.append(b, d[5]); fig.append(still(d), cap); return fig;
+};
+G.coverMotion = () => { drop(); if (!fig) return; const d = PIC[fig.dataset.id]; if (calm()) { if (fig.dataset.mode === 'move') put(still(d), 'still'); } else if (fig.dataset.mode === 'still') stir(d); }; // 설정을 바꾸면 바로
+if (calmQ.addEventListener) calmQ.addEventListener('change', G.coverMotion);
+})();
